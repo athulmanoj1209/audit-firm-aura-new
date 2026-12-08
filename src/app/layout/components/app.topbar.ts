@@ -7,7 +7,7 @@ import { AppBreadcrumb } from './app.breadcrumb';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { selectAccessToken } from '@/app/state/auth/auth.selector';
-import { selectUserEmail } from '@/app/state/user/user.selector';
+import { selectUserEmail, selectUserUserName } from '@/app/state/user/user.selector';
 import { Store } from '@ngrx/store';
 import { Localstorage } from '@/app/shared/services/localstorage.service';
 import { NotificationsStateService } from '@/app/features/audits/my-workspace/notifications/services/notifications-state.service';
@@ -273,11 +273,14 @@ export class AppTopbar {
 
   accessToken:  Signal<string | null> = this.authStore.selectSignal(selectAccessToken);
   userEmail:    Signal<string | null> = this.authStore.selectSignal(selectUserEmail);
+  userName:     Signal<string | null> = this.authStore.selectSignal(selectUserUserName);
 
   isFullscreen = false;
 
-  /** Display name: email prefix, then 'User'. */
+  /** Display name: user name, then email prefix, then 'User'. */
   get displayName(): string {
+    const userName = this.userName()?.trim();
+    if (userName) return userName;
     const email = this.userEmail();
     if (email) return email.split('@')[0];
     //const email = this.authState()?.email;
