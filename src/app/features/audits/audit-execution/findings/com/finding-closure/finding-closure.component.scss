@@ -1,0 +1,535 @@
+// ══════════════════════════════════════════════════════════════════════════════
+//  FINDING CLOSURE DRAWER — follows the scope-job status-update drawer shell
+// ══════════════════════════════════════════════════════════════════════════════
+
+// The drawer host clips overflow and stretches this component to full
+// height, so the drawer scrolls its own body: header and footer stay fixed,
+// .fc-body is the scroll container.
+:host { display: flex; flex-direction: column; height: 100%; width: 100%; min-height: 0; }
+
+:host, :host *, :host *::before, :host *::after { box-sizing: border-box; }
+
+.fc-drawer {
+  display: flex; flex-direction: column; flex: 1; height: 100%; min-height: 0;
+  background: var(--surface-card);
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+.drawer-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--surface-border);
+  background: linear-gradient(135deg, var(--surface-card) 0%, #fff 65%);
+  flex-shrink: 0;
+
+  :host-context(.app-dark) & { background: var(--surface-card); }
+}
+
+.drawer-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.drawer-icon-wrap {
+  width: 40px; height: 40px; border-radius: 8px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--p-green-600) 0%, var(--p-emerald-700) 100%);
+  box-shadow: 0 2px 8px rgba(5,150,105,.3);
+  .pi { font-size: 18px; color: #fff; }
+}
+
+.drawer-title-block { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.fc-eyebrow { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+
+.drawer-title { font-size: 16px; font-weight: 700; color: var(--text-color); margin: 0; }
+
+.drawer-subtitle {
+  font-size: 11px; color: var(--text-color-secondary); margin: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px;
+}
+
+.dh-right { flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
+
+.close-btn {
+  width: 32px; height: 32px; border: 1px solid var(--surface-border); border-radius: 6px;
+  background: var(--surface-card); cursor: pointer; transition: background .15s;
+  display: flex; align-items: center; justify-content: center;
+  .pi { font-size: 13px; color: var(--text-color-secondary); }
+  &:hover { background: var(--surface-hover); }
+}
+
+// ── Pills & chips ─────────────────────────────────────────────────────────────
+.fc-id-pill {
+  display: inline-flex; align-items: center; padding: 2px 8px; flex-shrink: 0;
+  border-radius: 4px; font-size: 0.7rem; font-weight: 700; letter-spacing: .5px;
+  background: var(--primary-color); color: var(--p-blue-100); border: 1px solid var(--p-blue-200);
+}
+
+.sev-chip {
+  display: inline-flex; padding: 2px 8px; border-radius: 4px; flex-shrink: 0;
+  font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+  &--critical { background: var(--p-red-50);    color: var(--p-red-600); }
+  &--high     { background: var(--p-orange-50); color: var(--p-orange-700); }
+  &--medium   { background: var(--p-amber-50);  color: var(--p-amber-700); }
+  &--low      { background: var(--surface-hover); color: var(--text-color-secondary); }
+}
+
+.status-pill {
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  padding: 3px 10px; border-radius: 20px; font-size: 0.72rem;
+  font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
+  background: var(--surface-hover); color: var(--text-color-secondary);
+
+  &__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  &--sm  { padding: 1px 8px; font-size: 0.62rem; }
+
+  &--open        { background: var(--p-slate-100);  color: var(--p-slate-700); }
+  &--in-progress { background: var(--p-blue-50);    color: var(--p-blue-600); }
+  &--responded   { background: var(--p-cyan-50);    color: var(--p-cyan-700); }
+  &--verified    { background: var(--p-violet-50);  color: var(--p-violet-700); }
+  &--overdue     { background: var(--p-red-50);     color: var(--p-red-600); }
+  &--escalated   { background: var(--p-orange-50);  color: var(--p-orange-700); }
+  &--closed      { background: var(--p-green-50);   color: var(--p-green-700); }
+  &--rejected    { background: var(--p-gray-100);   color: var(--p-gray-600); }
+}
+
+.owner-chip {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  padding-block: 3px; padding-inline-start: 3px; padding-inline-end: 10px; border-radius: 20px;
+  background: var(--p-blue-50); border: 1px solid var(--p-blue-100); color: var(--primary-color);
+  font-size: 0.78rem; font-weight: 600;
+
+  &__avatar {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--primary-color); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 700;
+  }
+}
+
+// ── Body ──────────────────────────────────────────────────────────────────────
+.fc-body {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 1rem;
+
+  &::-webkit-scrollbar       { width: 6px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: var(--surface-border); border-radius: 3px; }
+
+  // Flex children would otherwise shrink to fit instead of overflowing.
+  > * { flex-shrink: 0; }
+}
+
+// ── Finding dropdown options ──────────────────────────────────────────────────
+.fc-opt {
+  display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%;
+
+  &__text  { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  &__title { font-size: 0.84rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__meta  { font-size: 0.7rem; color: var(--text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  &--selected .fc-opt__title { font-weight: 500; flex: 1; }
+}
+
+// ── Info card ─────────────────────────────────────────────────────────────────
+.info-card {
+  border: 1px solid var(--surface-border); border-radius: 12px;
+  background: var(--surface-card); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.05);
+
+  &__header {
+    display: flex; align-items: center; gap: 7px; padding: 0.65rem 1rem;
+    background: var(--surface-hover); border-bottom: 1px solid var(--surface-border);
+    font-size: 0.78rem; font-weight: 700; color: var(--text-color); letter-spacing: .3px;
+    .pi { font-size: 0.8rem; color: var(--text-color-secondary); }
+  }
+  &__body { padding: 0.875rem 1rem; }
+
+  &__header-badge {
+    margin-inline-start: auto; padding: 1px 8px; border-radius: 20px;
+    background: var(--p-green-50); color: var(--p-green-700);
+    font-size: 0.68rem; font-weight: 700;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  FORM CONTROLS — same as the Add Finding drawer (findings.component.scss) and
+//  the shared assets/drawer-modal.scss: .form-grid / .form-field / .form-label,
+//  44px inputs, 8px radius, --surface-border outline.
+// ══════════════════════════════════════════════════════════════════════════════
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  &--full { grid-column: 1 / -1; }
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.optional-label {
+  font-weight: 400;
+  color: var(--text-color-secondary);
+  font-size: 0.8rem;
+  margin-left: 0.25rem;
+}
+
+.error-text {
+  color: var(--p-red-500);
+  padding: 3px;
+  font-size: 0.8rem;
+}
+
+.hint-text {
+  color: var(--text-color-secondary);
+  font-size: 0.8rem;
+  padding: 3px 0 0;
+}
+
+.char-count {
+  margin-inline-start: auto;
+  font-size: 12px;
+  color: var(--text-color-secondary);
+}
+
+.fc-remarks-footer {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  margin-top: 4px;
+}
+
+/* PrimeNG overrides — copied from findings.component.scss so every control
+   in this drawer looks identical to Add / Edit Finding. */
+:host ::ng-deep .form-field {
+  min-width: 0;
+
+  p-select, p-multiselect, p-datepicker,
+  .p-inputtext, .p-select, .p-multiselect, .p-datepicker {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .p-inputtext,
+  .p-select,
+  .p-datepicker { width: 100%; }
+
+  .p-inputtext:not(.p-invalid),
+  .p-select:not(.p-invalid),
+  .p-datepicker .p-inputtext:not(.p-invalid) {
+    border-radius: 8px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.92rem;
+    color: var(--primary-color);
+    background: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    height: 44px;
+  }
+
+  /* Restore PrimeNG's grey disabled shading, which the background above overrides */
+  .p-select.p-disabled {
+    background: var(--p-select-disabled-background);
+    color: var(--p-select-disabled-color);
+    cursor: default;
+  }
+
+  .p-inputtext.p-invalid {
+    border-radius: 8px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.92rem;
+    color: var(--text-color);
+    background: var(--surface-card);
+    height: 44px;
+    border-color: var(--p-red-500) !important;
+    box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.08) !important;
+  }
+
+  .p-inputtext::placeholder,
+  .p-select .p-select-label.p-placeholder { color: var(--text-color-secondary); }
+
+  .p-select-label { font-size: .85rem; }
+
+  /* Date picker: input + calendar button share the 44px row */
+  .p-datepicker-input-icon-container, .p-datepicker { height: 44px; }
+  .p-datepicker-dropdown { height: 44px; border-radius: 0 8px 8px 0; }
+  .p-datepicker:has(.p-datepicker-dropdown) .p-inputtext:not(.p-invalid) { border-radius: 8px 0 0 8px; }
+
+  /* Textarea */
+  textarea.p-textarea {
+    width: 100%;
+    border-radius: 8px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.92rem;
+    color: var(--primary-color);
+    background: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    resize: vertical;
+    font-family: inherit;
+    min-height: 120px;
+    transition: border-color 0.15s ease;
+
+    &::placeholder { color: var(--text-color-secondary); }
+    &:focus { border-color: var(--primary-color); outline: none; box-shadow: 0 0 0 2px rgba(59, 91, 219, 0.15); }
+    &.ng-invalid.ng-touched { border-color: var(--p-red-500); }
+  }
+}
+
+:host ::ng-deep {
+  input.ng-invalid.ng-touched {
+    border-color: var(--p-red-500) !important;
+    &:focus {
+      border-color: var(--p-red-500) !important;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.15) !important;
+    }
+  }
+
+  p-select.ng-invalid.ng-touched .p-select,
+  .p-select.p-invalid {
+    border-color: var(--p-red-500) !important;
+  }
+}
+
+.ic-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 1rem; }
+.ic-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; &--full { grid-column: 1 / -1; } }
+.ic-label { font-size: 0.68rem; font-weight: 700; color: var(--text-color-secondary); text-transform: uppercase; letter-spacing: .5px; }
+.ic-value {
+  font-size: 0.83rem; color: var(--text-color); display: flex; align-items: center; gap: 5px;
+  &--desc    { color: var(--text-color-secondary); line-height: 1.45; display: block; }
+  &--overdue { color: var(--p-red-500); font-weight: 600; }
+}
+.ic-icon { font-size: 0.75rem; color: var(--text-color-secondary); }
+
+// ── Notes ─────────────────────────────────────────────────────────────────────
+.fc-note {
+  display: flex; align-items: flex-start; gap: 8px; padding: 0.7rem 0.9rem;
+  border-radius: 0 8px 8px 0; font-size: 0.78rem; line-height: 1.45;
+  .pi { font-size: 0.8rem; margin-top: 2px; }
+
+  &--warn { background: var(--p-amber-50); color: var(--p-amber-800); border-inline-start: 3px solid var(--p-amber-500); }
+  &--info { background: var(--p-blue-50);  color: var(--p-blue-700);  border-inline-start: 3px solid var(--p-blue-500); }
+  &--error { background: var(--p-red-50);  color: var(--p-red-700);   border-inline-start: 3px solid var(--p-red-500); }
+}
+
+// ── Linked risks: open rows get an amber edge, closed ones green ─────────────
+.fc-risk-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  max-height: 280px; overflow-y: auto;
+}
+
+.fc-risk {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.45rem 0.75rem; border-radius: 8px;
+  background: var(--surface-hover); border-inline-start: 3px solid var(--p-amber-400);
+
+  &--closed { border-inline-start-color: var(--p-green-400); }
+
+  &__text  { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  &__title { font-size: 0.8rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__meta  { font-size: 0.68rem; color: var(--text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; .pi { font-size: 0.62rem; } }
+
+  .fc-id-pill, p-tag { flex-shrink: 0; }
+
+  @media (max-width: 640px) { flex-wrap: wrap; }
+}
+
+// ── Closure type cards ────────────────────────────────────────────────────────
+.fc-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.fc-type-card {
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.75rem 1rem; border-radius: 10px;
+  border: 1.5px solid var(--surface-border); background: var(--surface-card);
+  box-shadow: 0 1px 3px rgba(0,0,0,.05); transition: all .15s;
+
+  &:hover:not(.fc-type-card--active) { background: var(--surface-hover); transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,.08); }
+  &:focus-visible { outline: 2px solid var(--p-sky-600); outline-offset: 2px; }
+
+  &__icon {
+    flex-shrink: 0; width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
+  }
+  &__text  { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+  &__label { font-size: 0.84rem; font-weight: 700; color: var(--text-color); }
+  &__desc  { font-size: 0.68rem; color: var(--text-color-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__check { position: absolute; top: 7px; inset-inline-end: 8px; font-size: 0.7rem; }
+
+  // per-type accent: [icon bg, icon fg, active border, ring]
+  @each $type, $soft, $strong, $ring in (
+    'remediated'     var(--p-green-50)  var(--p-green-600)  rgba(21,128,61,.12),
+    'risk-accepted'  var(--p-amber-50)  var(--p-amber-600)  rgba(217,119,6,.12),
+    'not-applicable' var(--p-slate-100) var(--p-slate-600)  rgba(71,85,105,.12),
+    'superseded'     var(--p-violet-50) var(--p-violet-600) rgba(124,58,237,.12)
+  ) {
+    &--#{$type} &__icon { background: $soft; color: $strong; }
+    &--#{$type}.fc-type-card--active {
+      border-color: $strong; background: $soft; box-shadow: 0 0 0 3px $ring;
+      .fc-type-card__label, .fc-type-card__check { color: $strong; }
+    }
+  }
+}
+
+// ── Evidence upload — same as Add Finding (findings.component.scss) ───────────
+:host ::ng-deep .custom-fileupload {
+  border: 2px dashed var(--p-violet-300);
+  border-radius: 12px;
+  background: var(--surface-card);
+  transition: border-color 0.15s ease;
+
+  &:hover { border-color: var(--p-violet-600); }
+
+  .p-fileupload-header { display: none; }
+  .p-fileupload-content { background: transparent; border: none; padding: 0; }
+  // PrimeNG's own file rows — the file list below the uploader replaces them.
+  .p-fileupload-file-list, .p-fileupload-file, .p-progressbar { display: none; }
+}
+:host ::ng-deep .custom-fileupload--invalid .custom-fileupload { border-color: var(--p-red-500); }
+
+.upload-drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  gap: 0.5rem;
+
+  &__icon-wrap {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--p-indigo-50);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.25rem;
+
+    .pi { font-size: 1.5rem; color: var(--p-purple-700); }
+  }
+
+  &__title { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--text-color); }
+  &__or    { font-size: 0.82rem; color: var(--text-color-secondary); }
+  &__hint  { margin: 0.25rem 0 0; font-size: 0.78rem; color: var(--text-color-secondary); }
+}
+
+.upload-browse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--p-violet-600);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.5rem 1.4rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover { background: var(--p-violet-700); }
+  .pi { font-size: 0.85rem; }
+}
+
+.file-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--surface-hover);
+    border-radius: 8px;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  &__icon { color: var(--primary-color); flex-shrink: 0; }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    color: var(--text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__size { color: var(--text-color-secondary); font-size: 0.78rem; flex-shrink: 0; }
+
+  &__remove {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-color-secondary);
+    display: flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 4px;
+    transition: color 0.15s ease;
+    flex-shrink: 0;
+
+    &:hover { color: var(--p-red-500); }
+  }
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+.fc-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  padding: 2.5rem 1rem; border: 1.5px dashed var(--surface-border); border-radius: 12px;
+
+  &__icon  { font-size: 1.6rem; color: var(--text-color-secondary); }
+  &__title { margin: 0; font-size: 0.9rem; font-weight: 700; color: var(--text-color); }
+  &__hint  { margin: 0; font-size: 0.76rem; color: var(--text-color-secondary); }
+}
+
+// ── Footer ────────────────────────────────────────────────────────────────────
+.drawer-footer {
+  display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+  padding: 16px 24px; background: var(--surface-card);
+  border-top: 1px solid var(--surface-border); flex-shrink: 0;
+}
+
+.fc-footer-hint { margin-inline-end: auto; font-size: 0.72rem; color: var(--text-color-secondary); }
+
+:host ::ng-deep .cancel-btn.p-button {
+  background: var(--surface-hover) !important; border: none !important; color: var(--primary-color) !important;
+  font-weight: 600; padding: 0.7rem 2rem; border-radius: 8px !important;
+}
+
+:host ::ng-deep .fc-submit-btn.p-button {
+  background: var(--p-green-600) !important; border: none !important; color: #fff !important;
+  font-weight: 600; padding: 0.7rem 2rem; border-radius: 8px !important;
+  &:hover:not(:disabled) { background: var(--p-green-700) !important; }
+  &:disabled { opacity: .5; }
+}
+
+// Review mode (closure requests): Reject next to Approve.
+:host ::ng-deep .fc-reject-btn.p-button {
+  background: var(--p-red-600) !important; border: none !important; color: #fff !important;
+  font-weight: 600; padding: 0.7rem 2rem; border-radius: 8px !important;
+  &:hover:not(:disabled) { background: var(--p-red-700) !important; }
+}
+
+// Review mode, already decided: selection cards are shown but locked.
+.fc-type-card:disabled { cursor: default; transform: none; }
+.fc-type-card:disabled:not(.fc-type-card--active) { opacity: .6; }
+.fuc-rate__chip:disabled { cursor: default; }
+
+// ── Narrow screens ────────────────────────────────────────────────────────────
+@media (max-width: 640px) {
+  .fc-type-grid, .form-grid, .ic-grid { grid-template-columns: 1fr; }
+  .fc-footer-hint { display: none; }
+}

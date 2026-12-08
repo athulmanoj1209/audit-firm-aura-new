@@ -1,0 +1,108 @@
+/* Publish Report drawer — layout on top of the shared Final Report profile styles */
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.pr-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.pr-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+}
+
+/* ─── Publish notes panel ──────────────────────────── */
+.pr-notes {
+  margin: 0 1.5rem 1.5rem;
+}
+
+.pr-required {
+  color: var(--red-500, #ef4444);
+  margin-inline-start: 2px;
+}
+
+.pr-textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-color);
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+
+  &:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 15%, transparent);
+  }
+
+  &--invalid,
+  &--invalid:focus {
+    border-color: var(--red-500, #ef4444);
+  }
+}
+
+.pr-notes__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.pr-error {
+  font-size: 11px;
+  color: var(--red-500, #ef4444);
+}
+
+.pr-counter {
+  margin-inline-start: auto;
+  font-size: 11px;
+  color: var(--text-color-secondary);
+}
+
+/* ─── Footer ───────────────────────────────────────── */
+.pr-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  background: var(--surface-card);
+  border-top: 1px solid var(--surface-border);
+  flex-shrink: 0;
+}
+
+:host ::ng-deep {
+  .pr-cancel-btn.p-button {
+    background: var(--surface-hover) !important;
+    border: none !important;
+    color: var(--primary-color) !important;
+    border-radius: 8px !important;
+    font-weight: 600;
+    padding: 0.7rem 2.5rem;
+
+    &:hover { background: var(--surface-border) !important; }
+  }
+
+  .pr-submit-btn.p-button {
+    background: var(--primary-color) !important;
+    border: none !important;
+    color: #fff !important;
+    border-radius: 8px !important;
+    font-weight: 600;
+    padding: 0.7rem 2.5rem;
+
+    &:hover { opacity: 0.9; }
+  }
+}

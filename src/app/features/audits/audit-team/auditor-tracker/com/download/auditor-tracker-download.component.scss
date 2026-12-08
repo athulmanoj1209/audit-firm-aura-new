@@ -1,0 +1,215 @@
+/* Auditor Work Tracker — Download tab */
+
+@use '../../styles/tracker-shared';
+
+.download-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.download-form { display: flex; flex-direction: column; gap: 1.25rem; }
+
+/* ── Fields ───────────────────────────────────────────────────── */
+.field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+
+  &__label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    width: 100%;
+    padding: 0;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+  &__hint { font-size: .72rem; color: var(--text-color-secondary); line-height: 1.4; }
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+:host ::ng-deep .download-control {
+  width: 100%;
+  &.p-datepicker .p-inputtext, &.p-multiselect { border-radius: 8px; font-size: .85rem; }
+}
+
+/* Native inputs stay in the DOM for keyboard + screen readers, but visually the tile is the control. */
+.option-card input, .type-tile input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── Records (radio cards) ────────────────────────────────────── */
+.option-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .6rem;
+}
+
+.option-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  padding: .75rem .9rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  background: var(--surface-ground);
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+
+  &__label { font-size: .88rem; font-weight: 600; color: var(--text-color); }
+  &__hint { font-size: .74rem; color: var(--text-color-secondary); }
+
+  &:hover { border-color: color-mix(in srgb, var(--primary-color) 45%, transparent); }
+  &:has(input:focus-visible) { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+
+  &--active {
+    border-color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+    .option-card__label { color: var(--primary-color); }
+  }
+}
+
+/* ── Item types (checkbox tiles) ──────────────────────────────── */
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.type-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--text-color-secondary);
+  font-size: .8rem;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+
+  i { font-size: .8rem; }
+  &__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__count {
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--surface-ground);
+    font-size: .7rem;
+    font-weight: 700;
+  }
+
+  &:hover { border-color: color-mix(in srgb, var(--primary-color) 45%, transparent); }
+  &:has(input:focus-visible) { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+
+  &--active {
+    border-color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+    color: var(--primary-color);
+    font-weight: 600;
+    .type-tile__count { background: var(--primary-color); color: #fff; }
+  }
+
+  &--empty:not(.type-tile--active) { opacity: .6; }
+}
+
+.filter-chips--start { margin-inline-start: 0; }
+label.chip-btn:has(input:focus-visible) { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+
+/* ── Footer buttons ───────────────────────────────────────────── */
+.download-form__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: .6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--surface-border);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .55rem 1.1rem;
+  border-radius: 8px;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, opacity .15s ease;
+
+  &:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+
+  &--primary { border: 1px solid var(--primary-color); background: var(--primary-color); color: var(--primary-contrast-color, #fff); }
+  &--primary:not(:disabled):hover { filter: brightness(1.08); }
+  &--ghost { border: 1px solid var(--surface-border); background: transparent; color: var(--text-color); }
+  &--ghost:hover { background: var(--surface-hover); }
+}
+
+/* ── Preview ──────────────────────────────────────────────────── */
+.download-preview { position: sticky; top: 1rem; }
+
+.export-note {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  margin: 0 0 1rem;
+  padding: .6rem .75rem;
+  border-radius: 6px;
+  border-left: 3px solid var(--primary-color);
+  background: var(--surface-ground);
+  font-size: .78rem;
+  line-height: 1.4;
+  color: var(--text-color-secondary);
+
+  i { margin-top: .1rem; color: var(--primary-color); }
+}
+
+.breakdown {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: 0 0 1rem;
+  padding: 0;
+
+  li {
+    display: inline-flex;
+    gap: .4rem;
+    padding: .25rem .6rem;
+    border-radius: 999px;
+    background: var(--surface-ground);
+    font-size: .74rem;
+    color: var(--text-color-secondary);
+  }
+  strong { color: var(--text-color); }
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 1200px) {
+  .download-layout { grid-template-columns: 1fr; }
+  .download-preview { position: static; }
+}
+@media (max-width: 900px) {
+  .type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .option-cards, .field-row { grid-template-columns: 1fr; }
+}

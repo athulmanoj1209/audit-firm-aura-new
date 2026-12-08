@@ -1,0 +1,55 @@
+// ══════════════════════════════════════════════════════════════════════════════
+//  FOLLOW-UP REQUESTS QUEUE — additions on top of library-request-list.component.scss
+//  (loaded first via styleUrls), which supplies the page header, summary cards,
+//  filter bar, list rows, grid cards, badges and empty state.
+// ══════════════════════════════════════════════════════════════════════════════
+
+// ── Summary cards ────────────────────────────────────────────────────────────
+.summary-row.fur-summary-row {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+
+  @media (max-width: 640px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .summary-card { min-width: 0; }
+  .summary-card__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+// One card per severity, coloured like the severity badges.
+.summary-card {
+  &--sev-critical { .summary-card__count, .summary-card__icon { color: var(--p-pink-700); } }
+  &--sev-high     { .summary-card__count, .summary-card__icon { color: var(--p-red-700); } }
+  &--sev-medium   { .summary-card__count, .summary-card__icon { color: var(--p-orange-600); } }
+  &--sev-low      { .summary-card__count, .summary-card__icon { color: var(--p-green-700); } }
+}
+
+// ── Type colours ─────────────────────────────────────────────────────────────
+.req-id {
+  &--new    { color: var(--p-cyan-700); }
+  &--update { color: var(--p-indigo-700); }
+}
+
+.type-badge {
+  &--new    { background: color-mix(in srgb, var(--p-cyan-500) 14%, transparent);   color: var(--p-cyan-700); }
+  &--update { background: color-mix(in srgb, var(--p-indigo-500) 12%, transparent); color: var(--p-indigo-700); }
+}
+
+// ── List view: adds Target Date and Submitted On columns ─────────────────────
+$fur-list-cols: 0.6fr 2.4fr 1.1fr 0.8fr 0.9fr 1.1fr 0.9fr 0.7fr;
+
+.fur-list {
+  .list-header,
+  .lib-req-row { grid-template-columns: $fur-list-cols; }
+
+  .col-title { min-width: 0; }
+  .req-name, .req-parent { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .col-date, .col-due { font-size: 0.8rem; color: var(--text-color-secondary); white-space: nowrap; }
+}
+
+@media (max-width: 640px) {
+  .fur-list {
+    .lib-req-row { grid-template-columns: 1fr; }
+  }
+}
+
+// ── Grid view ────────────────────────────────────────────────────────────────
+.lib-req-card-item__badges { flex-wrap: wrap; }

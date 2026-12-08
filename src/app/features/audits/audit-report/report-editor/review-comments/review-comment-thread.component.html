@@ -1,0 +1,245 @@
+@if (canAdd() || comments().length) {
+  <div class="rc-margin">
+
+    <!-- Small "New comment" button (review mode only) -->
+    @if (canAdd() && !composerOpen()) {
+      <button
+        type="button"
+        class="rc-new-btn"
+        pTooltip="New comment"
+        tooltipPosition="left"
+        aria-label="New comment"
+        (click)="openComposer()"
+      >
+        <i class="pi pi-comment"></i>
+        <i class="pi pi-plus rc-new-btn__plus"></i>
+      </button>
+    }
+
+    <!-- Existing comments: one Word-style balloon each -->
+    @for (comment of comments(); track comment.localId) {
+      <div class="rc-card" [class.rc-card--mine]="isMine(comment)" [class.rc-card--unsaved]="comment.unsaved">
+        <div class="rc-card__header">
+          <span class="rc-avatar" [style.background]="avatarColor(comment.authorId)">{{ initials(comment.authorName) }}</span>
+
+          <div class="rc-card__meta">
+            <span class="rc-card__author">
+              {{ authorLabel(comment) }}
+              @if (comment.levelNumber) {
+                <span class="rc-tag" pTooltip="Review level · attempt" tooltipPosition="top">L{{ comment.levelNumber }} · #{{ comment.attemptNumber }}</span>
+              }
+              @if (comment.unsaved || comment.decisionUnsaved) {
+                <span class="rc-tag rc-tag--unsaved">Unsaved</span>
+              }
+              @if (statusBadge(comment); as badge) {
+                <span class="rc-tag rc-tag--status rc-tag--{{ badge.modifier }}">{{ badge.label }}</span>
+              }
+            </span>
+            <span class="rc-card__time">
+              {{ comment.createdAt | date: 'd MMM, h:mm a' }}@if (comment.updatedAt) { · Edited }
+            </span>
+          </div>
+
+          @if (canEdit(comment) && editingId() !== comment.localId) {
+            <div class="rc-card__actions">
+              <button type="button" class="rc-icon-btn" pTooltip="Edit comment" tooltipPosition="top" aria-label="Edit comment" (click)="startEdit(comment)">
+                <i class="pi pi-pencil"></i>
+              </button>
+              <button type="button" class="rc-icon-btn rc-icon-btn--danger" pTooltip="Delete comment" tooltipPosition="top" aria-label="Delete comment" (click)="remove(comment)">
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          }
+        </div>
+
+        @if (editingId() === comment.localId) {
+          <textarea
+            class="rc-textarea"
+            rows="3"
+            [value]="editDraft()"
+            (input)="editDraft.set($any($event.target).value)"
+            (keydown)="onEditKeydown($event, comment)"
+          ></textarea>
+          <div class="rc-card__footer">
+            <button type="button" class="rc-btn rc-btn--ghost" (click)="cancelEdit()">Cancel</button>
+            <button type="button" class="rc-btn rc-btn--primary" [disabled]="!editDraft().trim()" (click)="saveEdit(comment)">Done</button>
+          </div>
+        } @else {
+          <p class="rc-card__text">{{ comment.text }}</p>
+        }
+
+        <!-- Who addressed it (stays visible to the reviewer on the next attempt) -->
+        @if (isAddressed(comment) && comment.addressedAt) {
+          <p class="rc-card__addressed">
+            <i class="pi pi-check-circle"></i>
+            Addressed by {{ addressedLabel(comment) }} · {{ comment.addressedAt | date: 'd MMM, h:mm a' }}
+          </p>
+        }
+
+        <!-- Final reopen reason (after the reviewer submitted) - everyone sees it -->
+        @if (showReopenReason(comment)) {
+          <p class="rc-card__reopened">
+            <i class="pi pi-replay"></i>
+            <span><strong>Reopened</strong>@if (comment.reopenedAt) { · {{ comment.reopenedAt | date: 'd MMM, h:mm a' }}}: {{ comment.reopenReason }}</span>
+          </p>
+        }
+
+        <!-- History: every step of the comment, grouped by review round (loaded on expand) -->
+        @if (hasHistory(comment)) {
+          @let state = historyOf(comment);
+          <button
+            type="button"
+            class="rc-history-toggle"
+            [attr.aria-expanded]="!!state"
+            (click)="toggleHistory(comment)"
+          >
+            <i class="pi" [class.pi-chevron-right]="!state" [class.pi-chevron-down]="!!state"></i>
+            {{ state ? 'Hide history' : 'History' }}
+          </button>
+
+          @if (state) {
+            <div class="rc-history">
+              @if (state.loading && !state.rounds.length) {
+                <p class="rc-history__note"><i class="pi pi-spinner pi-spin"></i> Loading…</p>
+              } @else if (state.error) {
+                <p class="rc-history__note rc-history__note--error">{{ state.error }}</p>
+              } @else if (!state.rounds.length) {
+                <p class="rc-history__note">No history yet.</p>
+              } @else {
+                @for (round of state.rounds; track round.reportReviewId) {
+                  <div class="rc-history__round">{{ round.label }}</div>
+                  <ol class="rc-history__events">
+                    @for (event of round.events; track event.id) {
+                      @let label = eventLabel(event);
+                      <li class="rc-history__event">
+                        <span class="rc-history__dot rc-history__dot--{{ label.modifier }}"></span>
+                        <div class="rc-history__body">
+                          <div class="rc-history__line">
+                            <span><strong>{{ actorLabel(event) }}</strong> {{ label.verb }}</span>
+                            <span class="rc-history__time">{{ event.createdAt | date: 'd MMM, h:mm a' }}</span>
+                          </div>
+                          <!-- The comment itself, on the step that raised it -->
+                          @if (isCreated(event)) {
+                            <q class="rc-history__comment">{{ comment.text }}</q>
+                          }
+                          @if (event.reason) {
+                            <q class="rc-history__reason">{{ event.reason }}</q>
+                          }
+                          <!-- The value the reviewer looked at in this round (plain text, never HTML) -->
+                          @if (event.valueSnapshot && valueText(event)) {
+                            <div class="rc-history__value">
+                              <span class="rc-history__value-label">{{ valueLabel(event) }}</span>
+                              <span class="rc-history__value-text" [class.rc-history__value-text--clamped]="isLongValue(event) && !isValueExpanded(event)">{{ valueText(event) }}</span>
+                              @if (isLongValue(event)) {
+                                <button type="button" class="rc-link" (click)="toggleValue(event)">
+                                  {{ isValueExpanded(event) ? 'Show less' : 'Show more' }}
+                                </button>
+                              }
+                            </div>
+                          }
+                        </div>
+                      </li>
+                    }
+                  </ol>
+                }
+              }
+            </div>
+          }
+        }
+
+        <!-- Reviewer: verdict on a fix the preparer marked Addressed (draft until Save / Submit) -->
+        @if (canDecide(comment)) {
+          @if (reopeningId() === comment.localId) {
+            <textarea
+              class="rc-textarea"
+              rows="3"
+              placeholder="Why is the fix not accepted? (required)"
+              maxlength="2000"
+              [value]="reopenDraft()"
+              (input)="reopenDraft.set($any($event.target).value)"
+              (keydown)="onReopenKeydown($event, comment)"
+              autofocus
+            ></textarea>
+            <div class="rc-card__footer">
+              <span class="rc-hint">Ctrl+Enter to reopen</span>
+              <button type="button" class="rc-btn rc-btn--ghost" (click)="cancelReopen()">Cancel</button>
+              <button type="button" class="rc-btn rc-btn--warn" [disabled]="!reopenDraft().trim()" (click)="confirmReopen(comment)">
+                <i class="pi pi-replay"></i> Reopen
+              </button>
+            </div>
+          } @else if (isDraftResolve(comment)) {
+            <div class="rc-decision rc-decision--resolve">
+              <span><i class="pi pi-check-circle"></i> Will resolve</span>
+              <button type="button" class="rc-link" (click)="clearDecision(comment)">Change</button>
+            </div>
+          } @else if (isDraftReopen(comment)) {
+            <div class="rc-decision rc-decision--reopen">
+              <span><i class="pi pi-replay"></i> Will reopen: {{ comment.reopenReason }}</span>
+              <span class="rc-decision__actions">
+                <button type="button" class="rc-link" (click)="startReopen(comment)">Edit reason</button>
+                <button type="button" class="rc-link" (click)="clearDecision(comment)">Change</button>
+              </span>
+            </div>
+          } @else {
+            <div class="rc-card__footer">
+              <span class="rc-hint">Check the fix:</span>
+              <button type="button" class="rc-btn rc-btn--success" (click)="resolve(comment)">
+                <i class="pi pi-check"></i> Resolve
+              </button>
+              <button type="button" class="rc-btn rc-btn--warn" (click)="startReopen(comment)">
+                <i class="pi pi-replay"></i> Reopen
+              </button>
+            </div>
+          }
+        }
+
+        <!-- Preparer of a Rejected report: Mark Addressed / Undo (saved at once) -->
+        @if (showAddressButton(comment) || showUndoButton(comment)) {
+          <div class="rc-card__footer">
+            @if (showAddressButton(comment)) {
+              <button type="button" class="rc-btn rc-btn--success" [disabled]="busyId() !== null" (click)="markAddressed(comment)">
+                <i class="pi" [class.pi-check]="busyId() !== comment.localId" [class.pi-spinner]="busyId() === comment.localId" [class.pi-spin]="busyId() === comment.localId"></i>
+                Mark Addressed
+              </button>
+            } @else {
+              <button type="button" class="rc-btn rc-btn--ghost" [disabled]="busyId() !== null" (click)="undoAddressed(comment)">
+                <i class="pi" [class.pi-undo]="busyId() !== comment.localId" [class.pi-spinner]="busyId() === comment.localId" [class.pi-spin]="busyId() === comment.localId"></i>
+                Undo
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Composer: a new comment card for the logged-in auditor -->
+    @if (composerOpen()) {
+      <div class="rc-card rc-card--composer">
+        <div class="rc-card__header">
+          <span class="rc-avatar" [style.background]="avatarColor(null)">{{ initials(currentUserName()) }}</span>
+          <div class="rc-card__meta">
+            <span class="rc-card__author">{{ youLabel }}</span>
+          </div>
+        </div>
+
+        <textarea
+          class="rc-textarea"
+          rows="3"
+          placeholder="Add a comment…"
+          [value]="draft()"
+          (input)="draft.set($any($event.target).value)"
+          (keydown)="onComposerKeydown($event)"
+          autofocus
+        ></textarea>
+
+        <div class="rc-card__footer">
+          <span class="rc-hint">Ctrl+Enter to post · saved with Save / Submit</span>
+          <button type="button" class="rc-btn rc-btn--ghost" (click)="cancelComposer()">Cancel</button>
+          <button type="button" class="rc-btn rc-btn--primary" [disabled]="!draft().trim()" (click)="post()">
+            <i class="pi pi-send"></i> Post
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+}

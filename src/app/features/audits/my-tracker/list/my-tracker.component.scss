@@ -1,0 +1,172 @@
+:host { display: block; }
+
+.my-tracker {
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--surface-hover);
+  min-height: 100%;
+}
+
+/* ── Header ──────────────────────────────────────────────────── */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+
+  &__lead { display: flex; align-items: flex-start; gap: 0.75rem; flex: 1; min-width: 0; }
+  &__text { flex: 1; min-width: 0; }
+
+  &__title {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text-color);
+    line-height: 1.2;
+  }
+
+  &__subtitle {
+    margin: 0.4rem 0 0;
+    font-size: 0.85rem;
+    color: var(--text-color-secondary);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-shrink: 0;
+  }
+}
+
+/* ── List / grid toggle (same as the Follow-up page) ─────────── */
+.view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--surface-card);
+
+  &__btn {
+    width: 36px;
+    height: 38px;
+    border: none;
+    background: var(--surface-card);
+    color: var(--text-color-secondary);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s;
+
+    &:not(:last-child) { border-inline-end: 1px solid var(--surface-border); }
+    &:hover:not(.is-active) { background: var(--surface-hover); color: var(--p-indigo-800); }
+    &.is-active { background: var(--p-indigo-800); color: #fff; }
+  }
+}
+
+/* ── Summary cards ───────────────────────────────────────────── */
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.summary-card {
+  --tone: var(--primary-color);
+  --tone-bg: var(--p-indigo-50);
+
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-card);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &--danger { --tone: var(--p-red-500); --tone-bg: var(--p-red-50); }
+  &--warning { --tone: var(--p-orange-500); --tone-bg: var(--p-orange-50); }
+
+  &:hover { border-color: var(--tone); }
+  &.is-active { border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone); }
+
+  &__icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--tone-bg);
+    color: var(--tone);
+    font-size: 1.1rem;
+  }
+
+  &__body { display: flex; flex-direction: column; min-width: 0; }
+
+  &__value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text-color);
+    line-height: 1.1;
+  }
+
+  &__label {
+    margin-top: 0.2rem;
+    font-size: 0.78rem;
+    color: var(--text-color-secondary);
+  }
+}
+
+/* ── Tabs (same pill style as the Follow-up page) ────────────── */
+.tab-bar {
+  display: flex;
+  align-items: center;
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 50px;
+  padding: 4px;
+  gap: 2px;
+  margin-bottom: 0.85rem;
+}
+
+.tab-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 36px;
+  border: none;
+  border-radius: 50px;
+  background: transparent;
+  color: var(--text-color-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover { color: var(--primary-color); }
+
+  &__badge {
+    min-width: 22px;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--surface-hover);
+    font-size: 0.72rem;
+    line-height: 20px;
+  }
+
+  &--active {
+    background: var(--primary-color);
+    color: #fff;
+    &:hover { color: #fff; }
+    .tab-btn__badge { background: rgba(255, 255, 255, 0.25); }
+  }
+}

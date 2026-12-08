@@ -1,0 +1,20 @@
+<div class="drawer-inner">
+    <header class="drawer-header">
+        <div class="drawer-header-left">
+            <div class="drawer-icon-wrap"><app-draw-icon icon="pi pi-list-check"></app-draw-icon></div>
+            <div class="drawer-title-block"><h2 class="drawer-title">{{ task.title }}</h2><p class="drawer-subtitle">{{ scopeTaskSubtitle(task.id) }}</p></div>
+        </div>
+        <button class="close-btn" type="button" (click)="close()" aria-label="Close" i18n-aria-label="@@common.close"><app-draw-icon icon="pi pi-times"></app-draw-icon></button>
+    </header>
+
+    <div class="drawer-body">
+        <div class="hero-card"><div><span class="task-id">{{ task.id }}</span><h3>{{ task.title }}</h3><p>{{ task.objective || noObjectiveLabel }}</p></div><p-tag [value]="statusLabels[task.status]"></p-tag></div>
+        <p-divider></p-divider>
+        <section class="sec-card"><div class="sec-head"><span class="sec-ic sec-ic--teal"><app-draw-icon icon="pi pi-info-circle"></app-draw-icon></span><h3 i18n="@@audit.scopeTask.overview">Overview</h3></div><div class="kv-grid"><div class="kv"><span i18n="@@audit.scopeJob.assignedAuditor">Assigned Auditor</span><strong>{{ auditorName(task.assignedTo) }}</strong></div><div class="kv"><span i18n="@@audit.scope.controlRating">Control Rating</span><p-tag [value]="controlRatingLabels[task.controlRating ?? 'moderate']"></p-tag></div><div class="kv"><span i18n="@@audit.scope.riskPriority">Risk Priority</span><p-tag [value]="priorityRiskLabel(priorityLabels[task.priority])"></p-tag></div></div></section>
+        <section class="sec-card"><div class="sec-head"><span class="sec-ic sec-ic--blue"><app-draw-icon icon="pi pi-calendar"></app-draw-icon></span><h3 i18n="@@audit.scopeTask.timeline">Timeline</h3></div><div class="timeline"><div><span i18n="@@common.start">Start</span><strong>{{ task.startDate | date:'mediumDate' }}</strong></div><app-draw-icon icon="pi pi-arrow-right"></app-draw-icon><div><span i18n="@@common.end">End</span><strong>{{ task.endDate | date:'mediumDate' }}</strong></div></div></section>
+        <section class="sec-card"><div class="sec-head"><span class="sec-ic sec-ic--violet"><app-draw-icon icon="pi pi-align-left"></app-draw-icon></span><h3 i18n="@@common.description">Description</h3></div><p class="body-copy">{{ task.description }}</p></section>
+        <section class="sec-card"><div class="sec-head"><span class="sec-ic sec-ic--green"><app-draw-icon icon="pi pi-list-check"></app-draw-icon></span><h3 i18n="@@audit.scope.checklistItems">Checklist Items</h3><span class="sec-count">{{ task.checklistItems?.length ?? 0 }}</span></div><div class="chip-row"><p-chip *ngFor="let item of task.checklistItems" [label]="item"></p-chip></div></section>
+        <section class="sec-card"><div class="sec-head"><span class="sec-ic sec-ic--amber"><app-draw-icon icon="pi pi-tags"></app-draw-icon></span><h3 i18n="@@audit.scopeTask.tags">Tags</h3></div><div class="chip-row"><p-chip *ngFor="let tag of task.tags" [label]="tag" icon="pi pi-tag"></p-chip></div></section>
+    </div>
+    <footer class="drawer-footer"><p-button label="Close" i18n-label="@@common.close" styleClass="cancel-btn" (onClick)="close()" type="button"></p-button></footer>
+</div>

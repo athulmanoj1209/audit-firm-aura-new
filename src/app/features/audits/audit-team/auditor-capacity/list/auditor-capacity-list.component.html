@@ -1,0 +1,406 @@
+<div class="auditor-capacity-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-header__top">
+      <div class="page-header__title-group">
+        <app-back-button></app-back-button>
+        <div class="page-title-block">
+          <h2 class="page-title" i18n="@@audit.auditorCapacity.title">Auditor Capacity</h2>
+          <p class="page-subtitle" i18n="@@audit.auditorCapacity.subtitle">Track and manage auditor availability and workload capacity</p>
+        </div>
+      </div>
+      <div class="page-header__actions">
+        <p-button label="+ Auditor Capacity" i18n-label="@@audit.auditorCapacity.addButton" styleClass="auditor-capacity-btn" (onClick)="openCapacityModal()">
+        </p-button>
+
+        <div class="view-toggle" role="group" aria-label="View mode" i18n-aria-label="@@common.viewMode">
+          <button type="button" class="view-toggle__btn" [class.is-active]="viewMode() === CapacityViewModes.List"
+            (click)="setViewMode(CapacityViewModes.List)" pTooltip="List view" i18n-pTooltip="@@common.listView" tooltipPosition="top"
+            aria-label="List view" i18n-aria-label="@@common.listView">
+            <app-draw-icon icon="pi pi-list"></app-draw-icon>
+          </button>
+          <button type="button" class="view-toggle__btn" [class.is-active]="viewMode() === CapacityViewModes.Grid"
+            (click)="setViewMode(CapacityViewModes.Grid)" pTooltip="Grid view" i18n-pTooltip="@@common.gridView" tooltipPosition="top"
+            aria-label="Grid view" i18n-aria-label="@@common.gridView">
+            <app-draw-icon icon="pi pi-th-large"></app-draw-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter bar (popover trigger + active chips + search) -->
+    <div class="filter-bar">
+      <button type="button" class="filter-bar__trigger" (click)="filterPanel.toggle($event)">
+        <app-draw-icon icon="pi pi-sliders-h"></app-draw-icon>
+        <span i18n="@@common.filters">Filters</span>
+        @if (activeFilterCount() > 0) {
+        <span class="filter-bar__badge">{{ activeFilterCount() }}</span>
+        }
+      </button>
+
+      @if (activeFilterCount() > 0) {
+      <div class="filter-bar__chips">
+        @for (chip of activeFilterChips(); track chip.key) {
+        <span class="filter-chip">
+          {{ chip.label }}
+          <button type="button" (click)="removeFilter(chip.key)"><app-draw-icon icon="pi pi-times"></app-draw-icon></button>
+        </span>
+        }
+      </div>
+      <button type="button" class="filter-bar__clear" (click)="clearFilters()">
+        <app-draw-icon icon="pi pi-times"></app-draw-icon> <span i18n="@@common.clearAll">Clear all</span>
+      </button>
+      }
+
+      <span class="filter-bar__search">
+        <app-draw-icon icon="pi pi-search"></app-draw-icon>
+        <input pInputText type="text" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event); onFilterChange()"
+          placeholder="Search by auditor name…" i18n-placeholder="@@audit.auditorCapacity.searchPlaceholder" />
+      </span>
+    </div>
+  </div>
+
+  <!-- Filter popover -->
+  <p-popover #filterPanel styleClass="capacity-filter-panel">
+    <div class="fp-header">
+      <span class="fp-title"><app-draw-icon icon="pi pi-sliders-h"></app-draw-icon> <span i18n="@@common.filters">Filters</span></span>
+      @if (activeFilterCount() > 0) {
+      <button type="button" class="fp-clear-link" (click)="clearFilters()" i18n="@@common.clearAll">Clear all</button>
+      }
+    </div>
+    <div class="fp-grid">
+      <div class="fp-field fp-field--full">
+        <label class="fp-label" i18n="@@common.auditor">Auditor</label>
+        <p-multiselect [options]="auditorFilterOptions()" [ngModel]="selectedAuditors()"
+          (ngModelChange)="selectedAuditors.set($event); onFilterChange()"
+          placeholder="All auditors" i18n-placeholder="@@audit.auditorCapacity.allAuditors" [showClear]="true" [filter]="true"
+          filterPlaceholder="Search auditors..." i18n-filterPlaceholder="@@audit.auditorCapacity.searchAuditors"
+          [maxSelectedLabels]="1" selectedItemsLabel="{0} auditors" i18n-selectedItemsLabel="@@audit.auditorCapacity.auditorsSelected"
+          styleClass="fp-select" appendTo="body">
+        </p-multiselect>
+      </div>
+      <div class="fp-field">
+        <label class="fp-label" i18n="@@common.company">Company</label>
+        <p-multiselect [options]="companyFilterOptions" [ngModel]="selectedCompanies()"
+          (ngModelChange)="onCompaniesChange($event)"
+          placeholder="All companies" i18n-placeholder="@@audit.auditorCapacity.allCompanies" [showClear]="true" [filter]="true"
+          filterPlaceholder="Search companies..." i18n-filterPlaceholder="@@audit.auditorCapacity.searchCompanies"
+          [maxSelectedLabels]="1" selectedItemsLabel="{0} companies" i18n-selectedItemsLabel="@@audit.auditorCapacity.companiesSelected"
+          styleClass="fp-select" appendTo="body">
+        </p-multiselect>
+      </div>
+      <div class="fp-field">
+        <label class="fp-label" i18n="@@common.division">Division</label>
+        <p-multiselect [options]="divisionFilterOptions()" [ngModel]="selectedDivisions()"
+          (ngModelChange)="onDivisionsChange($event)"
+          placeholder="All divisions" i18n-placeholder="@@audit.auditorCapacity.allDivisions" [showClear]="true" [filter]="true"
+          filterPlaceholder="Search divisions..." i18n-filterPlaceholder="@@audit.auditorCapacity.searchDivisions"
+          [maxSelectedLabels]="1" selectedItemsLabel="{0} divisions" i18n-selectedItemsLabel="@@audit.auditorCapacity.divisionsSelected"
+          styleClass="fp-select" appendTo="body">
+        </p-multiselect>
+      </div>
+      <div class="fp-field">
+        <label class="fp-label" i18n="@@common.subDivision">Sub-Division</label>
+        <p-multiselect [options]="subDivisionFilterOptions()" [ngModel]="selectedSubDivisions()"
+          (ngModelChange)="selectedSubDivisions.set($event); onFilterChange()"
+          [placeholder]="subDivisionFilterOptions().length ? listLabels.AllSubDivisions : listLabels.NoSubDivisions"
+          [disabled]="!subDivisionFilterOptions().length"
+          [showClear]="true" [filter]="true"
+          filterPlaceholder="Search sub-divisions..." i18n-filterPlaceholder="@@audit.auditorCapacity.searchSubDivisions"
+          [maxSelectedLabels]="1" selectedItemsLabel="{0} sub-divisions" i18n-selectedItemsLabel="@@audit.auditorCapacity.subDivisionsSelected"
+          styleClass="fp-select" appendTo="body">
+        </p-multiselect>
+      </div>
+      <div class="fp-field">
+        <label class="fp-label" i18n="@@common.designation">Designation</label>
+        <p-multiselect [options]="designationFilterOptions()" [ngModel]="selectedDesignations()"
+          (ngModelChange)="selectedDesignations.set($event); onFilterChange()"
+          placeholder="All designations" i18n-placeholder="@@audit.auditorCapacity.allDesignations" [showClear]="true"
+          [maxSelectedLabels]="1" selectedItemsLabel="{0} designations" i18n-selectedItemsLabel="@@audit.auditorCapacity.designationsSelected"
+          styleClass="fp-select" appendTo="body">
+        </p-multiselect>
+      </div>
+      <div class="fp-field fp-field--full">
+        <label class="fp-label" i18n="@@audit.auditorCapacity.capacityStatus">Capacity Status</label>
+        <p-multiselect [options]="bandFilterOptions" [ngModel]="selectedBands()"
+          (ngModelChange)="selectedBands.set($event); onFilterChange()"
+          placeholder="All statuses" i18n-placeholder="@@audit.auditorCapacity.allStatuses" [showClear]="true"
+          [maxSelectedLabels]="1" selectedItemsLabel="{0} statuses" i18n-selectedItemsLabel="@@audit.auditorCapacity.statusesSelected"
+          styleClass="fp-select" appendTo="body">
+        </p-multiselect>
+      </div>
+      <div class="fp-field">
+        <label class="fp-label" i18n="@@common.month">Month</label>
+        <p-multiselect [options]="monthFilterOptions" [ngModel]="selectedMonths()"
+          (ngModelChange)="selectedMonths.set($event); onFilterChange()"
+          placeholder="All months" i18n-placeholder="@@audit.auditorCapacity.allMonths" [showClear]="true" [maxSelectedLabels]="1"
+          selectedItemsLabel="{0} months" i18n-selectedItemsLabel="@@audit.auditorCapacity.monthsSelected"
+          styleClass="fp-select" appendTo="body">
+        </p-multiselect>
+      </div>
+      <div class="fp-field">
+        <label class="fp-label" i18n="@@audit.auditorCapacity.year">Year</label>
+        <p-multiselect [options]="yearFilterOptions()" [ngModel]="selectedYears()"
+          (ngModelChange)="selectedYears.set($event); onFilterChange()"
+          placeholder="All years" i18n-placeholder="@@audit.auditorCapacity.allYears" [showClear]="true" [maxSelectedLabels]="1"
+          selectedItemsLabel="{0} years" i18n-selectedItemsLabel="@@audit.auditorCapacity.yearsSelected"
+          styleClass="fp-select" appendTo="body">
+        </p-multiselect>
+      </div>
+    </div>
+    <div class="fp-footer">
+      <button type="button" class="fp-btn fp-btn--ghost" (click)="clearFilters(); filterPanel.hide()" i18n="@@common.reset">Reset</button>
+      <button type="button" class="fp-btn fp-btn--primary" (click)="filterPanel.hide()">
+        <span i18n="@@common.applyFilters">Apply filters</span>@if (activeFilterCount() > 0) {<span> ({{ activeFilterCount() }})</span>}
+      </button>
+    </div>
+  </p-popover>
+
+  <!-- KPI strip (follows the filters) -->
+  <div class="kpi-strip">
+    <div class="kpi-tile">
+      <span class="kpi-tile__icon"><app-draw-icon icon="pi pi-check-square"></app-draw-icon></span>
+      <div class="kpi-tile__text">
+        <span class="kpi-tile__label" i18n="@@audit.auditorCapacity.kpiSubmitted">Capacities submitted</span>
+        <span class="kpi-tile__value">{{ kpis().count }}</span>
+      </div>
+    </div>
+    <div class="kpi-tile">
+      <span class="kpi-tile__icon"><app-draw-icon icon="pi pi-clock"></app-draw-icon></span>
+      <div class="kpi-tile__text">
+        <span class="kpi-tile__label" i18n="@@audit.auditorCapacity.kpiAvailable">Total available hours</span>
+        <span class="kpi-tile__value">{{ kpis().available }}</span>
+      </div>
+    </div>
+    <div class="kpi-tile">
+      <span class="kpi-tile__icon"><app-draw-icon icon="pi pi-plus-circle"></app-draw-icon></span>
+      <div class="kpi-tile__text">
+        <span class="kpi-tile__label" i18n="@@audit.auditorCapacity.kpiOvertime">Total overtime hours</span>
+        <span class="kpi-tile__value">{{ kpis().overtime }}</span>
+      </div>
+    </div>
+    <div class="kpi-tile">
+      <span class="kpi-tile__icon"><app-draw-icon icon="pi pi-chart-bar"></app-draw-icon></span>
+      <div class="kpi-tile__text">
+        <span class="kpi-tile__label" i18n="@@audit.auditorCapacity.kpiTotal">Total capacity hours</span>
+        <span class="kpi-tile__value">{{ kpis().total }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ LIST VIEW ═══════════════════════ -->
+  @if (viewMode() === CapacityViewModes.List) {
+  @if (pagedItems().length > 0) {
+  <div class="capacity-list">
+    @for (item of pagedItems(); track item.record.auditorId + '-' + item.record.year + '-' + item.record.month) {
+    <div class="capacity-card">
+
+      <!-- Top row -->
+      <div class="capacity-card__header">
+        <p-avatar [image]="item.avatarUrl" shape="circle" size="large" styleClass="capacity-avatar"></p-avatar>
+
+        <div class="capacity-card__who">
+          <span class="capacity-card__name">{{ item.auditorName }}</span>
+          <span class="capacity-card__role">{{ item.designation }}</span>
+        </div>
+
+        <span class="period-pill"><app-draw-icon icon="pi pi-calendar"></app-draw-icon> {{ item.periodLabel }}</span>
+        <p-tag value="Submitted" i18n-value="@@common.submitted" severity="success" styleClass="status-tag"></p-tag>
+
+        <div class="capacity-bar" [class.capacity-bar--over]="isOver(item)"
+          [pTooltip]="listLabels.capacityTooltip(item.summary.weekdays)" tooltipPosition="top">
+          <span class="capacity-bar__label" i18n="@@audit.auditorCapacity.capacity">Capacity</span>
+          <div class="capacity-bar__track">
+            <div class="capacity-bar__fill" [style.width.%]="barWidth(item)"></div>
+            <div class="capacity-bar__extra" [style.width.%]="extraBarWidth(item)"></div>
+          </div>
+          <span class="capacity-bar__value">
+            {{ hours(item.summary.totalMinutes) }} / {{ hours(item.summary.standardMinutes) }} <span i18n="@@common.hoursShort">hrs</span>
+            <strong>({{ item.summary.capacityPct }}%)</strong>
+          </span>
+        </div>
+
+        <div class="capacity-card__actions">
+          <button type="button" class="icon-btn" (click)="viewCapacity(item)" pTooltip="View" i18n-pTooltip="@@common.view" tooltipPosition="top">
+            <app-draw-icon icon="pi pi-eye" style="color:rgb(4,4,62)"></app-draw-icon>
+          </button>
+          <button type="button" class="icon-btn" (click)="editCapacity(item)" pTooltip="Edit" i18n-pTooltip="@@common.edit" tooltipPosition="top">
+            <app-draw-icon icon="pi pi-pencil" style="color:#F59E0B"></app-draw-icon>
+          </button>
+          <button type="button" class="icon-btn icon-btn--danger" (click)="askDelete(item)" pTooltip="Delete" i18n-pTooltip="@@common.delete" tooltipPosition="top">
+            <app-draw-icon icon="pi pi-trash"></app-draw-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Meta row -->
+      <div class="capacity-card__meta">
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-briefcase"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaWorkingDays">Working days :</span><span class="meta-value">{{ item.summary.workingDays }}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-clock"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaAvailable">Available hrs :</span><span class="meta-value">{{ hours(item.summary.availableMinutes) }}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-plus-circle"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaOvertime">Overtime hrs :</span><span class="meta-value">{{ hours(item.summary.overtimeMinutes) }}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-chart-bar"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaTotal">Total hrs :</span><span class="meta-value">{{ hours(item.summary.totalMinutes) }}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-briefcase"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaAssigned">Assigned hrs :</span><span class="meta-value">{{ hours(item.assignedMinutes) }}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-hourglass"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaRemaining">Remaining hrs :</span><span class="meta-value">{{ hours(item.remainingMinutes) }}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-user-minus"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaLeaveDays">Leave days :</span><span class="meta-value">{{ item.summary.leaveDays }}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-sun"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaVacation">Vacation :</span><span class="meta-value">{{ item.summary.vacationDays }}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-flag"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaPublicHolidays">Public holidays :</span><span class="meta-value">{{ item.summary.publicHolidays }}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-users"></app-draw-icon></div>
+          <div class="meta-text">
+            <span class="meta-label" i18n="@@audit.auditorCapacity.metaOrgEvents">Org. events :</span>
+            <span class="meta-value">
+              {{ item.summary.eventDays }}@if (item.summary.eventDays > 0) { ({{ hours(item.summary.eventMinutes) }} <span i18n="@@common.hoursShort">hrs</span>)}
+            </span>
+          </div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-calendar-minus"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaWeekends">Weekends :</span><span class="meta-value">{{ item.summary.weekendDays }}</span></div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-icon-wrap"><app-draw-icon icon="pi pi-history"></app-draw-icon></div>
+          <div class="meta-text"><span class="meta-label" i18n="@@audit.auditorCapacity.metaLastUpdated">Last updated :</span><span class="meta-value">{{ formatSavedAt(item.record.savedAt) }}</span></div>
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+  } @else {
+  <div class="empty-state">
+    <app-draw-icon icon="pi pi-inbox" class="empty-icon"></app-draw-icon>
+    <h3 i18n="@@audit.auditorCapacity.emptyTitle">No auditor capacities found</h3>
+    <p i18n="@@audit.auditorCapacity.emptyText">Add a capacity or adjust your search / filter criteria.</p>
+  </div>
+  }
+  }
+
+  <!-- ═══════════════════════ GRID VIEW ═══════════════════════ -->
+  @if (viewMode() === CapacityViewModes.Grid) {
+  @if (pagedItems().length > 0) {
+  <div class="capacity-grid">
+    @for (item of pagedItems(); track item.record.auditorId + '-' + item.record.year + '-' + item.record.month) {
+    <div class="capacity-grid-card">
+      <p-tag value="Submitted" i18n-value="@@common.submitted" severity="success" styleClass="status-tag status-tag--corner"></p-tag>
+
+      <div class="capacity-grid-card__head">
+        <p-avatar [image]="item.avatarUrl" shape="circle" size="large" styleClass="capacity-avatar"></p-avatar>
+        <span class="capacity-card__name">{{ item.auditorName }}</span>
+        <span class="capacity-card__role">{{ item.designation }}</span>
+        <span class="period-pill"><app-draw-icon icon="pi pi-calendar"></app-draw-icon> {{ item.periodLabel }}</span>
+      </div>
+
+      <div class="mini-stats">
+        <div class="mini-stat"><span class="mini-stat__label" i18n="@@audit.auditorCapacity.available">Available</span><span class="mini-stat__value">{{ hours(item.summary.availableMinutes) }}</span></div>
+        <div class="mini-stat"><span class="mini-stat__label" i18n="@@audit.auditorCapacity.overtime">Overtime</span><span class="mini-stat__value">{{ hours(item.summary.overtimeMinutes) }}</span></div>
+        <div class="mini-stat"><span class="mini-stat__label" i18n="@@audit.auditorCapacity.total">Total</span><span class="mini-stat__value">{{ hours(item.summary.totalMinutes) }}</span></div>
+        <div class="mini-stat"><span class="mini-stat__label" i18n="@@audit.auditorCapacity.assigned">Assigned</span><span class="mini-stat__value">{{ hours(item.assignedMinutes) }}</span></div>
+        <div class="mini-stat"><span class="mini-stat__label" i18n="@@audit.auditorCapacity.remaining">Remaining</span><span class="mini-stat__value">{{ hours(item.remainingMinutes) }}</span></div>
+        <div class="mini-stat"><span class="mini-stat__label" i18n="@@audit.auditorCapacity.leaveDaysLower">Leave days</span><span class="mini-stat__value">{{ item.summary.leaveDays }}</span></div>
+      </div>
+
+      <div class="capacity-bar capacity-bar--stacked" [class.capacity-bar--over]="isOver(item)">
+        <div class="capacity-bar__track">
+          <div class="capacity-bar__fill" [style.width.%]="barWidth(item)"></div>
+          <div class="capacity-bar__extra" [style.width.%]="extraBarWidth(item)"></div>
+        </div>
+        <span class="capacity-bar__value"><strong>{{ item.summary.capacityPct }}%</strong> <ng-container i18n="@@audit.auditorCapacity.ofStandardHours">of {{ hours(item.summary.standardMinutes) }} hrs</ng-container></span>
+      </div>
+
+      <div class="capacity-grid-card__footer">
+        <span class="updated-label"><app-draw-icon icon="pi pi-history"></app-draw-icon> {{ formatSavedAt(item.record.savedAt) }}</span>
+        <div class="capacity-card__actions">
+          <button type="button" class="icon-btn" (click)="viewCapacity(item)" pTooltip="View" i18n-pTooltip="@@common.view" tooltipPosition="top">
+            <app-draw-icon icon="pi pi-eye" style="color:rgb(4,4,62)"></app-draw-icon>
+          </button>
+          <button type="button" class="icon-btn" (click)="editCapacity(item)" pTooltip="Edit" i18n-pTooltip="@@common.edit" tooltipPosition="top">
+            <app-draw-icon icon="pi pi-pencil" style="color:#F59E0B"></app-draw-icon>
+          </button>
+          <button type="button" class="icon-btn icon-btn--danger" (click)="askDelete(item)" pTooltip="Delete" i18n-pTooltip="@@common.delete" tooltipPosition="top">
+            <app-draw-icon icon="pi pi-trash"></app-draw-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+  } @else {
+  <div class="empty-state">
+    <app-draw-icon icon="pi pi-inbox" class="empty-icon"></app-draw-icon>
+    <h3 i18n="@@audit.auditorCapacity.emptyTitle">No auditor capacities found</h3>
+    <p i18n="@@audit.auditorCapacity.emptyText">Add a capacity or adjust your search / filter criteria.</p>
+  </div>
+  }
+  }
+
+  <!-- Pagination -->
+  @if (filteredItems().length > 0) {
+  <app-pagination-bar
+    [pageSize]="pageSize()"
+    [totalRecords]="filteredItems().length"
+    [currentPage]="currentPage()"
+    [rowsPerPageOptions]="pageSizeOptions"
+    entityLabel="capacities" i18n-entityLabel="@@audit.auditorCapacity.entityCapacities"
+    (pageChange)="onPageChange($event)"
+    (rowsChange)="onRowsChange($event)">
+  </app-pagination-bar>
+  }
+
+</div>
+
+<p-toast></p-toast>
+
+<!-- Auditor Capacity modal (add / edit / view) -->
+<p-dialog
+  [header]="modalTitle()"
+  [visible]="showCapacityModal()"
+  (visibleChange)="$event ? null : closeCapacityModal()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  [style]="dialogStyle"
+  styleClass="auditor-capacity-dialog">
+  <div class="auditor-capacity-dialog__body">
+    <!-- Rendered only while open so each opening starts with a fresh form -->
+    @if (showCapacityModal()) {
+    <app-auditor-capacity [mode]="modalMode()" [target]="modalTarget()"
+      (saved)="onCapacitySaved($event)" (cancelled)="closeCapacityModal()"></app-auditor-capacity>
+    }
+  </div>
+</p-dialog>
+
+<app-confirm-action-dialog
+  [visible]="!!deleteTarget()"
+  action="Delete"
+  [itemName]="deleteItemName()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()">
+</app-confirm-action-dialog>

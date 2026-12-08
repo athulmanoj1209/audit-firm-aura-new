@@ -1,0 +1,195 @@
+<div class="capacity-form">
+
+  <!-- ── Section 1: Selection ─────────────────────────────────────────── -->
+  <section class="settings-card">
+    <div class="settings-card__head">
+      <h3 class="settings-card__title" i18n="@@audit.auditorCapacity.capacityPeriod">Capacity Period</h3>
+      <p class="settings-card__subtitle" i18n="@@audit.auditorCapacity.capacityPeriodSubtitle">Select an auditor from your team and the month to plan capacity for</p>
+    </div>
+
+    <div class="settings-grid">
+      <div class="settings-field">
+        <label class="settings-label" i18n="@@common.auditor">Auditor</label>
+        <p-select [options]="auditorSelectOptions()" optionLabel="name" optionValue="id" optionDisabled="hasCapacity"
+          [ngModel]="selectedAuditorId()" (ngModelChange)="onAuditorChange($event)"
+          placeholder="Select auditor" i18n-placeholder="@@audit.auditorCapacity.selectAuditor" [filter]="true" filterBy="name" [showClear]="!selectionLocked()"
+          [disabled]="selectionLocked()"
+          appendTo="body" styleClass="settings-select">
+          <ng-template pTemplate="item" let-item>
+            <div class="auditor-option">
+              <span class="auditor-option__name">{{ item.name }}</span>
+              <span class="auditor-option__role">{{ item.designation }}</span>
+              @if (item.hasCapacity) {
+              <span class="auditor-option__taken">
+                <app-draw-icon icon="pi pi-check-circle"></app-draw-icon> {{ auditorHasCapacityLabel }}
+              </span>
+              }
+            </div>
+          </ng-template>
+        </p-select>
+      </div>
+
+      <div class="settings-field">
+        <label class="settings-label" i18n="@@common.month">Month</label>
+        <p-select [options]="monthOptions()" optionLabel="label" optionValue="value" optionDisabled="disabled"
+          [ngModel]="selectedMonth()" (ngModelChange)="onMonthChange($event)"
+          placeholder="Select month" i18n-placeholder="@@audit.auditorCapacity.selectMonth" [disabled]="!selectedAuditorId() || selectionLocked()"
+          appendTo="body" styleClass="settings-select">
+        </p-select>
+      </div>
+
+      <div class="settings-field">
+        <label class="settings-label" i18n="@@audit.auditorCapacity.year">Year</label>
+        <p-select [options]="yearOptions()" optionLabel="label" optionValue="value"
+          [ngModel]="selectedYear()" (ngModelChange)="onYearChange($event)"
+          placeholder="Select year" i18n-placeholder="@@audit.auditorCapacity.selectYear" [disabled]="!selectedAuditorId() || selectionLocked()"
+          appendTo="body" styleClass="settings-select">
+        </p-select>
+      </div>
+    </div>
+
+    @if (!selectionLocked()) {
+    <small class="settings-hint">
+      <app-draw-icon icon="pi pi-info-circle"></app-draw-icon> {{ deadlineHint }}
+    </small>
+    }
+
+    @if (duplicateMessage()) {
+    <div class="duplicate-banner">
+      <app-draw-icon icon="pi pi-exclamation-triangle"></app-draw-icon> {{ duplicateMessage() }}
+    </div>
+    }
+  </section>
+
+  <!-- ── Section 2: Day-wise capacity ─────────────────────────────────── -->
+  @if (rows().length > 0) {
+  <section class="settings-card">
+    <div class="settings-card__head settings-card__head--row">
+      <div>
+        <h3 class="settings-card__title" i18n="@@audit.auditorCapacity.dailyAvailability">Daily Availability</h3>
+        <p class="settings-card__subtitle" i18n="@@audit.auditorCapacity.dailyAvailabilitySubtitle">Set the status for each day — available hours are calculated automatically</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="excel-btn" (click)="exportToExcel()" [disabled]="exporting()">
+          <app-draw-icon [icon]="exporting() ? 'pi pi-spin pi-spinner' : 'pi pi-file-excel'"></app-draw-icon>
+          {{ exporting() ? excelLabels.Exporting : excelLabels.ExportButton }}
+        </button>
+        @if (canImport()) {
+        <input #importInput type="file" accept=".xlsx" hidden (change)="onImportFile($event)">
+        <button type="button" class="excel-btn" (click)="importInput.click()" [disabled]="importing()">
+          <app-draw-icon [icon]="importing() ? 'pi pi-spin pi-spinner' : 'pi pi-upload'"></app-draw-icon>
+          {{ importing() ? excelLabels.Importing : excelLabels.ImportButton }}
+        </button>
+        }
+        <div class="total-pill">
+          <span i18n="@@audit.auditorCapacity.totalHoursLabel">Total hours:</span> <strong>{{ formatMinutes(totalMinutes()) }} <span i18n="@@common.hoursShort">hrs</span></strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="capacity-table-wrap">
+      <table class="capacity-table">
+        <thead>
+          <tr>
+            <th class="col-date" i18n="@@common.date">Date</th>
+            <th class="col-status" i18n="@@common.status">Status</th>
+            <th class="col-time" i18n="@@audit.auditorCapacity.eventTime">Event Time</th>
+            <th class="col-hours" i18n="@@audit.auditorCapacity.availableHours">Available Hours</th>
+            <th class="col-overtime" i18n="@@audit.auditorCapacity.overtimeHours">Overtime Hours</th>
+            <th class="col-hours" i18n="@@audit.auditorCapacity.totalHours">Total Hours</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.date; let i = $index) {
+          <tr [class.is-weekend]="isWeekendDate(row.date)">
+            <td class="col-date">{{ formatDate(row.date) }}</td>
+
+            <td class="col-status">
+              <p-select [options]="statusOptions" optionLabel="label" optionValue="value"
+                [ngModel]="row.status" (ngModelChange)="onStatusChange(i, $event)"
+                [disabled]="readOnly() || isWeekendDate(row.date)"
+                appendTo="body" styleClass="cell-select">
+                <ng-template pTemplate="selectedItem" let-item>
+                  <span>{{ isEvent(row) ? eventLabel(row) : item?.label }}</span>
+                </ng-template>
+              </p-select>
+            </td>
+
+            <td class="col-time">
+              @if (isEvent(row)) {
+              <div class="event-time">
+                <p-select [options]="eventHourOptions" optionLabel="label" optionValue="value"
+                  [ngModel]="row.eventHours" (ngModelChange)="onEventHoursChange(i, $event)"
+                  [disabled]="readOnly()" appendTo="body" styleClass="cell-select cell-select--sm">
+                </p-select>
+                <p-select [options]="minuteOptionsFor(row)" optionLabel="label" optionValue="value"
+                  [ngModel]="row.eventMinutes" (ngModelChange)="onEventMinutesChange(i, $event)"
+                  [disabled]="readOnly()" appendTo="body" styleClass="cell-select cell-select--sm">
+                </p-select>
+              </div>
+              } @else {
+              <span class="muted">—</span>
+              }
+            </td>
+
+            <td class="col-hours">
+              <span class="hours-badge" [class.hours-badge--zero]="availableMinutes(row) === 0">
+                {{ formatRowHours(row) }}
+              </span>
+            </td>
+
+            <!-- Overtime: editable only on Available / Public Holiday / Organization Event days -->
+            <td class="col-overtime">
+              <div class="event-time">
+                <p-select [options]="overtimeHourOptions" optionLabel="label" optionValue="value"
+                  [ngModel]="canAddOvertime(row) ? row.overtimeHours : 0" (ngModelChange)="onOvertimeHoursChange(i, $event)"
+                  [disabled]="readOnly() || !canAddOvertime(row)"
+                  appendTo="body" styleClass="cell-select cell-select--sm">
+                </p-select>
+                <p-select [options]="overtimeMinuteOptionsFor(row)" optionLabel="label" optionValue="value"
+                  [ngModel]="canAddOvertime(row) ? row.overtimeMinutes : 0" (ngModelChange)="onOvertimeMinutesChange(i, $event)"
+                  [disabled]="readOnly() || !canAddOvertime(row)"
+                  appendTo="body" styleClass="cell-select cell-select--sm">
+                </p-select>
+              </div>
+            </td>
+
+            <td class="col-hours">
+              <span class="hours-badge hours-badge--total"
+                [class.hours-badge--zero]="availableMinutes(row) + overtimeMinutes(row) === 0">
+                {{ formatRowTotal(row) }}
+              </span>
+            </td>
+          </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3" class="total-label" i18n="@@audit.auditorCapacity.monthTotals">Month Totals</td>
+            <td class="col-hours"><strong>{{ formatMinutes(totalAvailableMinutes()) }}</strong></td>
+            <td class="col-overtime"><strong>{{ formatMinutes(totalOvertimeMinutes()) }}</strong></td>
+            <td class="col-hours"><strong>{{ formatMinutes(totalMinutes()) }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+  } @else {
+  <div class="capacity-empty">
+    <app-draw-icon icon="pi pi-calendar" class="capacity-empty__icon"></app-draw-icon>
+    <p i18n="@@audit.auditorCapacity.modalEmpty">Select an auditor, month and year to set daily availability.</p>
+  </div>
+  }
+
+  <!-- ── Footer ───────────────────────────────────────────────────────── -->
+  <div class="capacity-footer">
+    <button type="button" class="footer-btn footer-btn--ghost" (click)="cancel()">
+      @if (readOnly()) {<span i18n="@@common.close">Close</span>} @else {<span i18n="@@common.cancel">Cancel</span>}
+    </button>
+    @if (!readOnly()) {
+    <button type="button" class="footer-btn footer-btn--primary" [disabled]="!canSave()" (click)="save()" i18n="@@audit.auditorCapacity.saveCapacity">
+      Save Capacity
+    </button>
+    }
+  </div>
+</div>

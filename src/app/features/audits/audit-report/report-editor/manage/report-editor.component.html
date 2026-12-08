@@ -1,0 +1,660 @@
+<div class="report-editor">
+  <p-toast />
+
+  <div class="report-editor__card">
+    <div class="report-editor__card-header">
+      <p-button
+        type="button"
+        icon="pi pi-arrow-left"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        ariaLabel="Go back"
+        (click)="goBack()"
+      />
+      <h2 class="report-editor__card-title">Fill Report Template</h2>
+    </div>
+
+    <div class="report-editor__card-content">
+
+    <!-- ═══════════════════ Phase: edit (load + fill placeholders) ═══════════════════ -->
+    @if (phase() === 'edit') {
+      <!-- Loading state -->
+      @if (loading()) {
+        <div class="report-editor__spinner">
+          <p-progressSpinner class="report-editor__spinner-icon" strokeWidth="4" />
+          <span class="report-editor__spinner-text">Loading template…</span>
+        </div>
+      }
+
+      <!-- Error state -->
+      @if (!loading() && errorMessage()) {
+        <p-message severity="error" class="report-editor__error">{{ errorMessage() }}</p-message>
+      }
+
+      <!-- Loaded state: tree + dynamic textareas -->
+      @if (!loading() && !errorMessage() && templateData()) {
+        <div class="report-editor__meta">
+          <h2 class="report-editor__template-name">{{ reportData()?.reportName ?? templateData()!.templateName }}</h2>
+          @if (reportData()) {
+            <small class="report-editor__template-subtitle">Template: {{ templateData()!.templateName }}</small>
+          }
+          @if (isReviewMode()) {
+            @if (reviewAccessError()) {
+              <p-message severity="warn" styleClass="report-editor__review-banner">{{ reviewAccessError() }}</p-message>
+            } @else if (reviewSession(); as session) {
+              <span class="report-editor__review-tag"><i class="pi pi-eye"></i>
+                Reviewing Level {{ session.levelNumber }} · attempt {{ session.attemptNumber }} – read only. Use <i class="pi pi-comment"></i> to add comments, then Save or Submit.
+                @if (reviewDecisionCounts().total > 0) {
+                  <strong>· {{ reviewDecisionCounts().undecided }} of {{ reviewDecisionCounts().total }} addressed comments still to check (Resolve / Reopen)</strong>
+                }
+                @if (reviewHasUnsavedChanges()) { <strong>· Unsaved changes</strong> }
+              </span>
+            }
+          } @else if (isReportLocked()) {
+            <span class="report-editor__review-tag"><i class="pi pi-lock"></i>
+              {{ reportData()?.currentReviewLevel ? 'Submitted for review (Level ' + reportData()?.currentReviewLevel + ') – locked.' : 'Approved – locked.' }}
+            </span>
+          } @else if (isReportRejected()) {
+            <!-- Sent back by a reviewer: the preparer fixes it, marks every comment Addressed, then Submits again. -->
+            <span class="report-editor__review-tag"><i class="pi pi-replay"></i>
+              Rejected at Level {{ reportData()?.currentReviewLevel }} –
+              {{ addressProgress().addressed }} of {{ addressProgress().total }} comments addressed.
+              @if (canAddressComments()) {
+                Fix the report, mark every comment Addressed, then Submit.
+              } @else {
+                Only the preparer ({{ reportData()?.preparedByName }}) can address the comments.
+              }
+            </span>
+          }
+
+          <!-- Progress: how many placeholder textareas have been filled in so far -->
+          <div class="report-editor__progress">
+            <p-progressbar [value]="progressPercent()" [showValue]="true" class="report-editor__progress-bar" />
+            <span class="report-editor__progress-label">
+              {{ filledPlaceholderCount() }} / {{ totalPlaceholderCount() }} fields filled
+            </span>
+          </div>
+        </div>
+
+        <form [formGroup]="valuesForm" (ngSubmit)="onSubmit()" class="report-editor__form">
+          <p-tree [value]="treeNodes()" class="report-editor__tree">
+            <ng-template pTemplate="default" let-node>
+              <!-- Headings/sub-headings (existing or custom sections): label only, never a textarea -->
+              @if (node.data.keyType !== PlaceholderKeyType.PlaceholderKey) {
+                <!-- Word-style review row: item on the left, its comment balloons in the right margin. -->
+                <div class="report-editor__review-row" [class.report-editor__review-row--commented]="hasReviewComments(node.data)">
+                <div class="report-editor__review-content">
+                <div class="report-editor__section-row" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                  <span
+                    class="report-editor__section-label"
+                    [class.report-editor__section-label--heading]="node.data.keyType === PlaceholderKeyType.Heading"
+                    [class.report-editor__section-label--subheading]="node.data.keyType === PlaceholderKeyType.SubHeading"
+                  >{{ node.label }}</span>
+
+                  @if (node.data.isCustom) {
+                    <span class="report-editor__custom-badge" style="font-size: 0.65rem; font-weight: 500; letter-spacing: 0.03em; text-transform: uppercase; color: var(--p-text-color); border: 1px solid var(--p-primary-color); border-radius: 999px; padding: 0.05rem 0.5rem;">Custom</span>
+                  }
+
+                  <!-- Editing tools - never shown to a reviewer, nor while the report is in review / approved. -->
+                  @if (!isReadOnly()) {
+                  @if (node.data.keyType === PlaceholderKeyType.SubHeading || (node.data.keyType === PlaceholderKeyType.Heading && rootControlKeys().has(node.key))) {
+                    <p-button
+                      type="button"
+                      label="Add Section After"
+                      icon="pi pi-plus"
+                      size="small"
+                      [text]="true"
+                      (click)="openAddSectionDialog(node.data)"
+                    />
+                  }
+
+                  <p-button
+                    type="button"
+                    label="Add Custom Subsection"
+                    icon="pi pi-sitemap"
+                    size="small"
+                    [text]="true"
+                    [disabled]="!canAddSubsection(node.data)"
+                    (click)="openSubsectionEditor(node.data)"
+                  />
+
+                  @if (node.data.isCustom && node.data.customBlockType === 'Section') {
+                    <p-button
+                      type="button"
+                      icon="pi pi-trash"
+                      size="small"
+                      severity="danger"
+                      [text]="true"
+                      (click)="deleteCustomSection(node.data)"
+                    />
+                  }
+                  }
+                </div>
+
+                <!-- Inline "Add Custom Subsection" editor - only rendered under the one section it was opened for. -->
+                @if (isSubsectionEditorOpenFor(node.data)) {
+                  <div class="report-editor__inline-subsection">
+                    <div class="report-editor__inline-subsection-field">
+                      <label for="newSubsectionHeading-{{ node.key }}">Subsection Heading</label>
+                      <input
+                        id="newSubsectionHeading-{{ node.key }}"
+                        type="text"
+                        pInputText
+                        style="width: 100%;"
+                        [value]="newSubsectionHeading()"
+                        (input)="newSubsectionHeading.set($any($event.target).value)"
+                        (keydown.space)="$event.stopPropagation()"
+                      />
+                    </div>
+
+                    <div class="report-editor__inline-subsection-field">
+                      <label for="newSubsectionHeadingLevel-{{ node.key }}">Heading Level</label>
+                      <select
+                        id="newSubsectionHeadingLevel-{{ node.key }}"
+                        class="report-editor__inline-subsection-select"
+                        [value]="newSubsectionHeadingLevel()"
+                        (change)="newSubsectionHeadingLevel.set(+$any($event.target).value)"
+                      >
+                        @for (level of allowedSubsectionHeadingLevels(); track level) {
+                          <option [value]="level">Heading {{ level }}</option>
+                        }
+                      </select>
+                    </div>
+
+                    <div class="report-editor__inline-subsection-field">
+                      <label for="newSubsectionParagraphLabel-{{ node.key }}">Paragraph Label (optional)</label>
+                      <input
+                        id="newSubsectionParagraphLabel-{{ node.key }}"
+                        type="text"
+                        pInputText
+                        style="width: 100%;"
+                        [value]="newSubsectionParagraphLabel()"
+                        (input)="newSubsectionParagraphLabel.set($any($event.target).value)"
+                      />
+                    </div>
+
+                    <div class="report-editor__inline-subsection-field">
+                      <label for="newSubsectionParagraphValue-{{ node.key }}">Paragraph Content</label>
+                      <quill-editor
+                        id="newSubsectionParagraphValue-{{ node.key }}"
+                        class="report-editor__dialog-quill"
+                        [modules]="quillModules"
+                        [ngModel]="newSubsectionParagraphValue()"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="newSubsectionParagraphValue.set($event)"
+                        (onEditorCreated)="onQuillEditorCreated($event)"
+                        (keydown.space)="$event.stopPropagation()"
+                        (keydown.arrowleft)="$event.stopPropagation()"
+                        (keydown.arrowright)="$event.stopPropagation()"
+                        (keydown.arrowup)="$event.stopPropagation()"
+                        (keydown.arrowdown)="$event.stopPropagation()"
+                        (keydown.enter)="$event.stopPropagation()"
+                      ></quill-editor>
+                    </div>
+
+                    <div class="report-editor__inline-subsection-actions">
+                      <p-button label="Cancel" severity="secondary" [text]="true" (click)="closeSubsectionEditor()" />
+                      <p-button
+                        label="Add Subsection"
+                        icon="pi pi-plus"
+                        [disabled]="!isNewSubsectionValid()"
+                        (click)="confirmAddSubsection()"
+                      />
+                    </div>
+                  </div>
+                }
+                </div>
+
+                @if (showCommentMargin(node.data)) {
+                  <app-review-comment-thread
+                    class="report-editor__review-margin"
+                    [reportId]="reportData()!.reportId"
+                    [targetKey]="commentTargetKey(node.data)"
+                    [canAdd]="canComment(node.data)"
+                    [allowEdit]="isReviewMode()"
+                    [canAddress]="canAddressComments()"
+                  />
+                }
+                </div>
+              }
+
+              <!-- Placeholder keys (existing backend keys or custom paragraphs): label + a textarea bound to its FormControl -->
+              @if (node.data.keyType === PlaceholderKeyType.PlaceholderKey) {
+                <div class="report-editor__review-row" [class.report-editor__review-row--commented]="hasReviewComments(node.data)">
+                <div class="report-editor__field report-editor__review-content">
+                  <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <label class="report-editor__field-label">{{ node.data.keyName }}</label>
+                    @if (node.data.isCustom) {
+                      <span class="report-editor__custom-badge" style="font-size: 0.65rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--p-primary-color); border: 1px solid var(--p-primary-color); border-radius: 999px; padding: 0.05rem 0.5rem;">Custom</span>
+                    }
+                  </div>
+                  <!-- Review mode / in review / approved: read-only, no toolbar - nobody edits while it is reviewed. -->
+                  <quill-editor
+                    class="report-editor__field-textarea"
+                    [class.report-editor__field-textarea--readonly]="isReadOnly()"
+                    [formControl]="getControl(node.data)"
+                    [modules]="isReadOnly() ? reviewQuillModules : quillModules"
+                    [readOnly]="isReadOnly()"
+                    [placeholder]="isReadOnly() ? '' : (node.data.placeholder ?? '')"
+                    (onEditorCreated)="onQuillEditorCreated($event)"
+                    (keydown.space)="$event.stopPropagation()"
+                    (keydown.arrowleft)="$event.stopPropagation()"
+                    (keydown.arrowright)="$event.stopPropagation()"
+                    (keydown.arrowup)="$event.stopPropagation()"
+                    (keydown.arrowdown)="$event.stopPropagation()"
+                    (keydown.enter)="$event.stopPropagation()"
+                  ></quill-editor>
+                </div>
+
+                @if (showCommentMargin(node.data)) {
+                  <app-review-comment-thread
+                    class="report-editor__review-margin"
+                    [reportId]="reportData()!.reportId"
+                    [targetKey]="commentTargetKey(node.data)"
+                    [canAdd]="canComment(node.data)"
+                    [allowEdit]="isReviewMode()"
+                    [canAddress]="canAddressComments()"
+                  />
+                }
+                </div>
+              }
+            </ng-template>
+          </p-tree>
+
+          @if (!isReadOnly()) {
+            <div class="report-editor__actions">
+              <p-button type="button" label="Save" severity="secondary" icon="pi pi-save" [outlined]="true" [loading]="saving()" [disabled]="saving()" (click)="onSave()" />
+              <p-button type="submit" label="Submit" icon="pi pi-check" [disabled]="saving()" />
+            </div>
+          }
+
+          <!-- Reviewer: Save stores the comments (still editable, not visible to the preparer yet);
+               Submit stores the rest and finishes this attempt with Approve / Reject. -->
+          @if (isReviewMode() && reviewCanWrite()) {
+            <div class="report-editor__actions">
+              <p-button type="button" label="Save" severity="secondary" icon="pi pi-save" [outlined]="true"
+                [loading]="reviewSaving() && !reviewSubmitDialogVisible()" [disabled]="reviewSaving() || !reviewHasUnsavedChanges()" (click)="onReviewSave()" />
+              <p-button type="button" label="Submit" icon="pi pi-check" [disabled]="reviewSaving()" (click)="openReviewSubmitDialog()" />
+            </div>
+          }
+        </form>
+
+        <p-dialog
+          header="Submit Review"
+          [modal]="true"
+          [style]="{ width: '30rem' }"
+          [visible]="reviewSubmitDialogVisible()"
+          (visibleChange)="reviewSubmitDialogVisible.set($event)"
+        >
+          <p class="report-editor__submit-review-intro">
+            Level {{ reviewSession()?.levelNumber }} · attempt {{ reviewSession()?.attemptNumber }} ·
+            {{ reviewSessionCommentCount() === 1 ? '1 new comment' : reviewSessionCommentCount() + ' new comments' }}
+            @if (reviewDecisionCounts().total > 0) {
+              · {{ reviewDecisionCounts().resolved }} resolved · {{ reviewDecisionCounts().reopened }} reopened
+              · {{ reviewDecisionCounts().undecided }} still to decide
+            }
+          </p>
+
+          @if (reviewDecisionCounts().undecided > 0) {
+            <p-message severity="warn" styleClass="report-editor__review-banner">
+              Resolve or reopen every addressed comment first ({{ reviewDecisionCounts().undecided }} left).
+            </p-message>
+          }
+
+          <div class="report-editor__submit-review-options">
+            <label class="report-editor__submit-review-option">
+              <input type="radio" name="reviewDecision" [checked]="reviewDecisionChoice() === ReviewDecision.Approved"
+                [disabled]="!reviewCanApprove()" (change)="reviewDecisionChoice.set(ReviewDecision.Approved)" />
+              <span><strong>Approve</strong> – send to the next level, or final if this is the last level.
+                @if (reviewSessionCommentCount() > 0) { <small>(delete your new comments to approve)</small> }
+                @else if (reviewDecisionCounts().reopened > 0) { <small>(you reopened a comment – reject instead)</small> }
+              </span>
+            </label>
+            <label class="report-editor__submit-review-option">
+              <input type="radio" name="reviewDecision" [checked]="reviewDecisionChoice() === ReviewDecision.Rejected"
+                (change)="reviewDecisionChoice.set(ReviewDecision.Rejected)" />
+              <span><strong>Reject</strong> – send back to the preparer with your comments.</span>
+            </label>
+          </div>
+
+          <label class="report-editor__field-label" for="reviewOverallComment">Overall comment (optional)</label>
+          <textarea id="reviewOverallComment" pTextarea rows="3" style="width: 100%;" maxlength="2000"
+            [value]="reviewOverallComment()" (input)="reviewOverallComment.set($any($event.target).value)"></textarea>
+
+          <ng-template pTemplate="footer">
+            <p-button label="Cancel" severity="secondary" [text]="true" [disabled]="reviewSaving()" (click)="reviewSubmitDialogVisible.set(false)" />
+            <p-button label="Submit" icon="pi pi-check" [loading]="reviewSaving()"
+              [disabled]="reviewDecisionChoice() === null || reviewSaving() || reviewDecisionCounts().undecided > 0" (click)="confirmReviewSubmit()" />
+          </ng-template>
+        </p-dialog>
+      }
+    }
+
+    <!-- ═══════════════════ Phase: processing (accepted + SSE progress) ═══════════════════ -->
+    @if (phase() === 'processing') {
+      <div class="report-editor__split">
+
+        <div class="report-editor__accepted"
+          [class.report-editor__accepted--success]="reportGenerationFinished() && !reportGenerationFailed()"
+          [class.report-editor__accepted--failed]="reportGenerationFailed()">
+          <i class="pi report-editor__accepted-icon"
+            [class.pi-check-circle]="!reportGenerationFailed()"
+            [class.pi-times-circle]="reportGenerationFailed()"></i>
+          <p class="report-editor__accepted-message">
+            @if (!reportGenerationFinished()) {
+              {{ accepted()?.message }}
+            } @else if (reportGenerationFailed()) {
+              Report generation failed. Please review the errors below and try again.
+            } @else {
+              Report generated successfully.
+            }
+          </p>
+        </div>
+
+        <div class="report-editor__notifications">
+          <h3 class="report-editor__notifications-title">Report Generation Progress</h3>
+
+          @if (sseConnectionError()) {
+            <p-message severity="warn" class="report-editor__connection-warning">
+              Connection to live updates was interrupted. Reconnecting…
+            </p-message>
+          }
+
+          <div class="report-editor__notification-list">
+            <!-- A step is only still "in progress" while it's the latest one on screen -->
+            <!-- every earlier step is implicitly done once a later notification has arrived. -->
+            @for (n of notifications(); track $index) {
+              <div class="report-editor__notification-card"
+                [class.report-editor__notification-card--completed]="n.generationStatus === ReportGenerationStatus.Completed || (!$last && n.generationStatus !== ReportGenerationStatus.Failed)"
+                [class.report-editor__notification-card--failed]="n.generationStatus === ReportGenerationStatus.Failed"
+                [class.report-editor__notification-card--clickable]="n.generationStatus === ReportGenerationStatus.Completed && n.generatedFileName"
+                (click)="onNotificationClick(n)">
+                <i class="pi report-editor__notification-icon"
+                  [class.pi-spin]="n.generationStatus === ReportGenerationStatus.InProgress && $last"
+                  [class.pi-spinner]="n.generationStatus === ReportGenerationStatus.InProgress && $last"
+                  [class.pi-check-circle]="n.generationStatus === ReportGenerationStatus.Completed || (!$last && n.generationStatus !== ReportGenerationStatus.Failed)"
+                  [class.pi-times-circle]="n.generationStatus === ReportGenerationStatus.Failed"></i>
+                <span class="report-editor__notification-message">{{ n.message }}</span>
+
+                @if (n.generationStatus === ReportGenerationStatus.Completed && n.generatedFileName) {
+                  <a class="report-editor__download-btn"
+                    [href]="downloadUrl(n.generatedFileName)"
+                    target="_blank"
+                    rel="noopener"
+                    (click)="$event.stopPropagation()">
+                    <app-draw-icon icon="pi pi-download"></app-draw-icon> Download
+                  </a>
+                }
+              </div>
+            } @empty {
+              <p class="report-editor__notifications-empty">Waiting for updates…</p>
+            }
+          </div>
+        </div>
+
+      </div>
+    }
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════ Add custom section dialog ═══════════════════ -->
+  <p-dialog
+    header="Add Custom Section"
+    [visible]="showAddSectionDialog()"
+    (visibleChange)="closeAddSectionDialog()"
+    [modal]="true"
+    [style]="{ width: '680px' }"
+    [closable]="true"
+  >
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+      <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+        <label for="newSectionHeading">Section Heading</label>
+        <input
+          id="newSectionHeading"
+          type="text"
+          pInputText
+          style="width: 100%;"
+          [value]="newSectionHeading()"
+          (input)="newSectionHeading.set($any($event.target).value)"
+        />
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+        <label for="newSectionParagraphLabel">Paragraph Label</label>
+        <input
+          id="newSectionParagraphLabel"
+          type="text"
+          pInputText
+          style="width: 100%;"
+          [value]="newSectionParagraphLabel()"
+          (input)="newSectionParagraphLabel.set($any($event.target).value)"
+        />
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+        <label for="newSectionParagraphValue">Paragraph Content</label>
+        <quill-editor
+          id="newSectionParagraphValue"
+          class="report-editor__dialog-quill"
+          [modules]="quillModules"
+          [ngModel]="newSectionParagraphValue()"
+          (ngModelChange)="newSectionParagraphValue.set($event)"
+          (onEditorCreated)="onQuillEditorCreated($event)"
+          (keydown.space)="$event.stopPropagation()"
+          (keydown.arrowleft)="$event.stopPropagation()"
+          (keydown.arrowright)="$event.stopPropagation()"
+          (keydown.arrowup)="$event.stopPropagation()"
+          (keydown.arrowdown)="$event.stopPropagation()"
+        ></quill-editor>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <p-button label="Cancel" severity="secondary" [text]="true" (click)="closeAddSectionDialog()" />
+      <p-button
+        label="Add Section"
+        icon="pi pi-plus"
+        [disabled]="!newSectionHeading().trim()"
+        (click)="confirmAddSection()"
+      />
+    </ng-template>
+  </p-dialog>
+
+  <!-- ═══════════════════ Insert table dialog ═══════════════════ -->
+  <p-dialog
+    header="Insert Table"
+    [visible]="showTableDialog()"
+    (visibleChange)="closeTableDialog()"
+    [modal]="true"
+    [style]="{ width: '420px' }"
+    [closable]="true"
+  >
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+      <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+        <label for="tableRows">Rows</label>
+        <input
+          id="tableRows"
+          type="number"
+          pInputText
+          min="1"
+          max="20"
+          style="width: 100%;"
+          [value]="tableRows()"
+          (input)="tableRows.set($any($event.target).valueAsNumber)"
+        />
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+        <label for="tableColumns">Columns</label>
+        <input
+          id="tableColumns"
+          type="number"
+          pInputText
+          min="1"
+          max="10"
+          style="width: 100%;"
+          [value]="tableColumns()"
+          (input)="tableColumns.set($any($event.target).valueAsNumber)"
+        />
+      </div>
+
+      <!-- Ask yes/no for the heading. -->
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <input
+          id="includeTableHeading"
+          type="checkbox"
+          [checked]="includeTableHeading()"
+          (change)="includeTableHeading.set($any($event.target).checked)"
+        />
+        <label for="includeTableHeading">Include table heading</label>
+      </div>
+
+      <!-- Only show the text box if heading is turned on. -->
+      @if (includeTableHeading()) {
+        <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+          <label for="tableHeadingText">Heading text</label>
+          <input
+            id="tableHeadingText"
+            type="text"
+            pInputText
+            style="width: 100%;"
+            [value]="tableHeadingText()"
+            (input)="tableHeadingText.set($any($event.target).value)"
+          />
+        </div>
+      }
+    </div>
+
+    <ng-template pTemplate="footer">
+      <p-button label="Cancel" severity="secondary" [text]="true" (click)="closeTableDialog()" />
+      <p-button
+        label="Insert Table"
+        icon="pi pi-plus"
+        [disabled]="tableRows() < 1 || tableRows() > 20 || tableColumns() < 1 || tableColumns() > 10 || (includeTableHeading() && !tableHeadingText().trim())"
+        (click)="confirmInsertTable()"
+      />
+    </ng-template>
+  </p-dialog>
+
+  <!-- ═══════════════════ Table borders & shading dialog ═══════════════════ -->
+  <p-dialog
+    header="Borders and Shading"
+    [visible]="showTableBordersDialog()"
+    (visibleChange)="closeTableBordersDialog()"
+    [modal]="true"
+    [style]="{ width: '420px' }"
+    [closable]="true"
+  >
+    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+      <div class="report-editor__inline-subsection-field">
+        <label for="tableBorderStyle">Line style</label>
+        <select
+          id="tableBorderStyle"
+          class="report-editor__inline-subsection-select"
+          [value]="tableBorderStyle()"
+          (change)="tableBorderStyle.set($any($event.target).value)"
+        >
+          <option value="solid">Solid</option>
+          <option value="dashed">Dashed</option>
+          <option value="dotted">Dotted</option>
+          <option value="double">Double</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 1rem;">
+        <div class="report-editor__inline-subsection-field" style="flex: 1;">
+          <label for="tableBorderWidthPt">Width (pt)</label>
+          <input
+            id="tableBorderWidthPt"
+            type="number"
+            pInputText
+            min="0.25"
+            max="6"
+            step="0.25"
+            style="width: 100%;"
+            [value]="tableBorderWidthPt()"
+            (input)="tableBorderWidthPt.set($any($event.target).valueAsNumber)"
+          />
+        </div>
+
+        <div class="report-editor__inline-subsection-field" style="flex: 1;">
+          <label for="tableBorderColor">Colour</label>
+          <input
+            id="tableBorderColor"
+            type="color"
+            style="width: 100%; height: 2.25rem; padding: 0.15rem;"
+            [value]="tableBorderColor()"
+            (input)="tableBorderColor.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      <!-- Whole-table presets - each applies immediately using the style/
+           width/colour above; the dialog stays open afterwards. -->
+      <div class="report-editor__inline-subsection-field">
+        <label>Whole table</label>
+        <div class="report-editor__border-preset-group">
+          @for (preset of tableBorderPresets; track preset.value) {
+            <p-button
+              [label]="preset.label"
+              severity="secondary"
+              size="small"
+              [outlined]="true"
+              (click)="applyTableBorderPreset(preset.value)"
+            />
+          }
+        </div>
+      </div>
+
+      <!-- A separate, simpler action from the presets above - always a
+           uniform border on just the current selection, never resolved
+           against the table's outer/inner edges. -->
+      <div class="report-editor__inline-subsection-field">
+        <label>Current selection</label>
+        <div class="report-editor__border-preset-group">
+          <p-button label="Cell" severity="secondary" size="small" [outlined]="true" (click)="applyTableBorderToCurrentCell()" />
+          <p-button label="Row" severity="secondary" size="small" [outlined]="true" (click)="applyTableBorderToCurrentRow()" />
+          <p-button label="Column" severity="secondary" size="small" [outlined]="true" (click)="applyTableBorderToCurrentColumn()" />
+        </div>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <p-button label="Close" severity="secondary" [text]="true" (click)="closeTableBordersDialog()" />
+    </ng-template>
+  </p-dialog>
+
+  <!-- ═══════════════════ Audit description picker dialog ═══════════════════ -->
+  <p-dialog
+    [visible]="showAuditDescriptionsDialog()"
+    (visibleChange)="closeAuditDescriptionsDialog()"
+    [modal]="true"
+    [showHeader]="false"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: 'min(920px, 95vw)', height: 'min(680px, 82vh)' }"
+    styleClass="report-editor__description-picker-dialog"
+  >
+    <!-- Grabbing this strip (over the picker's own header, which has no
+         clickable content) drags the whole dialog. -->
+    <div class="report-editor__description-picker-drag" (mousedown)="onDescriptionPickerDragStart($event)"></div>
+
+    <button type="button" class="report-editor__description-picker-close" (click)="closeAuditDescriptionsDialog()" aria-label="Close">
+      <app-draw-icon icon="pi pi-times"></app-draw-icon>
+    </button>
+
+    <!-- Rendered only while open so every toolbar click gets a fresh picker
+         (no ticks, search or filters carried over from the previous editor). -->
+    @if (showAuditDescriptionsDialog()) {
+      <app-audit-description-picker (add)="onAuditDescriptionsAdded($event)" />
+    }
+
+    <div class="report-editor__description-picker-resizer report-editor__description-picker-resizer--top" (mousedown)="onDescriptionPickerResizeStart($event, 'top')"></div>
+    <div class="report-editor__description-picker-resizer report-editor__description-picker-resizer--right" (mousedown)="onDescriptionPickerResizeStart($event, 'right')"></div>
+    <div class="report-editor__description-picker-resizer report-editor__description-picker-resizer--bottom" (mousedown)="onDescriptionPickerResizeStart($event, 'bottom')"></div>
+    <div class="report-editor__description-picker-resizer report-editor__description-picker-resizer--left" (mousedown)="onDescriptionPickerResizeStart($event, 'left')"></div>
+  </p-dialog>
+</div>
+  

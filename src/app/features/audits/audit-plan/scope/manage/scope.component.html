@@ -1,0 +1,645 @@
+<div class="drawer-inner" [formGroup]="scopeForm">
+ <p-toast></p-toast>
+
+      <!-- Header -->
+      <div class="drawer-header">
+        <div class="drawer-header-left">
+          <div class="drawer-icon-wrap">
+            <i class="pi pi-file-check"></i>
+          </div>
+          <div class="drawer-title-block">
+            <h2 class="drawer-title">{{ drawerTitle }}</h2>
+            <p class="drawer-subtitle">{{ drawerSubtitle }}</p>
+          </div>
+        </div>
+        <button class="close-btn" type="button" aria-label="Close" i18n-aria-label="@@common.close" (click)="onClose()">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <!-- ── Approval Banner ── -->
+      @if (approvalMode) {
+        <div class="approval-banner">
+          <i class="pi pi-info-circle"></i>
+          @if (canDecide) {
+            <span i18n="@@audit.scope.approvalEditMessage">You may view and edit the audit scope details. Add your <strong>approver notes</strong> below and approve or reject.</span>
+          } @else {
+            <span i18n="@@audit.scope.requestAlreadyProcessed">This request has already been <strong>{{ requestStatus }}</strong>. No further action is required.</span>
+          }
+        </div>
+      }
+
+      <div class="drawer-tab p-[1.5rem] bg-gray-100">
+        <!-- Tabs -->
+        <p-tabs [(value)]="activeTabIndex" styleClass="audit-scope-tabs">
+
+          <p-tablist>
+            <p-tab [value]="0" i18n="@@audit.scope.scopeInformation">Scope Information</p-tab>
+            <!-- Hidden — Details & Sampling <p-tab [value]="1">Details & Sampling</p-tab> -->
+            <p-tab [value]="1" i18n="@@audit.scope.tasks">Tasks</p-tab>
+            <!-- Hidden — Regulations & Audit Trail <p-tab [value]="3">Regulations &amp; Audit Trail</p-tab> -->
+          </p-tablist>
+
+          <p-tabpanels>
+
+            <!-- ─────────────────── Tab 0: Scope Information ─────────────────── -->
+            <p-tabpanel [value]="0">
+              <div class="tab-content">
+
+                <!-- Source Mode Toggle -->
+                @if (!isViewMode) {
+                <div class="source-mode-section">
+                  <div class="source-mode-header">
+                    <div class="source-mode-icon-wrap">
+                      <i class="pi pi-th-large"></i>
+                    </div>
+                    <div class="source-mode-text">
+                      <span class="source-mode-label" i18n="@@audit.scope.scopeSource">Scope Source</span>
+                      <span class="source-mode-sub" i18n="@@audit.scope.scopeSourceSubtitle">Create from scratch or pre-fill from the Scope Library</span>
+                    </div>
+                  </div>
+                  <p-selectbutton [(ngModel)]="scopeSource" [ngModelOptions]="{ standalone: true }"
+                    [options]="scopeSourceOptions" optionLabel="label" optionValue="value"
+                    (onChange)="onScopeSourceChange()" styleClass="scope-source-selectbtn">
+                  </p-selectbutton>
+                </div>
+                }
+
+                <!-- Company (all modes) -->
+                <div class="form-row">
+                  <div class="form-col full">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.companyOrganization">Company / Organization</span> <span class="field-required">*</span>
+                    </label>
+                    <p-select appendTo="body" formControlName="company" [options]="companyOptions" optionLabel="label"
+                      optionValue="value" placeholder="Select company / organization" i18n-placeholder="@@audit.scope.selectCompanyOrganization" styleClass="form-dropdown"
+                      [filter]="true" filterPlaceholder="Search…" i18n-filterPlaceholder="@@common.search" [showClear]="true"
+                      [invalid]="isFieldInvalid('company')" [disabled]="isViewMode"
+                      (onChange)="onCompanyChange()"></p-select>
+                    <small class="error-hint" *ngIf="isFieldInvalid('company')">
+                      {{ getErrorMessage('company') }}
+                    </small>
+                  </div>
+                </div>
+
+                <!-- Division (filtered by company) + Sub-Division (filtered by division) -->
+                <div class="form-row">
+                  <div class="form-col">
+                    <label class="field-label">
+                      <span i18n="@@common.division">Division</span> <span class="field-required">*</span>
+                    </label>
+                    <p-select appendTo="body" formControlName="division" [options]="filteredDivisionOptions" optionLabel="label"
+                      optionValue="value" placeholder="Select division" i18n-placeholder="@@audit.scope.selectDivision" styleClass="form-dropdown"
+                      [filter]="true" filterPlaceholder="Search…" i18n-filterPlaceholder="@@common.search" [showClear]="true"
+                      [invalid]="isFieldInvalid('division')"
+                      [disabled]="isViewMode || !scopeForm.get('company')?.value"
+                      (onChange)="onDivisionChange()"></p-select>
+                    <small class="error-hint" *ngIf="isFieldInvalid('division')">
+                      {{ getErrorMessage('division') }}
+                    </small>
+                  </div>
+                  <div class="form-col">
+                    <label class="field-label">
+                      <span i18n="@@common.subDivision">Sub-Division</span>
+                      @if (isSubDivisionRequired) {
+                      <span class="field-required">*</span>
+                      } @else if (scopeForm.get('division')?.value && !selectedDivisionHasSubDivisions) {
+                      <span class="field-optional" i18n="@@common.notApplicableParentheses">(not applicable)</span>
+                      } @else {
+                      <span class="field-optional" i18n="@@common.optional">(optional)</span>
+                      }
+                    </label>
+                    <p-select appendTo="body" formControlName="subDivision" [options]="filteredSubDivisionOptions" optionLabel="label"
+                      optionValue="value" placeholder="Select sub-division" i18n-placeholder="@@audit.scope.selectSubDivision" styleClass="form-dropdown"
+                      [filter]="true" filterPlaceholder="Search…" i18n-filterPlaceholder="@@common.search" [showClear]="true"
+                      [invalid]="isFieldInvalid('subDivision')"
+                      [disabled]="isViewMode || !scopeForm.get('division')?.value || !selectedDivisionHasSubDivisions"
+                      (onChange)="onSubDivisionChange()"></p-select>
+                    <small class="error-hint" *ngIf="isFieldInvalid('subDivision')">
+                      {{ getErrorMessage('subDivision') }}
+                    </small>
+                    @if (!isViewMode && scopeForm.get('division')?.value && !scopeForm.get('subDivision')?.value && !isSubDivisionRequired) {
+                    <small class="field-hint" i18n="@@audit.scope.divisionLevelScopeHint">No sub-division — the scope will be created under the division.</small>
+                    }
+                  </div>
+                </div>
+
+                <!-- Audit Plan (filtered by company / division / sub-division) — bounds the Timeframe -->
+                <div class="form-row">
+                  <div class="form-col full">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.auditPlan">Audit Plan</span>
+                      @if (mode === ScopeDrawerModes.Add) {
+                      <span class="field-required">*</span>
+                      } @else {
+                      <span class="field-optional" i18n="@@common.optional">(optional)</span>
+                      }
+                    </label>
+                    <p-select appendTo="body" formControlName="auditPlan" [options]="auditPlanOptions" optionLabel="label"
+                      optionValue="value" placeholder="Select audit plan" i18n-placeholder="@@audit.scope.selectAuditPlan" styleClass="form-dropdown"
+                      [filter]="true" filterPlaceholder="Search…" i18n-filterPlaceholder="@@common.search" [showClear]="true"
+                      [invalid]="isFieldInvalid('auditPlan')"
+                      [disabled]="isViewMode || !isScopeOwnerResolved"></p-select>
+                    <small class="error-hint" *ngIf="isFieldInvalid('auditPlan')">
+                      {{ getErrorMessage('auditPlan') }}
+                    </small>
+                    @if (!isViewMode && !isScopeOwnerResolved) {
+                    <small class="field-hint">{{ auditPlanOwnerRequiredHint() }}</small>
+                    } @else if (!isViewMode && auditPlanOptions.length === 0) {
+                    <small class="field-hint" i18n="@@audit.scope.noAuditPlansForSelection">No audit plans found for the selected division / sub-division.</small>
+                    }
+                  </div>
+                </div>
+
+                <!-- Library Scope Picker (library mode — filtered by sub-division) -->
+                @if (scopeSource === ScopeSources.Library && !isViewMode) {
+                <div class="library-select-card">
+                  <div class="library-card-header">
+                    <div class="library-card-icon">
+                      <i class="pi pi-book"></i>
+                    </div>
+                    <div>
+                      <p class="library-card-title" i18n="@@audit.scope.selectFromLibrary">Select from Scope Library</p>
+                      <p class="library-card-sub" i18n="@@audit.scope.libraryPrefillSubtitle">Choose a scope template — fields will be pre-filled automatically</p>
+                    </div>
+                  </div>
+                  <p-select appendTo="body" [(ngModel)]="selectedLibraryScopeId" [ngModelOptions]="{ standalone: true }"
+                    [options]="libraryScopeOptions" optionLabel="label" optionValue="value"
+                    placeholder="Search and select a scope from the library…" i18n-placeholder="@@audit.scope.searchSelectLibraryScope"
+                    (onChange)="onLibraryScopeSelect($event.value)" styleClass="form-dropdown library-picker-select"
+                    [filter]="true" filterPlaceholder="Search scopes…" i18n-filterPlaceholder="@@audit.scope.searchScopes" [showClear]="true"
+                    [disabled]="!isScopeOwnerResolved">
+                    <ng-template pTemplate="item" let-opt>
+                      <div class="library-option-row">
+                        <span class="library-option-label">{{ opt.label }}</span>
+                        <span class="library-option-badge" [class.badge-scope]="opt.scopeLevel === ScopeLevels.Scope"
+                          [class.badge-subscope]="opt.scopeLevel === ScopeLevels.SubScope">
+                          {{ libraryLevelLabels[opt.scopeLevel === ScopeLevels.Scope ? ScopeLevels.Scope : ScopeLevels.SubScope] }}
+                        </span>
+                      </div>
+                    </ng-template>
+                  </p-select>
+                  @if (!selectedLibraryScopeId) {
+                    <p class="library-hint">
+                      <i class="pi pi-lightbulb"></i>
+                      @if (!scopeForm.get('division')?.value) {
+                        <span i18n="@@audit.scope.selectDivisionForTemplates">
+                          Select a division above to see available scope templates
+                        </span>
+                      } @else if (!isScopeOwnerResolved) {
+                        <span i18n="@@audit.scope.selectSubDivisionForTemplates">
+                          Select a sub-division above to see available scope templates
+                        </span>
+                      } @else if (libraryScopeOptions.length === 0) {
+                        <span i18n="@@audit.scope.noTemplatesForSubDivision">
+                          No scope templates found for the selected sub-division
+                        </span>
+                      } @else {
+                        <span i18n="@@audit.scope.selectTemplatePrefill">
+                          Select a template — scope name and objective will be pre-filled
+                        </span>
+                      }
+                    </p>
+                  }
+                  @if (selectedLibraryScopeId) {
+                  <p class="library-hint">
+                    <i class="pi pi-check-circle"></i>
+                    <span i18n="@@audit.scope.libraryPrefilledMessage">Scope details have been pre-filled. You may edit all fields except the scope name.</span>
+                  </p>
+                  }
+                </div>
+                }
+
+                <!-- Parent Scope (optional / required based on library selection) -->
+                <div class="form-row">
+                  <div class="form-col full">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.parentScope">Parent Scope</span>
+                      @if (isLibraryParentRequired) {
+                      <span class="field-required">*</span>
+                      } @else {
+                      <span class="field-optional" i18n="@@common.optional">(optional)</span>
+                      }
+                    </label>
+                    <p-select appendTo="body" formControlName="parentScope" [options]="activeParentScopeOptions" optionLabel="label"
+                      optionValue="value" placeholder="Select parent scope" i18n-placeholder="@@audit.scope.selectParentScope" styleClass="form-dropdown"
+                      [showClear]="true"
+                      [disabled]="isViewMode || !isScopeOwnerResolved || (scopeSource === ScopeSources.Library && selectedLibraryScopeLevel === ScopeLevels.Scope)"
+                      [invalid]="isLibraryParentRequired && isFieldInvalid('parentScope')"></p-select>
+                    @if (isLibraryParentRequired && isFieldInvalid('parentScope')) {
+                    <small class="error-hint" i18n="@@audit.scope.parentScopeRequired">Parent scope is required for a sub-scope.</small>
+                    }
+                  </div>
+                </div>
+
+                <!-- Follow-up (optional — top-level scopes dedicated to a follow-up only) -->
+                <div class="form-row">
+                  <div class="form-col full">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.followUp">Follow-up</span>
+                      @if (isFollowUpApplicable) {
+                      <span class="field-optional" i18n="@@common.optional">(optional)</span>
+                      } @else {
+                      <span class="field-optional" i18n="@@common.notApplicableParentheses">(not applicable)</span>
+                      }
+                    </label>
+                    <p-select appendTo="body" formControlName="followUpPlan" [options]="followUpOptions" optionLabel="label"
+                      optionValue="value" placeholder="Select follow-up" i18n-placeholder="@@audit.scope.selectFollowUp" styleClass="form-dropdown"
+                      [filter]="true" filterPlaceholder="Search…" i18n-filterPlaceholder="@@common.search" [showClear]="true"
+                      [disabled]="isViewMode || !isFollowUpApplicable"></p-select>
+                    @if (!isViewMode) {
+                      @if (isFollowUpApplicable) {
+                      <small class="field-hint">
+                        <i class="pi pi-info-circle"></i>
+                        <span i18n="@@audit.scope.followUpHint">Select only when this scope is dedicated to a follow-up. Leave empty for a regular scope.</span>
+                      </small>
+                      } @else {
+                      <small class="field-hint">
+                        <i class="pi pi-info-circle"></i>
+                        <span i18n="@@audit.scope.followUpSubScopeHint">Follow-up can be linked to a scope only, not to a sub-scope.</span>
+                      </small>
+                      }
+                    }
+                  </div>
+                </div>
+
+                <!-- Scope Name + Scope Type -->
+                <div class="form-row">
+                  <div class="form-col">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.scopeName">Scope Name</span> <span class="field-required">*</span>
+                    </label>
+                    <div class="scope-name-wrap">
+                      <input pInputText type="text" formControlName="scopeName" placeholder="Scope Name" i18n-placeholder="@@audit.scope.scopeName"
+                        class="form-input" [class.input-error]="isFieldInvalid('scopeName')"
+                        [readonly]="isViewMode || scopeSource === ScopeSources.Library"
+                        [class.autofill-input]="scopeSource === ScopeSources.Library && !!scopeForm.get('scopeName')?.value" />
+                      @if (scopeSource === ScopeSources.Library && !!scopeForm.get('scopeName')?.value) {
+                      <span class="autofill-badge"><i class="pi pi-book"></i> <span i18n="@@audit.scope.fromLibrary">From Library</span></span>
+                      }
+                    </div>
+                    <small class="error-hint" *ngIf="isFieldInvalid('scopeName')">
+                      {{ getErrorMessage('scopeName') }}
+                    </small>
+                  </div>
+                  <div class="form-col">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.scopeType">Scope Type</span> <span class="field-required">*</span>
+                    </label>
+                    <p-select appendTo="body" formControlName="scopeType" [options]="scopeTypeOptions" optionLabel="label"
+                      optionValue="value" placeholder="Sub-Divisional / Functional / Independent" i18n-placeholder="@@audit.scope.scopeTypePlaceholder"
+                      styleClass="form-dropdown" [invalid]="isFieldInvalid('scopeType')"
+                      [disabled]="isViewMode"></p-select>
+                    <small class="error-hint" *ngIf="isFieldInvalid('scopeType')">
+                      {{ getErrorMessage('scopeType') }}
+                    </small>
+                  </div>
+                </div>
+
+                <!-- Linked Departments (linkedSubDivisions) — division: its sub-divisions; sub-division: itself -->
+                <div class="form-row">
+                  <div class="form-col full">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.linkedDepartments">Linked Departments</span>
+                      @if (isLinkedDepartmentsSelectable) {
+                      <span class="field-required">*</span>
+                      }
+                    </label>
+                    <p-multiselect appendTo="body" formControlName="linkedSubDivisions" [options]="linkedDepartmentOptions" optionLabel="label"
+                      optionValue="value" placeholder="Select linked departments" i18n-placeholder="@@audit.scope.selectLinkedDepartments" styleClass="form-dropdown"
+                      display="chip" [invalid]="isFieldInvalid('linkedSubDivisions')"></p-multiselect>
+                    <small class="error-hint" *ngIf="isFieldInvalid('linkedSubDivisions')">
+                      {{ getErrorMessage('linkedSubDivisions') }}
+                    </small>
+                    @if (!isViewMode && scopeForm.get('subDivision')?.value) {
+                    <small class="field-hint" i18n="@@audit.scope.linkedSelectedSubDivision">Linked to the selected sub-division.</small>
+                    } @else if (!isViewMode && scopeForm.get('division')?.value && !isLinkedDepartmentsSelectable) {
+                    <small class="field-hint" i18n="@@audit.scope.noSubDivisionsToLink">The selected division has no sub-divisions to link.</small>
+                    } @else if (!isViewMode && !scopeForm.get('division')?.value) {
+                    <small class="field-hint" i18n="@@audit.scope.selectDivisionFirst">Select a division first.</small>
+                    } @else if (!isViewMode && isSubDivisionRequired) {
+                    <small class="field-hint" i18n="@@audit.scope.subDivisionAutoLink">Select a sub-division — it will be linked automatically.</small>
+                    }
+                  </div>
+                </div>
+
+                <!-- Audit Frequency + Mode of Audit -->
+                <div class="form-row">
+                  <div class="form-col">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.auditFrequency">Audit Frequency</span> <span class="field-required">*</span>
+                    </label>
+                    <p-select appendTo="body" formControlName="auditFrequency" [options]="auditFrequencyOptions" optionLabel="label"
+                      optionValue="value" placeholder="Quarterly / Annually / Monthly" i18n-placeholder="@@audit.scope.auditFrequencyPlaceholder" styleClass="form-dropdown"
+                      [invalid]="isFieldInvalid('auditFrequency')" [disabled]="isViewMode"></p-select>
+                    <small class="error-hint" *ngIf="isFieldInvalid('auditFrequency')">
+                      {{ getErrorMessage('auditFrequency') }}
+                    </small>
+                  </div>
+                  <div class="form-col">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.modeOfAudit">Mode of Audit</span> <span class="field-required">*</span>
+                    </label>
+                    <p-select appendTo="body" formControlName="modeOfAudit" [options]="modeOfAuditOptions" optionLabel="label"
+                      optionValue="value" placeholder="Full / Limited / Thematic…" i18n-placeholder="@@audit.scope.modeOfAuditPlaceholder" styleClass="form-dropdown"
+                      [invalid]="isFieldInvalid('modeOfAudit')" [disabled]="isViewMode"></p-select>
+                    <small class="error-hint" *ngIf="isFieldInvalid('modeOfAudit')">
+                      {{ getErrorMessage('modeOfAudit') }}
+                    </small>
+                  </div>
+                </div>
+
+                <!-- Objective -->
+                <div class="form-row">
+                  <div class="form-col full">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.objective">Objective</span>
+                      @if (scopeSource === ScopeSources.Library && selectedLibraryScopeId) {
+                      <span class="autofill-badge readonly-badge"><i class="pi pi-lock"></i> <span i18n="@@common.readOnly">Read-only</span></span>
+                      }
+                    </label>
+                    <textarea pTextarea formControlName="objective"
+                      placeholder="Describe the audit objective (max 500 characters)" i18n-placeholder="@@audit.scope.objectivePlaceholder" rows="4" class="form-textarea"
+                      [class.input-error]="!!f['objective'].errors?.['maxlength']"
+                      [readonly]="isViewMode || (scopeSource === ScopeSources.Library && !!selectedLibraryScopeId)"
+                      [class.autofill-input]="scopeSource === ScopeSources.Library && !!selectedLibraryScopeId"></textarea>
+                    <div class="char-counter" [class.char-over]="objectiveLength > SCOPE_OBJECTIVE_MAX_LENGTH">
+                      {{ objectiveLength }} / {{ SCOPE_OBJECTIVE_MAX_LENGTH }}
+                    </div>
+                    <small class="error-hint" *ngIf="isFieldInvalid('objective')">
+                      {{ getErrorMessage('objective') }}
+                    </small>
+                  </div>
+                </div>
+
+                <!-- Timeframe -->
+                <p class="section-label" i18n="@@audit.scope.timeframe">Timeframe</p>
+                @if (!isViewMode && selectedAuditPlan) {
+                <small class="field-hint" i18n="@@audit.scope.auditPlanPeriodHint">
+                  <i class="pi pi-info-circle"></i>
+                  Must fall within the audit plan period: {{ planMinDate ? (planMinDate | date:'dd/MM/yyyy') : '—' }} – {{ planMaxDate ? (planMaxDate | date:'dd/MM/yyyy') : '—' }}
+                </small>
+                }
+
+                <div class="form-row">
+                  <div class="form-col">
+                    <label class="field-label">
+                      <span i18n="@@common.startDate">Start Date</span> <span class="field-required">*</span>
+                    </label>
+                    <p-datepicker formControlName="startDate" placeholder="Start Date" i18n-placeholder="@@common.startDate" dateFormat="dd/mm/yy"
+                      [showTime]="true" hourFormat="24" [showIcon]="true" class="form-datepicker"
+                      [minDate]="pickerMinDate" [maxDate]="planMaxDate"
+                      [invalid]="isFieldInvalid('startDate') || ((!!scopeForm.errors?.['startBeforePlanStart'] || !!scopeForm.errors?.['startBeforeToday']) && f['startDate'].touched)"
+                      [disabled]="isViewMode"></p-datepicker>
+                    <small class="error-hint" *ngIf="isFieldInvalid('startDate')">
+                      {{ getErrorMessage('startDate') }}
+                    </small>
+                    @if (scopeForm.errors?.['startBeforeToday'] && f['startDate'].touched) {
+                    <small class="error-hint" i18n="@@audit.scope.startBeforeToday">Start date cannot be earlier than today.</small>
+                    }
+                    @if (scopeForm.errors?.['startBeforePlanStart'] && f['startDate'].touched) {
+                    <small class="error-hint" i18n="@@audit.scope.startBeforePlanStart">Start date cannot be before the audit plan start date ({{ planMinDate | date:'dd/MM/yyyy' }}).</small>
+                    }
+                  </div>
+                  <div class="form-col">
+                    <label class="field-label">
+                      <span i18n="@@common.endDate">End Date</span> <span class="field-required">*</span>
+                    </label>
+                    <p-datepicker formControlName="endDate" placeholder="End Date" i18n-placeholder="@@common.endDate" dateFormat="dd/mm/yy"
+                      [showTime]="true" hourFormat="24" [showIcon]="true" class="form-datepicker"
+                      [minDate]="pickerMinDate" [maxDate]="planMaxDate"
+                      [invalid]="isFieldInvalid('endDate') || ((!!scopeForm.errors?.['endBeforeStart'] || !!scopeForm.errors?.['endAfterPlanEnd'] || !!scopeForm.errors?.['endBeforeToday']) && f['endDate'].touched)"
+                      [disabled]="isViewMode"></p-datepicker>
+                    @if (scopeForm.errors?.['endBeforeToday'] && f['endDate'].touched) {
+                    <small class="error-hint" i18n="@@audit.scope.endBeforeToday">End date cannot be earlier than today.</small>
+                    }
+                    @if (scopeForm.errors?.['endBeforeStart'] && f['endDate'].touched) {
+                    <small class="error-hint" i18n="@@audit.scope.endAfterStart">End date must be after start date.</small>
+                    }
+                    @if (scopeForm.errors?.['endAfterPlanEnd'] && f['endDate'].touched) {
+                    <small class="error-hint" i18n="@@audit.scope.endAfterPlanEnd">End date cannot be after the audit plan end date ({{ planMaxDate | date:'dd/MM/yyyy' }}).</small>
+                    }
+                    @if (f['endDate'].hasError('required') && f['endDate'].touched) {
+                    <small class="error-hint" i18n="@@audit.scope.endDateRequired">End date is required.</small>
+                    }
+                  </div>
+                </div>
+
+                <!-- Assigned Auditors -->
+                <div class="form-row">
+                  <div class="form-col full">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.assignedAuditors">Assigned Auditor(s)</span> <span class="field-required">*</span>
+                    </label>
+                    <p-multiselect appendTo="body" formControlName="assignedAuditors" [options]="auditorOptions" optionLabel="label"
+                      optionValue="value" placeholder="Select auditors from Audit Team" i18n-placeholder="@@audit.scope.selectAuditorsFromTeam" class="form-dropdown"
+                      display="chip" [invalid]="isFieldInvalid('assignedAuditors')"
+                      [disabled]="isViewMode"></p-multiselect>
+                    <small class="error-hint" *ngIf="isFieldInvalid('assignedAuditors')">
+                      {{ getErrorMessage('assignedAuditors') }}
+                    </small>
+                  </div>
+                </div>
+
+                <!-- Assigned Reviewers -->
+                <div class="form-row">
+                  <div class="form-col full">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.assignedReviewers">Assigned Reviewer(s)</span> <span class="field-required">*</span>
+                    </label>
+                    <p-multiselect appendTo="body" formControlName="assignedReviewers" [options]="reviewerOptions" optionLabel="label"
+                      optionValue="value" placeholder="Select reviewers from Audit Team" i18n-placeholder="@@audit.scope.selectReviewersFromTeam" class="form-dropdown"
+                      display="chip" [invalid]="isFieldInvalid('assignedReviewers')"
+                      [disabled]="isViewMode"></p-multiselect>
+                    <small class="error-hint" *ngIf="isFieldInvalid('assignedReviewers')">
+                      {{ getErrorMessage('assignedReviewers') }}
+                    </small>
+                  </div>
+                </div>
+
+                <!-- Budget -->
+                <p class="section-label" i18n="@@common.budget">Budget</p>
+
+                <div class="form-row">
+                  <div class="form-col">
+                    <label class="field-label" i18n="@@audit.scope.hourlyRate">Hourly Rate</label>
+                    <p-select appendTo="body" formControlName="hourlyRate" [options]="hourlyRateOptions" optionLabel="label"
+                      optionValue="value" placeholder="Select hourly rate" i18n-placeholder="@@audit.scope.selectHourlyRate" styleClass="form-dropdown"
+                      [disabled]="isViewMode"></p-select>
+                  </div>
+                  <div class="form-col">
+                    <label class="field-label" i18n="@@audit.scope.estimatedHours">Estimated Hours</label>
+                    <p-inputnumber formControlName="estimatedHours" placeholder="Estimated hours" i18n-placeholder="@@audit.scope.estimatedHoursPlaceholder" [min]="1"
+                      class="w-full !h-[40.4px]" inputStyleClass="form-input" [readonly]="isViewMode"></p-inputnumber>
+                    <small class="error-hint" *ngIf="isFieldInvalid('estimatedHours')">
+                      {{ getErrorMessage('estimatedHours') }}
+                    </small>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-col full">
+                    <label class="field-label" i18n="@@audit.scope.budgetAutoCalculated">Budget (Auto-calculated)</label>
+                    <input pInputText type="text" [value]="computedBudget"
+                      placeholder="Auto-calculated from Hourly Rate × Estimated Hours" i18n-placeholder="@@audit.scope.budgetAutoCalculatedPlaceholder" class="form-input" readonly />
+                    <small class="field-hint">
+                      <i class="pi pi-info-circle"></i>
+                      <span i18n="@@audit.scope.budgetCalculationHint">Calculated as Hourly Rate × Estimated Hours</span>
+                    </small>
+                  </div>
+                </div>
+
+                <!-- Sampling Methodology -->
+                <p class="section-label" i18n="@@audit.scope.samplingMethodology">Sampling Methodology</p>
+
+                <div class="form-row">
+                  <div class="form-col">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.methodology">Methodology</span> <span class="field-required">*</span>
+                    </label>
+                    <p-select appendTo="body" formControlName="samplingMethodology" [options]="methodologyOptions" optionLabel="label"
+                      optionValue="value" placeholder="Random / Risk-based / Judgmental" i18n-placeholder="@@audit.scope.methodologyPlaceholder" styleClass="form-dropdown"
+                      [invalid]="isFieldInvalid('samplingMethodology')" [disabled]="isViewMode"></p-select>
+                    <small class="error-hint" *ngIf="isFieldInvalid('samplingMethodology')">
+                      {{ getErrorMessage('samplingMethodology') }}
+                    </small>
+                  </div>
+                  <div class="form-col">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.samplingSize">Sampling Size</span> <span class="field-required">*</span>
+                    </label>
+                    <p-inputnumber formControlName="samplingSize" placeholder="Sampling Size" i18n-placeholder="@@audit.scope.samplingSize" [min]="1"
+                      class="w-full !h-[40.4px]" inputStyleClass="form-input" [invalid]="isFieldInvalid('samplingSize')"
+                      [readonly]="isViewMode"></p-inputnumber>
+                    <small class="error-hint" *ngIf="isFieldInvalid('samplingSize')">
+                      {{ getErrorMessage('samplingSize') }}
+                    </small>
+                  </div>
+                </div>
+
+                @if (isJudgmental) {
+                <div class="form-row">
+                  <div class="form-col full">
+                    <label class="field-label">
+                      <span i18n="@@audit.scope.samplingJustification">Justification for Sampling</span>
+                      <span class="field-required">*</span>
+                    </label>
+                    <textarea pTextarea formControlName="justificationForSampling"
+                      placeholder="Provide justification for using Judgmental sampling…" i18n-placeholder="@@audit.scope.samplingJustificationPlaceholder" rows="3" class="form-textarea"
+                      [class.input-error]="isFieldInvalid('justificationForSampling')"
+                      [readonly]="isViewMode"></textarea>
+                    <small class="error-hint" *ngIf="isFieldInvalid('justificationForSampling')">
+                      {{ getErrorMessage('justificationForSampling') }}
+                    </small>
+                  </div>
+                </div>
+                }
+
+                <!-- Risk Information -->
+                <p class="section-label" i18n="@@audit.scope.riskInformation">Risk Information</p>
+
+                <div class="form-row">
+                  <div class="form-col">
+                    <label class="field-label" i18n="@@audit.scope.riskReferenceId">Risk Reference ID</label>
+                    <p-select appendTo="body" formControlName="riskReferenceId" [options]="riskReferenceOptions()"
+                      optionLabel="label" optionValue="value" placeholder="Select Risk" i18n-placeholder="@@audit.scope.selectRisk" styleClass="form-dropdown"
+                      [filter]="true" filterBy="label" [showClear]="!isViewMode" [disabled]="isViewMode"></p-select>
+                    <small class="field-hint">
+                      <i class="pi pi-link"></i>
+                      <span i18n="@@audit.scope.riskRegisterLinkHint">Links to Risk Register item</span>
+                    </small>
+                  </div>
+                  <div class="form-col">
+                    <label class="field-label" i18n="@@audit.scope.riskRating">Risk Rating</label>
+                    <p-select appendTo="body" formControlName="riskRating" [options]="riskRatingOptions" optionLabel="label"
+                      optionValue="value" placeholder="Low / Medium / High" i18n-placeholder="@@audit.scope.riskRatingPlaceholder" styleClass="form-dropdown"
+                      [disabled]="isViewMode"></p-select>
+                    <small class="field-hint">
+                      <i class="pi pi-info-circle"></i>
+                      <span i18n="@@audit.scope.riskReferenceAutoPopulated">Auto-populated from the selected Risk Register item</span>
+                    </small>
+                  </div>
+                </div>
+
+                <!-- ── Approver Notes (approval mode only) ── -->
+                @if (canDecide) {
+                  <div class="approver-notes-section">
+                    <div class="approver-notes-header">
+                      <i class="pi pi-comment"></i>
+                      <span class="approver-notes-title" i18n="@@audit.scope.approverNotes">Approver Notes</span>
+                      <span class="approver-notes-required" i18n="@@audit.scope.requiredWhenRejecting">Required when rejecting</span>
+                    </div>
+                    <textarea pTextarea formControlName="approverNotes"
+                      placeholder="Add your approver notes here..." i18n-placeholder="@@audit.scope.approverNotesPlaceholder"
+                      [rows]="4" class="form-textarea approver-notes-textarea"
+                      [class.input-error]="isInvalidApproverNotes()"></textarea>
+                    @if (isInvalidApproverNotes()) {
+                      <small class="error-hint"><i class="pi pi-exclamation-circle"></i> <span i18n="@@audit.scope.approverNotesRequired">Approver notes are required when rejecting</span></small>
+                    }
+                  </div>
+                }
+              </div>
+            </p-tabpanel>
+
+            <!-- Hidden — Details & Sampling / Sub-Scopes
+            <p-tabpanel [value]="1">
+            </p-tabpanel>
+            -->
+
+            <!-- ─────────────────── Tab 1: Tasks (last tab — submits) ─────────── -->
+            <p-tabpanel [value]="1">
+              <app-scope-task [initialTasks]="$any(scope?.tasks ?? [])"
+                [scopeStartDate]="f['startDate'].value" [scopeEndDate]="f['endDate'].value"></app-scope-task>
+            </p-tabpanel>
+
+            <!-- Hidden — Regulations & Audit Trail
+            <p-tabpanel [value]="3">
+              <div class="tab-content tab-placeholder">
+                <i class="pi pi-book placeholder-icon"></i>
+                <p>Regulations &amp; Audit Trail content goes here.</p>
+              </div>
+            </p-tabpanel>
+            -->
+
+          </p-tabpanels>
+
+        </p-tabs>
+      </div>
+
+      <!-- Approval mode: Reject / Approve on every tab -->
+      @if (canDecide) {
+      <div class="drawer-footer">
+        <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+        <p-button label="Reject" i18n-label="@@common.reject" icon="pi pi-times" styleClass="reject-btn" (onClick)="onReject()"></p-button>
+        <p-button label="Approve" i18n-label="@@common.approve" icon="pi pi-check" styleClass="approve-btn" (onClick)="onApprove()"></p-button>
+      </div>
+      } @else if (approvalMode) {
+      <div class="drawer-footer">
+        <p-button label="Close" i18n-label="@@common.close" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+      </div>
+      }
+      <!-- Sticky footer — Add mode: step-by-step navigation -->
+      @if (!approvalMode && !isViewMode && mode === ScopeDrawerModes.Add) {
+      <div class="drawer-footer">
+        <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+        @if (activeTabIndex < 1) {
+        <p-button label="Next" i18n-label="@@common.next" styleClass="submit-btn" (onClick)="goToNextTab()"></p-button>
+        } @else {
+        <p-button label="Submit" i18n-label="@@common.submit" styleClass="submit-btn" (onClick)="onAddScope()"></p-button>
+        }
+      </div>
+      }
+      <!-- Edit mode: only show Save on Tab 0 -->
+      @if (!approvalMode && !isViewMode && mode === ScopeDrawerModes.Edit && activeTabIndex === 0) {
+      <div class="drawer-footer">
+        <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+        <p-button label="Save Changes" i18n-label="@@common.saveChanges" styleClass="submit-btn" (onClick)="onSave()"></p-button>
+      </div>
+      }
+      @if (!approvalMode && isViewMode && (activeTabIndex === 0 || activeTabIndex === 1)) {
+      <div class="drawer-footer">
+        <p-button label="Close" i18n-label="@@common.close" styleClass="cancel-btn" (onClick)="onClose()"></p-button>
+      </div>
+      }
+
+    </div>

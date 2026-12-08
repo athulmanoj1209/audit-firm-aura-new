@@ -1,0 +1,235 @@
+<!-- Quick views -->
+<div class="view-chips" role="group" aria-label="Filter follow-ups" i18n-aria-label="@@tracker.followUps.viewFilter">
+  @for (opt of viewOptions; track opt.value) {
+    <button type="button" class="view-chip"
+            [class.is-active]="view() === opt.value"
+            [attr.aria-pressed]="view() === opt.value"
+            (click)="setView(opt.value)">
+      {{ opt.label }}
+      <span class="view-chip__count">{{ countFor(opt.value) }}</span>
+    </button>
+  }
+</div>
+
+<!-- Filter bar -->
+<div class="filter-bar">
+  <button type="button" class="filter-bar__trigger" (click)="filterPanel.toggle($event)">
+    <app-draw-icon icon="pi pi-sliders-h"></app-draw-icon>
+    <span i18n="@@common.filters">Filters</span>
+    @if (activeFilterCount() > 0) {
+      <span class="filter-bar__badge">{{ activeFilterCount() }}</span>
+    }
+  </button>
+
+  @if (activeFilterChips().length) {
+    <div class="filter-bar__chips">
+      @for (chip of activeFilterChips(); track chip.key) {
+        <span class="filter-chip">
+          {{ chip.label }}
+          <button type="button" (click)="removeFilter(chip.key)" aria-label="Remove filter" i18n-aria-label="@@tracker.removeFilter">
+            <app-draw-icon icon="pi pi-times"></app-draw-icon>
+          </button>
+        </span>
+      }
+    </div>
+  }
+
+  @if (hasFilters()) {
+    <button type="button" class="filter-bar__clear" (click)="clearFilters()">
+      <app-draw-icon icon="pi pi-times"></app-draw-icon> <span i18n="@@common.clearAll">Clear all</span>
+    </button>
+  }
+
+  <span class="filter-bar__search">
+    <app-draw-icon icon="pi pi-search"></app-draw-icon>
+    <input pInputText type="text"
+           [ngModel]="search()"
+           (ngModelChange)="onSearch($event)"
+           placeholder="Search by ID, title or finding…"
+           i18n-placeholder="@@tracker.followUps.search" />
+  </span>
+</div>
+
+<!-- Filter popover -->
+<p-popover #filterPanel styleClass="fp-panel" [style]="{ width: '520px', maxWidth: '95vw' }">
+  <div class="fp-header">
+    <span class="fp-title"><app-draw-icon icon="pi pi-sliders-h"></app-draw-icon> <span i18n="@@common.filters">Filters</span></span>
+    @if (activeFilterCount() > 0) {
+      <button type="button" class="fp-clear-link" (click)="clearFilters()" i18n="@@common.clearAll">Clear all</button>
+    }
+  </div>
+
+  <div class="fp-grid">
+    <div class="fp-field">
+      <label class="fp-label" i18n="@@common.severity">Severity</label>
+      <p-multiSelect [options]="severityOptions" [ngModel]="severities()" (ngModelChange)="onSeverities($event)"
+                     optionLabel="label" optionValue="value" display="chip" [maxSelectedLabels]="1"
+                     placeholder="All severities" i18n-placeholder="@@audit.followUp.allSeverities"
+                     selectedItemsLabel="{0} severities" i18n-selectedItemsLabel="@@audit.followUp.severitiesSelected"
+                     appendTo="body" styleClass="fp-select"></p-multiSelect>
+    </div>
+
+    <div class="fp-field">
+      <label class="fp-label" i18n="@@common.status">Status</label>
+      <p-multiSelect [options]="statusOptions" [ngModel]="statuses()" (ngModelChange)="onStatuses($event)"
+                     optionLabel="label" optionValue="value" display="chip" [maxSelectedLabels]="1"
+                     placeholder="All statuses" i18n-placeholder="@@audit.followUp.allStatuses"
+                     selectedItemsLabel="{0} statuses" i18n-selectedItemsLabel="@@audit.followUp.statusesSelected"
+                     appendTo="body" styleClass="fp-select"></p-multiSelect>
+    </div>
+
+    <div class="fp-field">
+      <label class="fp-label" i18n="@@common.subDivision">Sub-Division</label>
+      <p-multiSelect [options]="subDivisionOptions()" [ngModel]="subDivisions()" (ngModelChange)="onSubDivisions($event)"
+                     optionLabel="label" optionValue="value" display="chip" [maxSelectedLabels]="1"
+                     placeholder="All sub-divisions" i18n-placeholder="@@audit.scope.allSubDivisions"
+                     selectedItemsLabel="{0} sub-divisions" i18n-selectedItemsLabel="@@audit.followUp.subDivisionsSelected"
+                     appendTo="body" styleClass="fp-select"></p-multiSelect>
+    </div>
+
+    <div class="fp-field">
+      <label class="fp-label" i18n="@@tracker.followUps.endDateRange">End Date Range</label>
+      <p-datepicker [ngModel]="dateRange()" (ngModelChange)="onDateRange($event)"
+                    selectionMode="range" dateFormat="dd M y" [showIcon]="true" [readonlyInput]="true"
+                    placeholder="Select date range" i18n-placeholder="@@audit.followUp.selectDateRange"
+                    appendTo="body" styleClass="fp-date"></p-datepicker>
+    </div>
+  </div>
+
+  <div class="fp-footer">
+    <button type="button" class="fp-btn fp-btn--ghost" (click)="clearFilters(); filterPanel.hide()" i18n="@@common.reset">Reset</button>
+    <button type="button" class="fp-btn fp-btn--primary" (click)="filterPanel.hide()">{{ applyLabel(activeFilterCount()) }}</button>
+  </div>
+</p-popover>
+
+<!-- Results -->
+@if (loading()) {
+  <div class="tracker-empty">
+    <app-draw-icon icon="pi pi-spin pi-spinner"></app-draw-icon>
+    <span i18n="@@tracker.loading">Loading…</span>
+  </div>
+} @else if (filtered().length === 0) {
+  <div class="tracker-empty">
+    <app-draw-icon icon="pi pi-check-circle"></app-draw-icon>
+    @if (hasFilters()) {
+      <span i18n="@@tracker.followUps.noMatch">No follow-ups match your filters.</span>
+      <button type="button" class="link-btn" (click)="clearFilters()" i18n="@@audit.followUp.clearFilters">Clear filters</button>
+    } @else {
+      <span i18n="@@tracker.followUps.empty">No follow-ups assigned to you in this view.</span>
+    }
+  </div>
+} @else if (layout() === Layouts.List) {
+  <!-- LIST VIEW -->
+  <div class="tracker-table" style="--tracker-cols: 120px minmax(220px, 2.4fr) minmax(120px, 1fr) 90px 120px 130px 130px 80px">
+    <div class="tracker-table__head" role="row">
+      <span class="sortable" [class.is-sorted]="sortColumn() === 'id'" (click)="onSort('id')">
+        <span i18n="@@common.id">ID</span> <i class="pi" [ngClass]="sortIcon('id')"></i>
+      </span>
+      <span class="sortable" [class.is-sorted]="sortColumn() === 'title'" (click)="onSort('title')">
+        <span i18n="@@tracker.followUps.followUp">Follow-up</span> <i class="pi" [ngClass]="sortIcon('title')"></i>
+      </span>
+      <span i18n="@@common.subDivision">Sub-Division</span>
+      <span class="sortable" [class.is-sorted]="sortColumn() === 'severity'" (click)="onSort('severity')">
+        <span i18n="@@common.severity">Severity</span> <i class="pi" [ngClass]="sortIcon('severity')"></i>
+      </span>
+      <span class="sortable" [class.is-sorted]="sortColumn() === 'status'" (click)="onSort('status')">
+        <span i18n="@@common.status">Status</span> <i class="pi" [ngClass]="sortIcon('status')"></i>
+      </span>
+      <span class="sortable" [class.is-sorted]="sortColumn() === 'endDate'" (click)="onSort('endDate')">
+        <span i18n="@@common.endDate">End Date</span> <i class="pi" [ngClass]="sortIcon('endDate')"></i>
+      </span>
+      <span i18n="@@tracker.followUps.linkedFinding">Linked Finding</span>
+      <span i18n="@@common.actions">Actions</span>
+    </div>
+
+    @for (p of paged(); track p.id) {
+      <article class="tracker-row" [class.is-overdue]="p.isOverdue" role="row">
+        <div class="cell-id">{{ p.id }}</div>
+        <div class="cell-title">
+          <span class="cell-title__main" [pTooltip]="p.title" tooltipPosition="top">{{ p.title }}</span>
+          <span class="cell-title__sub">{{ p.startDate | date:'MMM d' }} – {{ p.endDate | date:'MMM d, y' }}</span>
+        </div>
+        <div class="cell-muted">{{ p.department || '—' }}</div>
+        <div><span class="severity" [ngClass]="'severity--' + p.severity">{{ severityLabel(p) }}</span></div>
+        <div><span class="status-pill" [ngClass]="'status-pill--' + p.status">{{ statusLabel(p) }}</span></div>
+        <div class="cell-due">
+          <span>{{ p.endDate | date:'MMM d, y' }}</span>
+          @if (dueHint(p); as hint) {
+            <span class="cell-due__hint" [class.cell-due__hint--overdue]="p.isOverdue" [class.cell-due__hint--soon]="p.isDueSoon">{{ hint }}</span>
+          }
+        </div>
+        <div>
+          @if (p.findingId) {
+            <button type="button" class="link-btn" [pTooltip]="p.findingTitle ?? ''" tooltipPosition="top"
+                    (click)="openLinkedFinding(p)">{{ p.findingId }}</button>
+          } @else {
+            <span class="cell-muted">—</span>
+          }
+        </div>
+        <div>
+          <button type="button" class="btn-view" (click)="openFollowUp(p)" i18n="@@common.view">View</button>
+        </div>
+      </article>
+    }
+  </div>
+} @else {
+  <!-- GRID VIEW -->
+  <div class="tracker-grid">
+    @for (p of paged(); track p.id) {
+      <article class="tracker-card" [class.is-overdue]="p.isOverdue">
+        <header class="tracker-card__head">
+          <div class="tracker-card__icon"><app-draw-icon icon="pi pi-calendar-clock"></app-draw-icon></div>
+          <h3 class="tracker-card__title" [pTooltip]="p.title" tooltipPosition="top">{{ p.title }}</h3>
+          <p class="tracker-card__subtitle">
+            <span>{{ p.id }}</span>
+            @if (p.department) { <span class="tracker-card__dot">·</span><span>{{ p.department }}</span> }
+          </p>
+        </header>
+
+        <div class="info-grid">
+          <div class="info-item" pTooltip="Severity" i18n-pTooltip="@@common.severity" tooltipPosition="top">
+            <span class="info-icon"><app-draw-icon icon="pi pi-exclamation-triangle"></app-draw-icon></span>
+            <span class="severity" [ngClass]="'severity--' + p.severity">{{ severityLabel(p) }}</span>
+          </div>
+          <div class="info-item" pTooltip="Status" i18n-pTooltip="@@common.status" tooltipPosition="top">
+            <span class="info-icon"><app-draw-icon icon="pi pi-flag"></app-draw-icon></span>
+            <span class="status-pill" [ngClass]="'status-pill--' + p.status">{{ statusLabel(p) }}</span>
+          </div>
+          <div class="info-item info-item--full" pTooltip="Timeline" i18n-pTooltip="@@audit.followUp.timeline" tooltipPosition="top">
+            <span class="info-icon"><app-draw-icon icon="pi pi-calendar"></app-draw-icon></span>
+            <span class="info-value">{{ p.startDate | date:'MMM d' }} – {{ p.endDate | date:'MMM d, y' }}</span>
+          </div>
+          <div class="info-item info-item--full" pTooltip="Linked Finding" i18n-pTooltip="@@tracker.followUps.linkedFinding" tooltipPosition="top">
+            <span class="info-icon"><app-draw-icon icon="pi pi-link"></app-draw-icon></span>
+            @if (p.findingId) {
+              <button type="button" class="link-btn info-value" (click)="openLinkedFinding(p)">
+                {{ p.findingId }}@if (p.findingTitle) { · {{ p.findingTitle }} }
+              </button>
+            } @else {
+              <span class="info-value cell-muted">—</span>
+            }
+          </div>
+        </div>
+
+        <footer class="tracker-card__actions">
+          <span class="cell-due__hint" [class.cell-due__hint--overdue]="p.isOverdue" [class.cell-due__hint--soon]="p.isDueSoon">{{ dueHint(p) }}</span>
+          <button type="button" class="btn-view btn-view--pill" (click)="openFollowUp(p)" i18n="@@common.view">View</button>
+        </footer>
+      </article>
+    }
+  </div>
+}
+
+@if (!loading() && filtered().length > 0) {
+  <div class="tracker-footer">
+    <app-pagination-bar
+      [pageSize]="pageSize()"
+      [totalRecords]="filtered().length"
+      [currentPage]="currentPage() - 1"
+      [rowsPerPageOptions]="pageSizeOptions"
+      [entityLabel]="entityLabel"
+      (pageChange)="onPageChange($event)"
+      (rowsChange)="onPageSizeChange($event)">
+    </app-pagination-bar>
+  </div>
+}

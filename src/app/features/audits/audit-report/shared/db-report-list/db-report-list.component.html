@@ -1,0 +1,71 @@
+<section class="dbl">
+  <div class="dbl__bar">
+    <span class="dbl__source"><i class="pi pi-database"></i> Live from the database</span>
+    <button type="button" class="dbl__refresh" [disabled]="loading()" (click)="load()">
+      <i class="pi" [class.pi-refresh]="!loading()" [class.pi-spinner]="loading()" [class.pi-spin]="loading()"></i> Refresh
+    </button>
+  </div>
+
+  @if (error()) {
+    <div class="dbl__message dbl__message--error"><i class="pi pi-exclamation-triangle"></i> {{ error() }}</div>
+  } @else if (loading() && reports().length === 0) {
+    <div class="dbl__message"><i class="pi pi-spinner pi-spin"></i> Loading reports…</div>
+  } @else if (reports().length === 0) {
+    <div class="dbl__message">
+      <i class="pi pi-inbox"></i>
+      {{ mode() === 'reviewer' ? 'No reports are waiting for your review.' : 'No reports in the database yet.' }}
+    </div>
+  } @else {
+    <div class="dbl__table" role="table">
+      <div class="dbl__row dbl__row--head" role="row">
+        <span role="columnheader">Report</span>
+        <span role="columnheader">Status</span>
+        <span role="columnheader">Preparer</span>
+        <span role="columnheader">Reviewers</span>
+        <span role="columnheader">Last activity</span>
+        <span role="columnheader" class="dbl__actions-head">Action</span>
+      </div>
+
+      @for (report of reports(); track report.reportId) {
+        <div class="dbl__row" role="row">
+          <div class="dbl__cell dbl__cell--report" role="cell">
+            <span class="dbl__name">{{ report.reportName }}</span>
+            <span class="dbl__sub">#{{ report.reportId }} · {{ report.templateName }}</span>
+          </div>
+
+          <div class="dbl__cell" role="cell">
+            <span [class]="'dbl-status ' + statusClass(report)">{{ statusLabel(report) }}</span>
+            @if (openReviewLabel(report); as turn) {
+              <span class="dbl__sub">{{ turn }}</span>
+            }
+          </div>
+
+          <div class="dbl__cell" role="cell">
+            <span class="dbl__label">Preparer</span>
+            {{ report.preparedByName }}
+          </div>
+
+          <div class="dbl__cell" role="cell">
+            <span class="dbl__label">Reviewers</span>
+            {{ reviewersLabel(report) }}
+          </div>
+
+          <div class="dbl__cell" role="cell">
+            <span class="dbl__label">Last activity</span>
+            {{ lastActivity(report) | date: 'd MMM y, h:mm a' }}
+          </div>
+
+          <div class="dbl__cell dbl__cell--action" role="cell">
+            <button type="button" class="dbl__open" (click)="open(report)">
+              @if (mode() === 'reviewer') {
+                <i class="pi pi-eye"></i> Review
+              } @else {
+                <i class="pi pi-arrow-right"></i> Open
+              }
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,543 @@
+@let s = snapshot();
+<div class="current-view">
+  <!-- ═══════════════════════════ KPI CARDS ════════════════════════ -->
+  <div class="stats-grid">
+    @for (card of kpiCards(); track card.label) {
+      <button type="button" class="stat-card stat-card--clickable" [ngClass]="card.cardClass" (click)="onKpiClick(card)">
+        <span class="stat-card__header">
+          <span class="stat-card__label">{{ card.label }}</span>
+          <span class="stat-card__icon"><i [class]="card.icon"></i></span>
+        </span>
+        <span class="stat-card__value">{{ card.value }}</span>
+        <span class="stat-card__hint">{{ card.hint }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- ═══════════════════════════ TABS ═════════════════════════════ -->
+  <div class="tab-bar" role="tablist">
+    @for (tab of tabs(); track tab.id) {
+      <button type="button" role="tab" class="tab-btn" [ngClass]="{ 'tab-btn--active': activeTab() === tab.id }"
+              [attr.aria-selected]="activeTab() === tab.id" (click)="selectTab(tab.id)">
+        <i [class]="tab.icon"></i>
+        <span>{{ tab.label }}</span>
+        <span class="tab-btn__count" [class.tab-btn__count--danger]="tab.id === Tabs.Overview && tab.count > 0">{{ tab.count }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="tab-content">
+
+    <!-- ─────────────────────────── OVERVIEW ─────────────────────────── -->
+    @if (activeTab() === Tabs.Overview) {
+      <div class="panel">
+        <div class="two-col-row">
+
+          <div class="card attention-card">
+            <div class="card__header">
+              <div>
+                <h3 i18n="@@audit.auditorTracker.needsAttention">Needs Attention</h3>
+                <p i18n="@@audit.auditorTracker.needsAttentionSubtitle">Overdue work, most overdue first</p>
+              </div>
+              <span class="card__badge card__badge--danger" i18n="@@audit.auditorTracker.overdueCount">{{ s.overdueItemCount }} overdue</span>
+            </div>
+            @if (s.attention.length) {
+              <ul class="work-list">
+                @for (item of pagedAttention(); track item.type + item.id) {
+                  <li>
+                    <button type="button" class="work-item work-item--overdue" (click)="openWorkItem(item)">
+                      <span class="work-item__type"><i [class]="itemTypeIcon(item.type)"></i>{{ itemTypeLabel(item.type) }}</span>
+                      <span class="work-item__body">
+                        <strong>{{ item.id !== item.title ? item.id + ' · ' : '' }}{{ item.title }}</strong>
+                        <span>{{ item.context }}</span>
+                      </span>
+                      <span class="work-item__when">{{ item.dayOffset !== null ? overdueLabel(item.dayOffset) : '' }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+              @if (s.attention.length > ATTENTION_ROWS) {
+                <p-paginator [rows]="ATTENTION_ROWS" [totalRecords]="s.attention.length" [first]="attentionFirst()" (onPageChange)="onAttentionPageChange($event)" styleClass="list-paginator"></p-paginator>
+              }
+            } @else {
+              <div class="all-clear"><i class="pi pi-check-circle"></i><span i18n="@@audit.auditorTracker.nothingOverdue">Nothing overdue — all work is on track.</span></div>
+            }
+          </div>
+
+          <div class="card">
+            <div class="card__header">
+              <div>
+                <h3 i18n="@@audit.auditorTracker.dueSoon">Due Soon</h3>
+                <p i18n="@@audit.auditorTracker.dueSoonSubtitle">Open work due in the next {{ UPCOMING_WINDOW_DAYS }} days</p>
+              </div>
+            </div>
+            @if (s.upcoming.length) {
+              <ul class="work-list">
+                @for (item of s.upcoming; track item.type + item.id) {
+                  <li>
+                    <button type="button" class="work-item" (click)="openWorkItem(item)">
+                      <span class="work-item__date">
+                        <strong>{{ dayOfMonth(item.dueDate) }}</strong>
+                        <span>{{ shortMonth(item.dueDate) }}</span>
+                      </span>
+                      <span class="work-item__body">
+                        <strong>{{ item.title }}</strong>
+                        <span>{{ itemTypeLabel(item.type) }} {{ item.id }} · {{ item.context }}</span>
+                      </span>
+                      <span class="work-item__when work-item__when--soon">{{ item.dayOffset !== null ? dueInLabel(item.dayOffset) : '' }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="empty-msg" i18n="@@audit.auditorTracker.nothingDueSoon">Nothing due in the next {{ UPCOMING_WINDOW_DAYS }} days.</p>
+            }
+          </div>
+        </div>
+
+        <div class="two-col-row">
+          <div class="card">
+            <div class="card__header">
+              <div>
+                <h3 i18n="@@audit.auditorTracker.workloadByJob">Workload by Scope Job</h3>
+                <p i18n="@@audit.auditorTracker.workloadByJobActiveSubtitle">Active scope jobs (in progress or overdue) — % of this auditor's tasks completed</p>
+              </div>
+              <span class="card__badge" i18n="@@audit.auditorTracker.activeJobsCount">{{ s.workloadByJob.length }} active</span>
+            </div>
+            @if (s.workloadByJob.length) {
+              <div class="workload-list">
+                @for (job of pagedWorkload(); track job.auditId) {
+                  <div class="workload-row">
+                    <div class="workload-row__title">
+                      <strong>{{ job.auditName }}</strong>
+                      <p-tag [value]="scopeJobStatusLabel(job.status)" [severity]="scopeJobStatusSeverity(job.status)" [rounded]="true"></p-tag>
+                    </div>
+                    <div class="inline-progress">
+                      <div class="bar-track"><div class="bar-fill" [class]="progressFillClass(job.completionPercentage)" [style.width.%]="job.completionPercentage"></div></div>
+                      <span class="pct-label">{{ job.completionPercentage }}%</span>
+                    </div>
+                    <div class="workload-row__metrics">
+                      <span><i class="pi pi-check-square"></i> <ng-container i18n="@@audit.auditorTracker.tasksDoneOfTotal">{{ job.completedTaskCount }} of {{ job.teamTaskCount }} tasks done</ng-container></span>
+                      <span><i class="pi pi-calendar"></i> {{ job.periodLabel }} · <ng-container i18n="@@audit.auditorTracker.ends">ends</ng-container> {{ formatDate(job.periodEnd) }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+              @if (s.workloadByJob.length > WORKLOAD_ROWS) {
+                <p-paginator [rows]="WORKLOAD_ROWS" [totalRecords]="s.workloadByJob.length" [first]="workloadFirst()" (onPageChange)="onWorkloadPageChange($event)" styleClass="list-paginator"></p-paginator>
+              }
+            } @else {
+              <p class="empty-msg" i18n="@@audit.auditorTracker.noActiveJobs">No active scope jobs for this auditor.</p>
+            }
+          </div>
+
+          <div class="card">
+            <div class="card__header">
+              <div>
+                <h3 i18n="@@admin.auditorTeamOverview.taskAging">Task Aging</h3>
+                <p i18n="@@audit.auditorTracker.taskAgingSubtitle">Open tasks grouped by age</p>
+              </div>
+              <span class="card__badge" i18n="@@admin.auditorTeamOverview.openTasksCount">{{ taskAgingTotal() }} open tasks</span>
+            </div>
+            <div class="aging-list">
+              @for (bucket of s.taskAging; track bucket.label) {
+                <div class="aging-row">
+                  <div class="aging-row__label"><strong>{{ bucket.label }}</strong><span>{{ bucket.taskCount }}</span></div>
+                  <div class="bar-track bar-track--thick"><div class="bar-fill" [class]="taskAgingFillClass(bucket.minDays)" [style.width.%]="taskAgingTotal() ? bucket.taskCount / taskAgingTotal() * 100 : 0"></div></div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col-row">
+          <div class="card">
+            <div class="card__header">
+              <div>
+                <h3 i18n="@@audit.auditorTracker.rfiResponses">RFI Responses</h3>
+                <p i18n="@@audit.auditorTracker.rfiResponsesSubtitle">How auditees are responding to this auditor's RFIs</p>
+              </div>
+              <div class="rfi-summary">
+                <span i18n="@@admin.auditorTeamOverview.pendingCount">{{ s.rfiFunnel.pending }} pending</span>
+                <span i18n="@@admin.auditorTeamOverview.overdueCount">{{ s.rfiFunnel.overdue }} overdue</span>
+                <!-- <strong i18n="@@admin.auditorTeamOverview.avgResponseDays">{{ s.rfiFunnel.averageResponseDays }} days avg. response</strong> -->
+              </div>
+            </div>
+            <div class="rfi-funnel">
+              @for (stage of rfiFunnelStages(); track stage.label) {
+                <div class="rfi-funnel__stage">
+                  <div class="rfi-funnel__label"><span>{{ stage.label }}</span><strong>{{ stage.value }}</strong></div>
+                  <div class="bar-track bar-track--thick"><div class="bar-fill {{ stage.className }}" [style.width.%]="s.rfiFunnel.raised ? stage.value / s.rfiFunnel.raised * 100 : 0"></div></div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card__header">
+              <div>
+                <h3 i18n="@@admin.auditorTeamOverview.findingsBySeverity">Findings by Severity</h3>
+                <p i18n="@@audit.auditorTracker.findingsBySeveritySubtitle">Risk spread of the findings this auditor raised</p>
+              </div>
+            </div>
+            <app-donut-status-chart [legend]="findingSeverityLegend()" centerLabel="Findings" i18n-centerLabel="@@admin.auditorTeamOverview.findingsCenterLabel" [maxWidth]="220"></app-donut-status-chart>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ─────────────────────────── AUDITS & SCOPES ──────────────────── -->
+    @if (activeTab() === Tabs.AuditsScopes) {
+      <div class="panel">
+        <div class="card">
+          <div class="card__header">
+            <div class="card__title"><i class="pi pi-briefcase"></i><h3 i18n="@@audit.auditorTracker.assignedAudits">Assigned Audits</h3></div>
+            <button type="button" class="link-btn" (click)="openInModule('AuditPlanList')" i18n="@@audit.auditorTracker.viewInAuditPlan">View in Audit Plan</button>
+          </div>
+          <p-table [value]="s.audits" [paginator]="s.audits.length > PAGE_SIZE" [rows]="PAGE_SIZE" sortMode="multiple" styleClass="p-datatable-sm">
+            <ng-template pTemplate="header">
+              <tr>
+                <th pSortableColumn="audit"><span i18n="@@common.audit">Audit</span><p-sortIcon field="audit" /></th>
+                <th i18n="@@common.subDivision">Sub-Division</th>
+                <th i18n="@@common.phase">Phase</th>
+                <th style="width: 180px" i18n="@@common.progress">Progress</th>
+                <th i18n="@@common.dueDate">Due Date</th>
+                <th pSortableColumn="status" style="width: 120px"><span i18n="@@common.status">Status</span><p-sortIcon field="status" /></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-row>
+              <tr>
+                <td class="cell-strong">{{ row.audit }}</td>
+                <td>{{ row.subDivision }}</td>
+                <td>{{ row.phase }}</td>
+                <td>
+                  <div class="inline-progress">
+                    <div class="bar-track"><div class="bar-fill" [class]="progressFillClass(row.progress)" [style.width.%]="row.progress"></div></div>
+                    <span class="pct-label">{{ row.progress }}%</span>
+                  </div>
+                </td>
+                <td>{{ row.dueDate }}</td>
+                <td><p-tag [value]="row.status" [severity]="auditStatusSeverity(row.status)" [rounded]="true"></p-tag></td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr><td colspan="6" class="empty-msg" i18n="@@audit.auditorTracker.noAudits">No audits assigned.</td></tr>
+            </ng-template>
+          </p-table>
+        </div>
+
+        <div class="two-col-row">
+          <div class="card">
+            <div class="card__header">
+              <div class="card__title"><i class="pi pi-list"></i><h3 i18n="@@audit.auditorTracker.assignedScopes">Assigned Scopes</h3></div>
+              <button type="button" class="link-btn" (click)="openInModule('AuditScope')" i18n="@@audit.auditorTracker.viewInScopes">View in Scopes</button>
+            </div>
+            <p-table [value]="s.scopes" [paginator]="s.scopes.length > PAGE_SIZE" [rows]="PAGE_SIZE" sortMode="multiple" styleClass="p-datatable-sm">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th i18n="@@common.scope">Scope</th>
+                  <th i18n="@@common.audit">Audit</th>
+                  <th pSortableColumn="priority" style="width: 90px"><span i18n="@@common.priority">Priority</span><p-sortIcon field="priority" /></th>
+                  <th pSortableColumn="status" style="width: 130px"><span i18n="@@common.status">Status</span><p-sortIcon field="status" /></th>
+                  <th style="width: 110px" i18n="@@common.dueDate">Due Date</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-row>
+                <tr [ngClass]="{ 'row-alert': row.isOverdue }">
+                  <td class="cell-strong">{{ row.scope }}</td>
+                  <td>{{ row.audit }}</td>
+                  <td><p-tag [value]="row.priority" [severity]="prioritySeverity(row.priority)" [rounded]="true"></p-tag></td>
+                  <td><p-tag [value]="row.status" [severity]="scopeStatusSeverity(row.status)" [rounded]="true"></p-tag></td>
+                  <td>{{ row.dueDate }}</td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr><td colspan="5" class="empty-msg" i18n="@@audit.auditorTracker.noScopes">No scopes assigned.</td></tr>
+              </ng-template>
+            </p-table>
+          </div>
+
+          <div class="card">
+            <div class="card__header">
+              <div class="card__title"><i class="pi pi-sitemap"></i><h3 i18n="@@audit.auditorTracker.assignedSubScopes">Assigned Sub-scopes</h3></div>
+            </div>
+            <p-table [value]="s.subScopes" [paginator]="s.subScopes.length > PAGE_SIZE" [rows]="PAGE_SIZE" sortMode="multiple" styleClass="p-datatable-sm">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th i18n="@@common.subScopeSentence">Sub-scope</th>
+                  <th i18n="@@common.parentScope">Parent Scope</th>
+                  <th pSortableColumn="status" style="width: 130px"><span i18n="@@common.status">Status</span><p-sortIcon field="status" /></th>
+                  <th style="width: 110px" i18n="@@common.dueDate">Due Date</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-row>
+                <tr [ngClass]="{ 'row-alert': row.isOverdue }">
+                  <td class="cell-strong">{{ row.scope }}</td>
+                  <td>{{ row.parentScopeName ?? '—' }}</td>
+                  <td><p-tag [value]="row.status" [severity]="scopeStatusSeverity(row.status)" [rounded]="true"></p-tag></td>
+                  <td>{{ row.dueDate }}</td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr><td colspan="4" class="empty-msg" i18n="@@audit.auditorTracker.noSubScopes">No sub-scopes assigned.</td></tr>
+              </ng-template>
+            </p-table>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Shared filter chips for the work-item tabs -->
+    <ng-template #filterChips>
+      <div class="filter-chips" role="group" aria-label="Filter rows" i18n-aria-label="@@audit.auditorTracker.filterRows">
+        @for (opt of filterOptions; track opt.key) {
+          <button type="button" class="chip-btn" [ngClass]="{ 'chip-btn--active': rowFilter() === opt.key }"
+                  [attr.aria-pressed]="rowFilter() === opt.key" (click)="setFilter(opt.key)">{{ opt.label }}</button>
+        }
+      </div>
+    </ng-template>
+
+    <!-- ─────────────────────────── TASKS ────────────────────────────── -->
+    @if (activeTab() === Tabs.Tasks) {
+      <div class="card">
+        <div class="card__header">
+          <div class="card__title"><i class="pi pi-check-square"></i><h3 i18n="@@audit.auditorTracker.tasks">Assigned Tasks</h3></div>
+          <ng-container [ngTemplateOutlet]="filterChips"></ng-container>
+          <button type="button" class="link-btn" (click)="openInModule('ScopeTask')" i18n="@@audit.auditorTracker.viewInTasks">View in Tasks</button>
+        </div>
+        <p-table [value]="filteredTasks()" [paginator]="true" [rows]="PAGE_SIZE" [rowsPerPageOptions]="PAGE_SIZE_OPTIONS"
+                 [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} of {totalRecords}" sortMode="multiple" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 110px" pSortableColumn="id"><span>ID</span><p-sortIcon field="id" /></th>
+              <th pSortableColumn="title"><span i18n="@@common.task">Task</span><p-sortIcon field="title" /></th>
+              <th i18n="@@common.scope">Scope</th>
+              <th i18n="@@audit.auditorTracker.scopeJob">Scope Job</th>
+              <th pSortableColumn="priority" style="width: 100px"><span i18n="@@common.priority">Priority</span><p-sortIcon field="priority" /></th>
+              <th pSortableColumn="dueDate" style="width: 120px"><span i18n="@@common.dueDate">Due Date</span><p-sortIcon field="dueDate" /></th>
+              <th pSortableColumn="status" style="width: 120px"><span i18n="@@common.status">Status</span><p-sortIcon field="status" /></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr [ngClass]="{ 'row-alert': row.isOverdue }">
+              <td class="cell-id">{{ row.id }}</td>
+              <td class="cell-strong">{{ row.title }}</td>
+              <td>{{ row.scope }}</td>
+              <td class="cell-muted">{{ row.scopeJob }}</td>
+              <td><p-tag [value]="row.priorityLabel" [severity]="prioritySeverity(row.priority)" [rounded]="true"></p-tag></td>
+              <td>{{ formatDate(row.dueDate) }}</td>
+              <td><p-tag [value]="row.statusLabel" [severity]="taskStatusSeverity(row.status)" [rounded]="true"></p-tag></td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="7" class="empty-msg" i18n="@@audit.auditorTracker.noTasks">No tasks match this filter.</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+
+    <!-- ─────────────────────────── RFIs ─────────────────────────────── -->
+    @if (activeTab() === Tabs.Rfis) {
+      <div class="card">
+        <div class="card__header">
+          <div class="card__title"><i class="pi pi-file"></i><h3 i18n="@@audit.auditorTracker.rfis">Requests for Information</h3></div>
+          <ng-container [ngTemplateOutlet]="filterChips"></ng-container>
+          <button type="button" class="link-btn" (click)="openInModule('ManageRfi')" i18n="@@audit.auditorTracker.viewInRfis">View in RFIs</button>
+        </div>
+        <p-table [value]="filteredRfis()" [paginator]="true" [rows]="PAGE_SIZE" [rowsPerPageOptions]="PAGE_SIZE_OPTIONS"
+                 [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} of {totalRecords}" sortMode="multiple" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 100px" pSortableColumn="id"><span>ID</span><p-sortIcon field="id" /></th>
+              <th pSortableColumn="title"><span i18n="@@audit.auditorTracker.request">Request</span><p-sortIcon field="title" /></th>
+              <th i18n="@@common.scope">Scope</th>
+              <th i18n="@@audit.auditorTracker.auditeeOwner">Auditee Owner</th>
+              <th style="width: 110px" i18n="@@audit.auditorTracker.response">Response</th>
+              <th pSortableColumn="dueDate" style="width: 120px"><span i18n="@@common.dueDate">Due Date</span><p-sortIcon field="dueDate" /></th>
+              <th pSortableColumn="status" style="width: 120px"><span i18n="@@common.status">Status</span><p-sortIcon field="status" /></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr [ngClass]="{ 'row-alert': row.isOverdue }">
+              <td class="cell-id">{{ row.id }}</td>
+              <td class="cell-strong">{{ row.title }}</td>
+              <td>{{ row.scope }}</td>
+              <td>{{ row.owner }}</td>
+              <td>
+                @if (row.hasResponse) { <span class="cell-ok"><i class="pi pi-check"></i> <ng-container i18n="@@audit.auditorTracker.received">Received</ng-container></span> }
+                @else { <span class="cell-muted" i18n="@@audit.auditorTracker.awaiting">Awaiting</span> }
+              </td>
+              <td>{{ formatDate(row.dueDate) }}</td>
+              <td><p-tag [value]="row.statusLabel" [severity]="rfiStatusSeverity(row.status)" [rounded]="true"></p-tag></td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="7" class="empty-msg" i18n="@@audit.auditorTracker.noRfis">No RFIs match this filter.</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+
+    <!-- ─────────────────────────── FINDINGS ─────────────────────────── -->
+    @if (activeTab() === Tabs.Findings) {
+      <div class="card">
+        <div class="card__header">
+          <div class="card__title"><i class="pi pi-exclamation-circle"></i><h3 i18n="@@audit.auditorTracker.findings">Findings</h3></div>
+          <ng-container [ngTemplateOutlet]="filterChips"></ng-container>
+          <button type="button" class="link-btn" (click)="openInModule('Findings')" i18n="@@audit.auditorTracker.viewInFindings">View in Findings</button>
+        </div>
+        <p-table [value]="filteredFindings()" [paginator]="true" [rows]="PAGE_SIZE" [rowsPerPageOptions]="PAGE_SIZE_OPTIONS"
+                 [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} of {totalRecords}" sortMode="multiple" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 100px" pSortableColumn="id"><span>ID</span><p-sortIcon field="id" /></th>
+              <th pSortableColumn="title"><span i18n="@@audit.auditorTracker.finding">Finding</span><p-sortIcon field="title" /></th>
+              <th pSortableColumn="severity" style="width: 110px"><span i18n="@@common.severity">Severity</span><p-sortIcon field="severity" /></th>
+              <th i18n="@@audit.auditorTracker.managementOwner">Management Owner</th>
+              <th pSortableColumn="dueDate" style="width: 120px"><span i18n="@@audit.auditorTracker.responseDue">Response Due</span><p-sortIcon field="dueDate" /></th>
+              <th pSortableColumn="status" style="width: 120px"><span i18n="@@common.status">Status</span><p-sortIcon field="status" /></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr [ngClass]="{ 'row-alert': row.isOverdue }">
+              <td class="cell-id">{{ row.id }}</td>
+              <td>
+                <span class="cell-strong">{{ row.title }}</span>
+                @if (row.isRepeated) { <span class="repeat-chip" i18n="@@audit.auditorTracker.repeated">Repeated</span> }
+                <span class="cell-sub">{{ row.subDivision }} · {{ row.scope }}</span>
+              </td>
+              <td><p-tag [value]="row.severityLabel" [severity]="prioritySeverity(row.severity)" [rounded]="true"></p-tag></td>
+              <td>{{ row.owner }}</td>
+              <td>{{ formatDate(row.dueDate) }}</td>
+              <td><p-tag [value]="row.statusLabel" [severity]="findingStatusSeverity(row.status)" [rounded]="true"></p-tag></td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="6" class="empty-msg" i18n="@@audit.auditorTracker.noFindings">No findings match this filter.</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+
+    <!-- ─────────────────────────── RECOMMENDATIONS ──────────────────── -->
+    @if (activeTab() === Tabs.Recommendations) {
+      <div class="card">
+        <div class="card__header">
+          <div class="card__title"><i class="pi pi-lightbulb"></i><h3 i18n="@@audit.auditorTracker.recommendations">Recommendations</h3></div>
+          <ng-container [ngTemplateOutlet]="filterChips"></ng-container>
+        </div>
+        <p class="card__note card__note--top" i18n="@@audit.auditorTracker.recommendationsNote">Recommendations linked to this auditor's findings and observations. The owner is the management person implementing them.</p>
+        <p-table [value]="filteredRecommendations()" [paginator]="true" [rows]="PAGE_SIZE" [rowsPerPageOptions]="PAGE_SIZE_OPTIONS"
+                 [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} of {totalRecords}" sortMode="multiple" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 100px" pSortableColumn="id"><span>ID</span><p-sortIcon field="id" /></th>
+              <th pSortableColumn="title"><span i18n="@@audit.auditorTracker.recommendation">Recommendation</span><p-sortIcon field="title" /></th>
+              <th style="width: 140px" i18n="@@audit.auditorTracker.linkedTo">Linked To</th>
+              <th i18n="@@audit.auditorTracker.owner">Owner</th>
+              <th pSortableColumn="priority" style="width: 100px"><span i18n="@@common.priority">Priority</span><p-sortIcon field="priority" /></th>
+              <th pSortableColumn="dueDate" style="width: 120px"><span i18n="@@audit.auditorTracker.targetDate">Target Date</span><p-sortIcon field="dueDate" /></th>
+              <th pSortableColumn="status" style="width: 120px"><span i18n="@@common.status">Status</span><p-sortIcon field="status" /></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr [ngClass]="{ 'row-alert': row.isOverdue }">
+              <td class="cell-id">{{ row.id }}</td>
+              <td class="cell-strong">{{ row.title }}</td>
+              <td class="cell-muted">{{ row.findingId }} · {{ row.observationId }}</td>
+              <td>{{ row.owner }}</td>
+              <td><p-tag [value]="row.priorityLabel" [severity]="prioritySeverity(row.priority)" [rounded]="true"></p-tag></td>
+              <td>{{ formatDate(row.dueDate) }}</td>
+              <td><p-tag [value]="row.statusLabel" [severity]="recommendationStatusSeverity(row.status)" [rounded]="true"></p-tag></td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="7" class="empty-msg" i18n="@@audit.auditorTracker.noRecommendations">No recommendations linked to this auditor's work.</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+
+    <!-- ─────────────────────────── WORKING PAPERS ───────────────────── -->
+    @if (activeTab() === Tabs.WorkingPapers) {
+      <div class="card">
+        <div class="card__header">
+          <div class="card__title"><i class="pi pi-file-edit"></i><h3 i18n="@@audit.auditorTracker.workingPapers">Working Papers</h3></div>
+          <ng-container [ngTemplateOutlet]="filterChips"></ng-container>
+          <button type="button" class="link-btn" (click)="openInModule('WorkingPapers')" i18n="@@audit.auditorTracker.viewInWorkingPapers">View in Working Papers</button>
+        </div>
+        <p-table [value]="filteredWorkingPapers()" [paginator]="true" [rows]="PAGE_SIZE" [rowsPerPageOptions]="PAGE_SIZE_OPTIONS"
+                 [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} of {totalRecords}" sortMode="multiple" styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th pSortableColumn="paper"><span i18n="@@audit.auditorTracker.paper">Paper</span><p-sortIcon field="paper" /></th>
+              <th i18n="@@common.scope">Scope</th>
+              <th style="width: 130px" i18n="@@common.status">Status</th>
+              <th style="width: 140px" i18n="@@audit.auditorTracker.reviewer">Reviewer</th>
+              <th style="width: 130px" i18n="@@audit.auditorTracker.lastUpdated">Last Updated</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr>
+              <td class="cell-strong">{{ row.paper }}</td>
+              <td>{{ row.scope }}</td>
+              <td><p-tag [value]="row.status" [severity]="workingPaperStatusSeverity(row.status)" [rounded]="true"></p-tag></td>
+              <td>{{ row.reviewerStatus }}</td>
+              <td>{{ row.lastUpdated }}</td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr><td colspan="5" class="empty-msg" i18n="@@audit.auditorTracker.noWorkingPapers">No working papers match this filter.</td></tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+
+    <!-- ─────────────────────────── REVIEWS PENDING ──────────────────── -->
+    @if (activeTab() === Tabs.Reviews) {
+        <div class="card">
+          <div class="card__header">
+            <div>
+              <div class="card__title"><i class="pi pi-inbox"></i><h3 i18n="@@audit.auditorTracker.awaitingReviewTitle">Awaiting {{ s.auditor.name }}'s Review</h3></div>
+              <p i18n="@@audit.auditorTracker.awaitingReviewSubtitle">Scopes, sub-scopes and working papers where this auditor is the assigned reviewer — longest waiting first</p>
+            </div>
+            <span class="card__badge" [class.card__badge--danger]="s.reviewsPending.length > 0" i18n="@@audit.auditorTracker.pendingCountBadge">{{ s.reviewsPending.length }} pending</span>
+          </div>
+          <p-table [value]="s.reviewsPending" [paginator]="s.reviewsPending.length > PAGE_SIZE" [rows]="PAGE_SIZE" sortMode="multiple" styleClass="p-datatable-sm">
+            <ng-template pTemplate="header">
+              <tr>
+                <th style="width: 140px" pSortableColumn="source"><span i18n="@@audit.auditorTracker.type">Type</span><p-sortIcon field="source" /></th>
+                <th pSortableColumn="title"><span i18n="@@audit.auditorTracker.item">Item</span><p-sortIcon field="title" /></th>
+                <th style="width: 150px" i18n="@@audit.auditorTracker.submittedBy">Submitted By</th>
+                <th style="width: 130px" pSortableColumn="submittedDate"><span i18n="@@audit.auditorTracker.submittedOn">Submitted On</span><p-sortIcon field="submittedDate" /></th>
+                <th style="width: 110px" i18n="@@audit.auditorTracker.waiting">Waiting</th>
+                <th style="width: 120px" i18n="@@common.dueDate">Due Date</th>
+                <th style="width: 70px"><span class="sr-only" i18n="@@audit.auditorTracker.actions">Actions</span></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-row>
+              <tr [ngClass]="{ 'row-alert': row.isOverdue }">
+                <td><span class="source-chip"><i [class]="reviewSourceIcon(row.source)"></i>{{ reviewSourceLabel(row.source) }}</span></td>
+                <td>
+                  <span class="cell-strong">{{ row.title }}</span>
+                  <span class="cell-sub">{{ row.id }} · {{ row.context }}</span>
+                </td>
+                <td>{{ row.person }}</td>
+                <td>{{ formatDate(row.submittedDate) }}</td>
+                <td>
+                  @if (waitingDays(row) !== null) {
+                    <span [class.cell-warn]="isLongWait(row)" i18n="@@audit.auditorTracker.waitingDays">{{ waitingDays(row) }} days</span>
+                  } @else { — }
+                </td>
+                <td>{{ formatDate(row.dueDate) }}</td>
+                <td><button type="button" class="link-btn" (click)="openReviewQueue(row)" i18n="@@audit.auditorTracker.open">Open</button></td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr><td colspan="7" class="empty-msg" i18n="@@audit.auditorTracker.noReviewsPending">Nothing is waiting for this auditor's review.</td></tr>
+            </ng-template>
+          </p-table>
+        </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,136 @@
+<div class="scope-type-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-header__top">
+      <div class="page-header__title-group">
+        <app-back-button></app-back-button>
+        <div class="page-title-block">
+          <h2 class="page-title" i18n="@@admin.scopeType.title">Scope Types</h2>
+          <p class="page-subtitle" i18n="@@admin.scopeType.subtitle">Define and manage audit scope types for engagement scoping</p>
+        </div>
+      </div>
+      <div class="page-header__actions">
+        <p-button label="+ New Scope Type" i18n-label="@@admin.scopeType.newScopeType" styleClass="scope-type-btn" (onClick)="openAddDialog()"></p-button>
+      </div>
+    </div>
+    <div class="page-header__filters">
+      <span class="p-input-icon-left search-wrapper page-header__search relative">
+        <app-draw-icon icon="pi pi-search" class="start-3 top-[15.1px] absolute"></app-draw-icon>
+        <input pInputText type="text" placeholder="Search by Scope Type" [(ngModel)]="searchQuery"
+          (input)="onSearch()" class="search-input" i18n-placeholder="@@admin.scopeType.searchPlaceholder" />
+      </span>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  @if (filteredScopeTypes.length === 0) {
+    <div class="ev-empty ev-empty--standalone">
+      <app-draw-icon icon="pi pi-sitemap"></app-draw-icon>
+      <span i18n="@@admin.scopeType.empty">No scope types found.</span>
+      <button class="ev-empty__btn" (click)="openAddDialog()"><span i18n="@@admin.scopeType.addScopeTypeButton">+ Add Scope Type</span></button>
+    </div>
+  }
+
+  <!-- List -->
+  @if (filteredScopeTypes.length > 0) {
+    <div class="it-list">
+      <div class="list-header">
+        <span class="list-header__cell col-id" i18n="@@common.number">#</span>
+        <span class="list-header__cell col-name sortable" i18n="@@admin.scopeType.columnName" (click)="toggleSort('name')">SCOPE TYPE <i class="sort-icon" [class.pi-sort-alt]="sortField !== 'name'" [class.pi-sort-amount-up-alt]="sortField === 'name' && sortDir === 'asc'" [class.pi-sort-amount-down-alt]="sortField === 'name' && sortDir === 'desc'"></i></span>
+        <span class="list-header__cell col-status" i18n="@@common.statusUppercase">STATUS</span>
+        <span class="list-header__cell col-date sortable" (click)="toggleSort('createdOn')"><span i18n="@@common.createdOn">CREATED ON</span> <i class="sort-icon" [class.pi-sort-alt]="sortField !== 'createdOn'" [class.pi-sort-amount-up-alt]="sortField === 'createdOn' && sortDir === 'asc'" [class.pi-sort-amount-down-alt]="sortField === 'createdOn' && sortDir === 'desc'"></i></span>
+        <span class="list-header__cell col-actions" i18n="@@common.actionsUppercase">ACTIONS</span>
+      </div>
+
+      @for (scope of pagedScopeTypes; track scope.id; let i = $index) {
+        <article class="it-row" [class.it-row--inactive]="scope.status === 'inactive'">
+
+          <div class="col-id">
+            <span class="ev-id">{{ (currentPage * pageSize + i + 1).toString().padStart(2, '0') }}</span>
+          </div>
+
+          <div class="col-name">
+            <span class="ev-title">{{ scope.name }}</span>
+            <span class="ev-uploader">{{ truncate(scope.description, 100) }}</span>
+          </div>
+
+          <div class="col-status">
+            <span class="status-badge" [class.status-badge--active]="scope.status === 'active'" [class.status-badge--inactive]="scope.status === 'inactive'">
+              {{ statusLabel(scope.status) }}
+            </span>
+          </div>
+
+          <div class="col-date">{{ scope.createdOn }}</div>
+
+          <div class="col-actions">
+            <div class="row-actions">
+              <button type="button" class="icon-btn" (click)="viewScopeType(scope)" pTooltip="View" i18n-pTooltip="@@common.view" tooltipPosition="top">
+                <app-draw-icon icon="pi pi-eye"></app-draw-icon>
+              </button>
+              <button type="button" class="icon-btn" (click)="editScopeType(scope)" pTooltip="Edit" i18n-pTooltip="@@common.edit" tooltipPosition="top">
+                <app-draw-icon icon="pi pi-pencil"></app-draw-icon>
+              </button>
+              <button type="button" class="icon-btn" [class.icon-btn--activate]="scope.status === 'inactive'" [class.icon-btn--deactivate]="scope.status === 'active'"
+                (click)="openConfirm(scope)"
+                [pTooltip]="scope.status === 'inactive' ? labels.Activate : labels.Deactivate" tooltipPosition="top">
+                <app-draw-icon [icon]="scope.status === 'inactive' ? 'pi pi-check-circle' : 'pi pi-ban'"></app-draw-icon>
+              </button>
+            </div>
+          </div>
+
+        </article>
+      }
+    </div>
+  }
+
+  @if (filteredScopeTypes.length > 0) {
+    <app-pagination-bar
+      [pageSize]="pageSize"
+      [totalRecords]="filteredScopeTypes.length"
+      [currentPage]="currentPage"
+      entityLabel="scope types"
+      i18n-entityLabel="@@admin.scopeType.entityLabel"
+      [rowsPerPageOptions]="[10, 25, 50]"
+      (pageChange)="onPageChange($event)"
+      (rowsChange)="onRowsChange($event)">
+    </app-pagination-bar>
+  }
+
+</div>
+
+<!-- Add / Edit Dialog -->
+<p-dialog
+  [(visible)]="showAddDialog"
+  [modal]="true" [draggable]="false" [resizable]="false" [closable]="false" [showHeader]="false"
+  [style]="{ width: '560px', padding: '0' }" styleClass="no-pad-dialog">
+  <app-scope-type
+    [mode]="dialogMode"
+    [editItem]="editingItem"
+    (submitted)="onScopeTypesSubmitted($event)"
+    (cancelled)="onDialogCancelled()">
+  </app-scope-type>
+</p-dialog>
+
+<!-- View Dialog -->
+@if (viewingItem) {
+  <app-lookup-view-dialog
+    [(visible)]="showViewDialog"
+    icon="pi pi-sitemap"
+    [title]="viewingItem.name"
+    subtitle="Scope Type Details"
+    i18n-subtitle="@@admin.scopeType.details"
+    [active]="viewingItem.status === 'active'"
+    [description]="viewingItem.description"
+    [createdOn]="viewingItem.createdOn">
+  </app-lookup-view-dialog>
+}
+
+<!-- Confirm Dialog -->
+<app-confirm-action-dialog
+  [visible]="showConfirmDialog"
+  [action]="confirmTarget && isBlocked(confirmTarget.id) ? 'Activate' : 'Deactivate'"
+  [itemName]="confirmTarget?.name ?? ''"
+  (confirmed)="confirmToggle()"
+  (cancelled)="closeConfirm()">
+</app-confirm-action-dialog>

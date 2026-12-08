@@ -1,0 +1,28 @@
+// Loaded after finding-closure.component.scss, whose :host rule sizes the whole
+// drawer; this panel is a block inside the drawer body instead.
+:host {
+  display: flex; flex-direction: column; gap: 1rem;
+  height: auto; min-height: auto; flex-shrink: 0;
+}
+
+.crp-status {
+  display: inline-flex; align-items: center; gap: 5px; margin-inline-start: auto;
+  padding: 1px 8px; border-radius: 20px;
+  font-size: 0.62rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+
+  &__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  &--pending_review { background: var(--p-orange-50); color: var(--p-orange-700); }
+  &--approved       { background: var(--p-green-50);  color: var(--p-green-700); }
+  &--rejected       { background: var(--p-red-50);    color: var(--p-red-600); }
+}
+
+.crp-note { margin-bottom: 0.875rem; }
+
+.crp-changes { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.crp-change {
+  padding: 2px 8px; border-radius: 4px;
+  font-size: 0.72rem; font-weight: 600;
+  background: var(--p-amber-50); color: var(--p-amber-800);
+}

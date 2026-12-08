@@ -1,0 +1,77 @@
+<section class="my-tracker">
+  <!-- Header -->
+  <header class="page-header">
+    <div class="page-header__lead">
+      <app-back-button></app-back-button>
+      <div class="page-header__text">
+        <h1 class="page-header__title" i18n="@@tracker.title">My Tracker</h1>
+        <p class="page-header__subtitle" i18n="@@tracker.subtitle">Findings and follow-ups where you are the owner or responsible person</p>
+      </div>
+    </div>
+
+    <div class="page-header__actions">
+      <div class="view-toggle" role="group" aria-label="View mode" i18n-aria-label="@@common.viewMode">
+        <button type="button" class="view-toggle__btn"
+                [class.is-active]="layout() === Layouts.List"
+                [attr.aria-pressed]="layout() === Layouts.List"
+                (click)="setLayout(Layouts.List)"
+                pTooltip="List view" i18n-pTooltip="@@common.listView" tooltipPosition="top"
+                aria-label="List view" i18n-aria-label="@@common.listView">
+          <app-draw-icon icon="pi pi-list"></app-draw-icon>
+        </button>
+        <button type="button" class="view-toggle__btn"
+                [class.is-active]="layout() === Layouts.Grid"
+                [attr.aria-pressed]="layout() === Layouts.Grid"
+                (click)="setLayout(Layouts.Grid)"
+                pTooltip="Grid view" i18n-pTooltip="@@common.gridView" tooltipPosition="top"
+                aria-label="Grid view" i18n-aria-label="@@common.gridView">
+          <app-draw-icon icon="pi pi-th-large"></app-draw-icon>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Summary cards -->
+  <div class="summary-cards">
+    @for (card of cards(); track card.key) {
+      <button type="button" class="summary-card"
+              [ngClass]="'summary-card--' + card.tone"
+              [class.is-active]="isCardActive(card)"
+              (click)="openCard(card)">
+        <span class="summary-card__icon"><app-draw-icon [icon]="card.icon"></app-draw-icon></span>
+        <span class="summary-card__body">
+          <span class="summary-card__value">{{ summary() ? card.value : '–' }}</span>
+          <span class="summary-card__label">{{ card.label }}</span>
+        </span>
+      </button>
+    }
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar" role="tablist" aria-label="Tracker" i18n-aria-label="@@tracker.tabs">
+    <button type="button" class="tab-btn" role="tab"
+            [class.tab-btn--active]="tab() === Tabs.Findings"
+            [attr.aria-selected]="tab() === Tabs.Findings"
+            (click)="setTab(Tabs.Findings)">
+      <span i18n="@@common.findings">Findings</span>
+      @if (summary(); as s) { <span class="tab-btn__badge">{{ s.findings.active }}</span> }
+    </button>
+    <button type="button" class="tab-btn" role="tab"
+            [class.tab-btn--active]="tab() === Tabs.FollowUps"
+            [attr.aria-selected]="tab() === Tabs.FollowUps"
+            (click)="setTab(Tabs.FollowUps)">
+      <span i18n="@@tracker.tab.followUps">Follow-ups</span>
+      @if (summary(); as s) { <span class="tab-btn__badge">{{ s.followUps.active }}</span> }
+    </button>
+  </div>
+
+  <!-- Only the active tab is rendered, so only its data is loaded. -->
+  @switch (tab()) {
+    @case (Tabs.FollowUps) {
+      <app-my-follow-ups-tab [view]="view()" [layout]="layout()" (viewChange)="setView($event)"></app-my-follow-ups-tab>
+    }
+    @default {
+      <app-my-findings-tab [view]="view()" [layout]="layout()" (viewChange)="setView($event)"></app-my-findings-tab>
+    }
+  }
+</section>

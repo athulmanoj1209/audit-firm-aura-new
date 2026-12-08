@@ -1,0 +1,516 @@
+<div class="fc-drawer" [formGroup]="form">
+
+  <!-- ══════════════════════════ HEADER ══════════════════════════════ -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <div class="drawer-icon-wrap">
+        <i class="pi pi-lock"></i>
+      </div>
+      <div class="drawer-title-block">
+        @if (selectedFinding(); as f) {
+          <div class="fc-eyebrow">
+            <span class="fc-id-pill">{{ f.id }}</span>
+            <span class="sev-chip" [ngClass]="'sev-chip--' + f.severity">{{ severityLabel(f) }}</span>
+          </div>
+        }
+        @if (isReview) {
+          <h2 class="drawer-title" i18n="@@audit.findings.closure.reviewTitle">Review Finding Closure</h2>
+        } @else {
+          <h2 class="drawer-title" i18n="@@audit.findings.closure.title">Close Finding</h2>
+        }
+        <p class="drawer-subtitle">
+          {{ selectedFinding()?.title ?? '' }}
+          @if (!selectedFinding()) {
+            <span i18n="@@audit.findings.closure.subtitle">Record how and why a finding is being closed</span>
+          }
+        </p>
+      </div>
+    </div>
+    <div class="dh-right">
+      @if (selectedFinding(); as f) {
+        <span class="status-pill" [ngClass]="'status-pill--' + f.status">
+          <span class="status-pill__dot"></span>{{ statusLabel(f) }}
+        </span>
+      }
+      <button type="button" class="close-btn" (click)="onCancel()" pTooltip="Close" i18n-pTooltip="@@common.close"
+              aria-label="Close" i18n-aria-label="@@common.close" tooltipPosition="left">
+        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ BODY ════════════════════════════════ -->
+  <div class="fc-body">
+
+   
+
+    <!-- ─── Locate finding: Company → Division → Sub-Division → Scope → Sub-scope → Finding ── -->
+    @if (!isReview) {
+    <div class="info-card">
+      <div class="info-card__header">
+        <app-draw-icon icon="pi pi-sitemap"></app-draw-icon>
+        <span i18n="@@audit.findings.closure.locateFinding">Locate Finding</span>
+        @if (matchingFindings().length) {
+          <span class="info-card__header-badge">{{ matchCountLabel(matchingFindings().length) }}</span>
+        }
+      </div>
+      <div class="info-card__body">
+        <div class="form-grid">
+
+          <!-- Company -->
+          <div class="form-field">
+            <label for="fc-company" class="form-label"><span i18n="@@common.company">Company</span> *</label>
+            <p-select inputId="fc-company" formControlName="company"
+                      [options]="companyOptions()" optionLabel="label" optionValue="value"
+                      [filter]="true" appendTo="body"
+                      [placeholder]="closurePlaceholders.Company"
+                      emptyMessage="No companies with open findings" i18n-emptyMessage="@@audit.findings.closure.noCompanies"
+                      [invalid]="isInvalid('company')" styleClass="w-full"></p-select>
+            @if (isInvalid('company')) { <small class="error-text">{{ errors.Company }}</small> }
+          </div>
+
+          <!-- Division -->
+          <div class="form-field">
+            <label for="fc-division" class="form-label"><span i18n="@@common.division">Division</span> *</label>
+            <p-select inputId="fc-division" formControlName="division"
+                      [options]="divisionOptions()" optionLabel="label" optionValue="value"
+                      [filter]="true" appendTo="body"
+                      [placeholder]="value().company ? orgPlaceholders.Division : orgPlaceholders.CompanyFirst"
+                      [invalid]="isInvalid('division')" styleClass="w-full"></p-select>
+            @if (isInvalid('division')) { <small class="error-text">{{ errors.Division }}</small> }
+          </div>
+
+          <!-- Sub-Division -->
+          <div class="form-field">
+            <label for="fc-subdivision" class="form-label">
+              <span i18n="@@common.subDivision">Sub-Division</span>@if (subDivisionOptions().length) { *}
+            </label>
+            <p-select inputId="fc-subdivision" formControlName="subDivision"
+                      [options]="subDivisionOptions()" optionLabel="label" optionValue="value"
+                      [filter]="true" appendTo="body"
+                      [placeholder]="subDivisionPlaceholder()"
+                      [invalid]="isInvalid('subDivision')" styleClass="w-full"></p-select>
+            @if (isInvalid('subDivision')) { <small class="error-text">{{ errors.SubDivision }}</small> }
+          </div>
+
+          <!-- Scope -->
+          <div class="form-field">
+            <label for="fc-scope" class="form-label"><span i18n="@@common.scope">Scope</span> *</label>
+            <p-select inputId="fc-scope" formControlName="scope"
+                      [options]="scopeOptions()" optionLabel="label" optionValue="value"
+                      [filter]="true" appendTo="body"
+                      [placeholder]="scopePlaceholder()"
+                      [invalid]="isInvalid('scope')" styleClass="w-full"></p-select>
+            @if (isInvalid('scope')) { <small class="error-text">{{ errors.Scope }}</small> }
+          </div>
+
+          <!-- Sub-scope -->
+          <div class="form-field form-field--full">
+            <label for="fc-subscope" class="form-label">
+              <span i18n="@@common.subScope">Sub-Scope</span>
+              <span class="optional-label" i18n="@@common.optional">(optional)</span>
+            </label>
+            <p-select inputId="fc-subscope" formControlName="subscope"
+                      [options]="subscopeOptions()" optionLabel="label" optionValue="value"
+                      [showClear]="true" appendTo="body"
+                      [placeholder]="subscopePlaceholder()"
+                      styleClass="w-full"></p-select>
+          </div>
+
+          <!-- Finding -->
+          <div class="form-field form-field--full">
+            <label for="fc-finding" class="form-label"><span i18n="@@audit.findings.closure.finding">Finding</span> *</label>
+            <p-select inputId="fc-finding"
+                      formControlName="findingId"
+                      [options]="matchingFindings()"
+                      optionValue="id"
+                      optionLabel="title"
+                      [filter]="true"
+                      filterBy="id,title,owner.fullName"
+                      [showClear]="true"
+                      appendTo="body"
+                      [placeholder]="findingPlaceholder()"
+                      emptyMessage="No open findings here"
+                      i18n-emptyMessage="@@audit.findings.closure.noFindings"
+                      [invalid]="isInvalid('findingId')"
+                      styleClass="w-full">
+              <ng-template #selectedItem let-f>
+                <div class="fc-opt fc-opt--selected">
+                  <span class="fc-id-pill">{{ f.id }}</span>
+                  <span class="fc-opt__title">{{ f.title }}</span>
+                </div>
+              </ng-template>
+              <ng-template #item let-f>
+                <div class="fc-opt">
+                  <span class="fc-id-pill">{{ f.id }}</span>
+                  <div class="fc-opt__text">
+                    <span class="fc-opt__title">{{ f.title }}</span>
+                    <span class="fc-opt__meta">{{ f.subDivision || emptyValue }} · {{ f.owner?.fullName || emptyValue }}</span>
+                  </div>
+                  <span class="sev-chip" [ngClass]="'sev-chip--' + f.severity">{{ severityLabel(f) }}</span>
+                  <span class="status-pill status-pill--sm" [ngClass]="'status-pill--' + f.status">
+                    <span class="status-pill__dot"></span>{{ statusLabel(f) }}
+                  </span>
+                </div>
+              </ng-template>
+            </p-select>
+            @if (isInvalid('findingId')) { <small class="error-text">{{ errors.Finding }}</small> }
+          </div>
+
+        </div>
+      </div>
+    </div>
+    }
+
+    @if (selectedFinding(); as f) {
+
+      <!-- ─── Finding summary ──────────────────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-info-circle"></app-draw-icon>
+          <span i18n="@@audit.findings.closure.findingSummary">Finding Summary</span>
+        </div>
+        <div class="info-card__body">
+          <div class="ic-grid">
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.findings.owner">Owner</span>
+              <span class="owner-chip">
+                <span class="owner-chip__avatar">{{ initials(f.owner.fullName) }}</span>
+                {{ f.owner.fullName || emptyValue }}
+              </span>
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@common.dueDate">Due Date</span>
+              <span class="ic-value" [class.ic-value--overdue]="f.daysOverdue">
+                <app-draw-icon icon="pi pi-calendar" class="ic-icon"></app-draw-icon>
+                {{ f.dueDate | date:'dd MMM yyyy' }}
+              </span>
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.findings.closure.taskRisk">Task / Risk</span>
+              <span class="ic-value">{{ f.taskId || emptyValue }} · {{ f.risk || emptyValue }}</span>
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.findings.closure.raisedOn">Raised On</span>
+              <span class="ic-value">{{ f.createdAt ? (f.createdAt | date:'dd MMM yyyy') : emptyValue }}</span>
+            </div>
+            @if (f.requiredAction || f.description) {
+              <div class="ic-field ic-field--full">
+                <span class="ic-label" i18n="@@audit.findings.closure.requiredAction">Required Action</span>
+                <span class="ic-value ic-value--desc">{{ f.requiredAction || f.description }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── Linked risks (Risk Register) — only when the finding has any ─ -->
+      @if (linkedRisks().length) {
+        <div class="info-card">
+          <div class="info-card__header">
+            <app-draw-icon icon="pi pi-shield"></app-draw-icon>
+            <span i18n="@@audit.findings.closure.linkedRisks">Linked Risks</span>
+            <span class="info-card__header-badge">{{ riskCountLabel(linkedRisks().length, openRiskCount()) }}</span>
+          </div>
+          <div class="info-card__body">
+            <ul class="fc-risk-list">
+              @for (r of linkedRisks(); track r.id) {
+                <li class="fc-risk" [class.fc-risk--closed]="!r.isOpen">
+                  <span class="fc-id-pill">{{ r.id }}</span>
+                  <span class="fc-risk__text">
+                    <span class="fc-risk__title">{{ r.title }}</span>
+                    <span class="fc-risk__meta">
+                      {{ riskTypeLabel(r.riskType) }} ·
+                      {{ r.division }}@if (r.subDivision && r.subDivision !== r.division) { › {{ r.subDivision }}}
+                      @if (r.owner) { · <app-draw-icon icon="pi pi-user"></app-draw-icon> {{ r.owner }} }
+                    </span>
+                  </span>
+                  <p-tag [value]="riskLevelLabel(r.residualLevel) + ' (' + r.residualScore + ')'" [severity]="riskLevelSeverity(r.residualLevel)"></p-tag>
+                  <p-tag [value]="riskStatusLabel(r.status)" [severity]="riskStatusSeverity(r.status)"></p-tag>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+
+      <!-- Open linked risks → closing is blocked -->
+      @if (closeBlockedNote(); as blocked) {
+        <div class="fc-note fc-note--error" role="alert">
+          <app-draw-icon icon="pi pi-ban"></app-draw-icon>
+          <span>{{ blocked }}</span>
+        </div>
+      }
+
+      @if (isNotVerified()) {
+        <div class="fc-note fc-note--warn">
+          <app-draw-icon icon="pi pi-exclamation-triangle"></app-draw-icon>
+          <span>{{ notVerifiedNote }}</span>
+        </div>
+      }
+
+      <!-- ─── Closure details ──────────────────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-file-check"></app-draw-icon>
+          <span i18n="@@audit.findings.closure.closureDetails">Closure Details</span>
+        </div>
+        <div class="info-card__body">
+          <div class="form-grid">
+
+            <!-- Closure type -->
+            <div class="form-field form-field--full">
+              <span class="form-label" id="fc-type-label"><span i18n="@@audit.findings.closure.closureType">Closure Type</span> *</span>
+              <div class="fc-type-grid" role="radiogroup" aria-labelledby="fc-type-label">
+                @for (opt of closureTypeOptions; track opt.value) {
+                  <button type="button"
+                          role="radio"
+                          class="fc-type-card"
+                          [ngClass]="'fc-type-card--' + opt.value"
+                          [class.fc-type-card--active]="isClosureType(opt.value)"
+                          [attr.aria-checked]="isClosureType(opt.value)"
+                          [disabled]="readOnly"
+                          (click)="setClosureType(opt.value)">
+                    <span class="fc-type-card__icon"><i class="pi" [ngClass]="opt.icon"></i></span>
+                    <span class="fc-type-card__text">
+                      <span class="fc-type-card__label">{{ opt.label }}</span>
+                      <span class="fc-type-card__desc">{{ opt.desc }}</span>
+                    </span>
+                    @if (isClosureType(opt.value)) {
+                      <app-draw-icon icon="pi pi-check" class="fc-type-card__check"></app-draw-icon>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Remediated → verification -->
+            @if (isRemediated()) {
+              <div class="form-field">
+                <label for="fc-method" class="form-label"><span i18n="@@audit.findings.closure.verificationMethod">Verification Method</span> *</label>
+                <p-select inputId="fc-method" formControlName="verificationMethod"
+                          [options]="verificationOptions" optionLabel="label" optionValue="value"
+                          placeholder="Select method" i18n-placeholder="@@audit.findings.closure.selectMethod"
+                          appendTo="body" [invalid]="isInvalid('verificationMethod')" styleClass="w-full"></p-select>
+                @if (isInvalid('verificationMethod')) { <small class="error-text">{{ errors.VerificationMethod }}</small> }
+              </div>
+              <div class="form-field">
+                <label for="fc-verified-on" class="form-label"><span i18n="@@audit.findings.closure.verifiedOn">Verified On</span> *</label>
+                <p-datepicker inputId="fc-verified-on" formControlName="verifiedOn"
+                              [maxDate]="today" dateFormat="dd M yy" [showIcon]="true" appendTo="body"
+                              placeholder="Select date" i18n-placeholder="@@common.selectDate"
+                              [invalid]="isInvalid('verifiedOn')" styleClass="w-full"></p-datepicker>
+                @if (isInvalid('verifiedOn')) { <small class="error-text">{{ errors.VerifiedOn }}</small> }
+              </div>
+            }
+
+            <!-- Risk accepted → acceptance details -->
+            @if (isRiskAccepted()) {
+              <div class="form-field form-field--full">
+                <div class="fc-note fc-note--info">
+                  <app-draw-icon icon="pi pi-info-circle"></app-draw-icon>
+                  <span i18n="@@audit.findings.closure.riskAcceptedNote">Attach the signed acceptance memo as evidence. The finding will be flagged for review on the date below.</span>
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="fc-accepted-by" class="form-label"><span i18n="@@audit.findings.closure.acceptedBy">Risk Accepted By</span> *</label>
+                <p-select inputId="fc-accepted-by" formControlName="riskAcceptedBy"
+                          [options]="userOptions()" optionLabel="fullName" optionValue="id"
+                          [filter]="true" filterBy="fullName,designation,email" [showClear]="true" appendTo="body"
+                          placeholder="Select user" i18n-placeholder="@@audit.findings.closure.acceptedByPlaceholder"
+                          emptyMessage="No users found" i18n-emptyMessage="@@audit.findings.closure.noUsers"
+                          [invalid]="isInvalid('riskAcceptedBy')" styleClass="w-full">
+                  <ng-template #item let-u>
+                    <div class="fc-opt">
+                      <span class="owner-chip__avatar">{{ initials(u.fullName) }}</span>
+                      <div class="fc-opt__text">
+                        <span class="fc-opt__title">{{ u.fullName }}</span>
+                        @if (u.designation) { <span class="fc-opt__meta">{{ u.designation }}</span> }
+                      </div>
+                    </div>
+                  </ng-template>
+                </p-select>
+                @if (isInvalid('riskAcceptedBy')) { <small class="error-text">{{ errors.AcceptedBy }}</small> }
+              </div>
+              <div class="form-field">
+                <label for="fc-review-date" class="form-label"><span i18n="@@audit.findings.closure.reviewDate">Risk Accepted Date</span> *</label>
+                <p-datepicker inputId="fc-review-date" formControlName="riskReviewDate"
+                              [minDate]="today" [maxDate]="maxReviewDate" dateFormat="dd M yy" [showIcon]="true" appendTo="body"
+                              placeholder="Select date" i18n-placeholder="@@common.selectDate"
+                              [invalid]="isInvalid('riskReviewDate')" styleClass="w-full"></p-datepicker>
+                @if (isInvalid('riskReviewDate')) { <small class="error-text">{{ errors.ReviewDate }}</small> }
+              </div>
+            }
+
+            <!-- Superseded → replacing finding -->
+            @if (isSuperseded()) {
+              <div class="form-field form-field--full">
+                <label for="fc-superseded-by" class="form-label"><span i18n="@@audit.findings.closure.supersededBy">Superseded By</span> *</label>
+                <p-select inputId="fc-superseded-by" formControlName="supersededById"
+                          [options]="supersedeOptions()" optionValue="id" optionLabel="title"
+                          [filter]="true" filterBy="id,title,scope,subscope" appendTo="body"
+                          placeholder="Select the finding that replaces this one" i18n-placeholder="@@audit.findings.closure.supersededByPlaceholder"
+                          emptyMessage="No other open findings in this sub-division"
+                          i18n-emptyMessage="@@audit.findings.closure.noSupersedeOptions"
+                          [invalid]="isInvalid('supersededById')" styleClass="w-full">
+                  <ng-template #selectedItem let-o>
+                    <div class="fc-opt fc-opt--selected"><span class="fc-id-pill">{{ o.id }}</span><span class="fc-opt__title">{{ o.title }}</span></div>
+                  </ng-template>
+                  <ng-template #item let-o>
+                    <div class="fc-opt">
+                      <span class="fc-id-pill">{{ o.id }}</span>
+                      <div class="fc-opt__text">
+                        <span class="fc-opt__title">{{ o.title }}</span>
+                        <span class="fc-opt__meta">{{ o.scope || emptyValue }}@if (o.subscope) { › {{ o.subscope }}}</span>
+                      </div>
+                      <span class="sev-chip" [ngClass]="'sev-chip--' + o.severity">{{ severityLabel(o) }}</span>
+                      <span class="status-pill status-pill--sm" [ngClass]="'status-pill--' + o.status">
+                        <span class="status-pill__dot"></span>{{ statusLabel(o) }}
+                      </span>
+                    </div>
+                  </ng-template>
+                </p-select>
+                <small class="hint-text">
+                  <span i18n="@@audit.findings.closure.supersededByScope">Open findings in</span>
+                  {{ value().company }} › {{ value().division }}@if (value().subDivision) { › {{ value().subDivision }}}
+                </small>
+                @if (isInvalid('supersededById')) { <small class="error-text">{{ errors.SupersededBy }}</small> }
+              </div>
+            }
+
+            <!-- Evidence (same uploader as Add Finding) -->
+            <div class="form-field form-field--full">
+              <label class="form-label">
+                <span i18n="@@audit.findings.closure.evidence">Closure Evidence</span>
+                @if (evidenceRequired()) { * } @else { <span class="optional-label" i18n="@@common.optional">(optional)</span> }
+              </label>
+              @if (!readOnly) {
+              <p-fileupload #uploader
+                            mode="advanced"
+                            [multiple]="true"
+                            [accept]="upload.Accept"
+                            [maxFileSize]="upload.MaxFileSizeBytes"
+                            [auto]="false"
+                            [customUpload]="true"
+                            [showUploadButton]="false"
+                            [showCancelButton]="false"
+                            (onSelect)="onFilesSelected($event)"
+                            styleClass="custom-fileupload"
+                            [class.custom-fileupload--invalid]="evidenceInvalid">
+                <ng-template #content>
+                  <div class="upload-drop-zone">
+                    <div class="upload-drop-zone__icon-wrap">
+                      <app-draw-icon icon="pi pi-cloud-upload"></app-draw-icon>
+                    </div>
+                    <p class="upload-drop-zone__title" i18n="@@audit.findings.dragDropFiles">Drag &amp; drop files here</p>
+                    <span class="upload-drop-zone__or" i18n="@@common.or">or</span>
+                    <button type="button" class="upload-browse-btn" (click)="uploader.choose()">
+                      <app-draw-icon icon="pi pi-upload"></app-draw-icon> <span i18n="@@audit.findings.browseFiles">Browse files</span>
+                    </button>
+                    <p class="upload-drop-zone__hint" i18n="@@audit.findings.fileUploadHint">Supports PDF, Word, Excel, PowerPoint, Images (Max 10MB)</p>
+                  </div>
+                </ng-template>
+              </p-fileupload>
+              }
+              <!-- Review mode: evidence already attached to the request -->
+              @if (reviewState.storedEvidence().length) {
+                <ul class="file-list">
+                  @for (file of reviewState.storedEvidence(); track file.name; let i = $index) {
+                    <li class="file-list__item">
+                      <app-draw-icon icon="pi pi-paperclip" class="file-list__icon"></app-draw-icon>
+                      <span class="file-list__name">{{ file.name }}</span>
+                      <span class="file-list__size">{{ formatFileSize(file.size) }}</span>
+                      @if (!readOnly) {
+                        <button type="button" class="file-list__remove" (click)="reviewState.removeStoredFile(i)" aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+                          <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else if (readOnly) {
+                <small class="hint-text" i18n="@@audit.findings.closure.noEvidence">No evidence attached.</small>
+              }
+              @if (evidence().length) {
+                <ul class="file-list">
+                  @for (file of evidence(); track file.name + file.size; let i = $index) {
+                    <li class="file-list__item">
+                      <app-draw-icon icon="pi pi-file" class="file-list__icon"></app-draw-icon>
+                      <span class="file-list__name">{{ file.name }}</span>
+                      <span class="file-list__size">{{ formatFileSize(file.size) }}</span>
+                      <button type="button" class="file-list__remove" (click)="removeFile(i)" aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+                        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (evidenceInvalid) { <small class="error-text">{{ errors.Evidence }}</small> }
+            </div>
+
+            <!-- Remarks -->
+            <div class="form-field form-field--full">
+              <label for="fc-remarks" class="form-label"><span i18n="@@audit.findings.closure.remarks">Closure Remarks</span> *</label>
+              <textarea pTextarea id="fc-remarks"
+                        formControlName="remarks"
+                        rows="5"
+                        [autoResize]="true"
+                        placeholder="Explain how the issue was resolved and how you confirmed it…"
+                        i18n-placeholder="@@audit.findings.closure.remarksPlaceholder"
+                        [class.ng-invalid]="isInvalid('remarks')"
+                        [class.ng-touched]="isInvalid('remarks')"></textarea>
+              <div class="fc-remarks-footer">
+                @if (isInvalid('remarks')) {
+                  <small class="error-text">{{ form.controls.remarks.errors?.['required'] ? errors.RemarksRequired : errors.RemarksMax }}</small>
+                } @else if (reviewState.context; as ctx) {
+                  <small class="hint-text">
+                    <span i18n="@@audit.findings.closure.submittedByHint">Submitted by</span>
+                    {{ ctx.submittedBy }} · {{ ctx.submittedAt | date:'dd MMM yyyy' }}
+                  </small>
+                } @else {
+                  <small class="hint-text">
+                    <span i18n="@@audit.findings.closure.closedByHint">Recorded as</span>
+                    {{ currentUser.fullName }} · {{ today | date:'dd MMM yyyy' }}
+                  </small>
+                }
+                <span class="char-count">{{ remarksLength() }} / {{ limits.RemarksMax }}</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="fc-empty">
+        <app-draw-icon icon="pi pi-list-check" class="fc-empty__icon"></app-draw-icon>
+        <p class="fc-empty__title" i18n="@@audit.findings.closure.emptyTitle">Select a finding to continue</p>
+        <p class="fc-empty__hint" i18n="@@audit.findings.closure.emptyHint">Pick the company, division, sub-division and scope first. Only findings that are not closed or rejected are listed.</p>
+      </div>
+    }
+ 
+ <!-- ─── Review mode: request, decision and reviewer comments ────── -->
+    @if (isReview) {
+      <app-closure-review-panel [state]="reviewState" [submitted]="submitted"></app-closure-review-panel>
+    }
+     </div>
+  <!-- ══════════════════════════ FOOTER ══════════════════════════════ -->
+  <div class="drawer-footer">
+    @if (!isReview) {
+      <span class="fc-footer-hint" i18n="@@audit.findings.closure.footerHint">Closed findings are locked. Reopening needs a reason.</span>
+      <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+      <p-button label="Close Finding" i18n-label="@@audit.findings.closure.submit"
+                icon="pi pi-lock"
+                styleClass="fc-submit-btn"
+                [disabled]="!selectedFinding() || !!closeBlockedNote()"
+                (onClick)="onSubmit()"></p-button>
+    } @else if (readOnly) {
+      <p-button label="Close" i18n-label="@@common.close" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+    } @else {
+      <p-button label="Reject" i18n-label="@@closureReview.reject" icon="pi pi-times"
+                styleClass="fc-reject-btn" (onClick)="onReview(ReviewActions.Reject)"></p-button>
+      <p-button label="Approve" i18n-label="@@closureReview.approve" icon="pi pi-check"
+                styleClass="fc-submit-btn" [disabled]="!!closeBlockedNote()"
+                (onClick)="onReview(ReviewActions.Approve)"></p-button>
+    }
+  </div>
+</div>

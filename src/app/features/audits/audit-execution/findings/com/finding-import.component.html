@@ -1,0 +1,20 @@
+<p-dialog [(visible)]="visible" [modal]="true" [closable]="false" header="Import Findings" i18n-header="@@audit.findingImport.importFindings" [style]="{width: 'min(700px, calc(100vw - 2rem))'}">
+  <p i18n="@@audit.findingImport.uploadDescription">Upload an Excel file to bulk-import findings.</p>
+  <button type="button" (click)="downloadTemplate()" i18n="@@audit.findingImport.downloadTemplate">Download Template</button>
+  <input #fileInput type="file" hidden accept=".csv,.xlsx,.xls" (change)="select($event)" />
+  <div class="dropzone" (dragover)="$event.preventDefault()" (drop)="drop($event)" (click)="fileInput.click()">
+    @if (file()?.name) {
+      {{ file()?.name }}
+    } @else {
+    <span i18n="@@audit.findingImport.dropzonePlaceholder">Drag and drop a file here or click to browse</span>
+    }
+  </div>
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="success" *ngIf="resultMessage()">{{ resultMessage() }}</p>
+  <div *ngIf="previewRows().length" class="preview">
+    <strong>{{ previewRowsLabel(previewRows().length) }}</strong>
+    <div class="preview-table"><table><thead><tr><th *ngFor="let header of headers">{{ header }}</th></tr></thead><tbody><tr *ngFor="let row of previewRows() | slice:0:5"><td *ngFor="let header of headers">{{ row[header] }}</td></tr></tbody></table></div>
+  </div>
+  <ul class="validation-errors" *ngIf="rowErrors().length"><li *ngFor="let item of rowErrors()">{{ item }}</li></ul>
+  <ng-template pTemplate="footer"><button type="button" (click)="close()" i18n="@@common.cancel">Cancel</button><button type="button" [disabled]="!file() || rowErrors().length > 0 || !previewRows().length" (click)="upload()" i18n="@@audit.findingImport.uploadFindings">Upload Findings</button></ng-template>
+</p-dialog>

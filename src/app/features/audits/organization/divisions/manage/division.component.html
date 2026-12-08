@@ -1,0 +1,691 @@
+<div class="drawer-inner" [formGroup]="divisionForm">
+
+      <!-- Header -->
+      <div class="drawer-header">
+        <div class="drawer-header-left">
+          <div class="drawer-icon-wrap">
+            <app-draw-icon icon="pi pi-building"></app-draw-icon>
+          </div>
+          <div class="drawer-title-block">
+            <h2 class="drawer-title">{{ drawerTitle }}</h2>
+            <p class="drawer-subtitle">{{ drawerSubtitle }}</p>
+          </div>
+        </div>
+        <button class="close-btn" type="button" (click)="onClose()" aria-label="Close" i18n-aria-label="@@common.close">
+          <app-draw-icon icon="pi pi-times"></app-draw-icon>
+        </button>
+      </div>
+
+      <!-- Approval Banner -->
+      @if (approvalMode) {
+        <div class="approval-banner">
+          <app-draw-icon icon="pi pi-info-circle"></app-draw-icon>
+          @if (canDecide) {
+            <span i18n="@@audit.divisionOrganization.approvalInstruction">You may view and edit the division details. Add your <strong>approver notes</strong> below and approve or reject.</span>
+          } @else {
+            <span>{{ requestCompletedLabel(requestStatus) }}</span>
+          }
+        </div>
+      }
+
+      <!-- Tabs -->
+      <p-tabs [value]="activeTabIndex" (valueChange)="activeTabIndex = $event" class="division-drawer-tabs">
+        <p-tablist>
+          <p-tab [value]="0" i18n="@@audit.divisionOrganization.divisionInfo">Division Info</p-tab>
+          <p-tab [value]="1" i18n="@@audit.divisionOrganization.registration">Registration</p-tab>
+          <p-tab [value]="2" i18n="@@common.location">Location</p-tab>
+          <p-tab [value]="3" i18n="@@audit.divisionOrganization.contact">Contact</p-tab>
+          <p-tab [value]="4" i18n="@@audit.divisionOrganization.auditRisk">Audit &amp; Risk</p-tab>
+          <p-tab [value]="5" i18n="@@common.documents">Documents</p-tab>
+        </p-tablist>
+
+        <p-tabpanels>
+
+          <!-- ─── Tab 0: Company Information ─── -->
+          <p-tabpanel [value]="0">
+            <div class="tab-content">
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label"><span i18n="@@common.company">Company</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="company" [options]="companyOptions" optionLabel="label" optionValue="value"
+                    placeholder="Select company" i18n-placeholder="@@audit.divisionOrganization.selectCompany" styleClass="form-dropdown" [invalid]="isFieldInvalid('company')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('company')">
+                    {{ getErrorMessage('company') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.divisionName">Division Name</span> <span class="field-required">*</span></label>
+                  <input pInputText type="text" formControlName="divisionName" placeholder="Enter division name" i18n-placeholder="@@audit.divisionOrganization.enterDivisionName"
+                    class="form-input" [class.input-error]="isFieldInvalid('divisionName')" [maxlength]="DIVISION_NAME_MAX_LENGTH" />
+                  <div class="char-counter">{{ divisionNameLength }} / {{ DIVISION_NAME_MAX_LENGTH }}</div>
+                  <small class="error-hint" *ngIf="isFieldInvalid('divisionName')">
+                    {{ getErrorMessage('divisionName') }}
+                  </small>
+                </div>
+
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.divisionCode">Division Code</span> <span class="field-required">*</span></label>
+                  <div class="input-with-action">
+                    <input pInputText type="text" formControlName="divisionCode" placeholder="e.g. CRW-1234"
+                      class="form-input" [class.input-error]="isFieldInvalid('divisionCode')" />
+                    <button type="button" class="generate-btn" (click)="generateDivisionCode()"
+                      title="Auto-generate code" i18n-title="@@audit.divisionOrganization.autoGenerateCode">
+                      <app-draw-icon icon="pi pi-refresh"></app-draw-icon>
+                    </button>
+                  </div>
+                  <small class="error-hint" *ngIf="isFieldInvalid('divisionCode')">
+                    {{ getErrorMessage('divisionCode') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.divisionType">Division Type</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="divisionType" [options]="divisionTypeOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select type" i18n-placeholder="@@audit.divisionOrganization.selectType" styleClass="form-dropdown"
+                    [invalid]="isFieldInvalid('divisionType')" (onChange)="onDivisionTypeChange()">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('divisionType')">
+                    {{ getErrorMessage('divisionType') }}
+                  </small>
+                </div>
+
+                <div class="form-col">
+                  <label class="field-label">
+                    <span i18n="@@audit.divisionOrganization.departmentType">Department Type</span>
+                    @if (f['divisionType'].value === DivisionTypes.Department) {<span class="field-required">*</span>}
+                  </label>
+                  <p-select appendTo="body" formControlName="departmentType" [options]="departmentTypeOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select department type" i18n-placeholder="@@audit.divisionOrganization.selectDepartmentType" styleClass="form-dropdown" [filter]="true"
+                    filterPlaceholder="Search type…" i18n-filterPlaceholder="@@audit.divisionOrganization.searchType" [invalid]="isFieldInvalid('departmentType')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('departmentType')">
+                    {{ getErrorMessage('departmentType') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.numberOfEmployees">Number of Employees</label>
+                  <p-inputnumber formControlName="numberOfEmployees" [min]="0" [useGrouping]="false"
+                    placeholder="e.g. 25" styleClass="form-inputnumber">
+                  </p-inputnumber>
+                </div>
+
+
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@common.status">Status</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="status" [options]="statusOptions" optionLabel="label" optionValue="value"
+                    placeholder="Select status" i18n-placeholder="@@audit.divisionOrganization.selectStatus" styleClass="form-dropdown" [invalid]="isFieldInvalid('status')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('status')">
+                    {{ getErrorMessage('status') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.currency">Currency</label>
+                  <p-select appendTo="body" formControlName="currency" [options]="currencyOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select currency" i18n-placeholder="@@audit.divisionOrganization.selectCurrency" styleClass="form-dropdown"
+                    [filter]="true" filterPlaceholder="Search currency…" i18n-filterPlaceholder="@@audit.divisionOrganization.searchCurrency">
+                  </p-select>
+                </div>
+
+                <div class="form-col">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.operationalSince">Operational Since</label>
+                  <p-datepicker formControlName="operationalSince" placeholder="DD/MM/YYYY" dateFormat="dd/mm/yy"
+                    [showIcon]="true" class="form-datepicker">
+                  </p-datepicker>
+                </div>
+              </div>
+
+              <!-- Has Sub-Divisions: when No, no sub-division can be added under this division -->
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.hasSubDivisions">Has Sub-Divisions?</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="hasSubDivision" [options]="hasSubDivisionOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select yes / no" i18n-placeholder="@@audit.divisionOrganization.selectYesNo" styleClass="form-dropdown"
+                    [invalid]="isFieldInvalid('hasSubDivision')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('hasSubDivision')">
+                    {{ getErrorMessage('hasSubDivision') }}
+                  </small>
+                </div>
+              </div>
+
+            </div>
+          </p-tabpanel>
+
+          <!-- ─── Tab 1: Registration & Legal ─── -->
+          <p-tabpanel [value]="1">
+            <div class="tab-content">
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.licenseNumber">License Number</span> <span class="field-required">*</span></label>
+                  <input pInputText type="text" formControlName="licenseNumber" placeholder="Enter license number" i18n-placeholder="@@audit.divisionOrganization.enterLicenseNumber"
+                    class="form-input" [class.input-error]="isFieldInvalid('licenseNumber')" />
+                  <small class="error-hint" *ngIf="isFieldInvalid('licenseNumber')">
+                    {{ getErrorMessage('licenseNumber') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.licenseAuthority">License Authority</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="licenseAuthority" [options]="licenseAuthorityOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select authority" i18n-placeholder="@@audit.divisionOrganization.selectAuthority" styleClass="form-dropdown"
+                    [invalid]="isFieldInvalid('licenseAuthority')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('licenseAuthority')">
+                    {{ getErrorMessage('licenseAuthority') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.licenseIssueDate">License Issue Date</label>
+                  <p-datepicker formControlName="licenseIssueDate" placeholder="DD/MM/YYYY" dateFormat="dd/mm/yy"
+                    [showIcon]="true" class="form-datepicker" [maxDate]="today"
+                    >
+                  </p-datepicker>
+                  <small class="error-hint" *ngIf="isFieldInvalid('licenseIssueDate')">
+                    {{ getErrorMessage('licenseIssueDate') }}
+                  </small>
+                </div>
+
+                <div class="form-col">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.licenseExpiryDate">License Expiry Date</label>
+                  <p-datepicker formControlName="licenseExpiryDate" placeholder="DD/MM/YYYY" dateFormat="dd/mm/yy"
+                    [showIcon]="true" class="form-datepicker" [invalid]="isExpiryInvalid()">
+                  </p-datepicker>
+                  @if (isExpiryInvalid()) {
+                  <small class="error-hint" i18n="@@audit.divisionOrganization.expiryBeforeIssue">Expiry date cannot be earlier than issue date.</small>
+                  }
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.taxRegistrationNumber">Tax Registration Number (TRN / VAT)</label>
+                  <input pInputText type="text" formControlName="taxRegistrationNumber"
+                    placeholder="Enter TRN / VAT number" i18n-placeholder="@@audit.divisionOrganization.enterTaxRegistrationNumber" class="form-input" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.commercialRegistrationNumber">Commercial Registration Number</label>
+                  <input pInputText type="text" formControlName="commercialRegistrationNumber"
+                    placeholder="Enter CR number" i18n-placeholder="@@audit.divisionOrganization.enterCommercialRegistrationNumber" class="form-input" />
+                </div>
+              </div>
+
+            </div>
+          </p-tabpanel>
+
+          <!-- ─── Tab 2: Location ─── -->
+          <p-tabpanel [value]="2">
+            <div class="tab-content">
+
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@common.country">Country</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="country" [options]="countryOptions" optionLabel="label" optionValue="value"
+                    placeholder="Select country" i18n-placeholder="@@audit.divisionOrganization.selectCountry" styleClass="form-dropdown" [invalid]="isFieldInvalid('country')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('country')">
+                    {{ getErrorMessage('country') }}
+                  </small>
+                </div>
+
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.stateProvince">State / Province</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="emirateState" [options]="emirateOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select State / Province" i18n-placeholder="@@audit.divisionOrganization.selectStateProvince" styleClass="form-dropdown"
+                    [invalid]="isFieldInvalid('emirateState')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('emirateState')">
+                    {{ getErrorMessage('emirateState') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label"><span i18n="@@common.city">City</span> <span class="field-required">*</span></label>
+                  <input pInputText type="text" formControlName="city" placeholder="Enter city" i18n-placeholder="@@audit.divisionOrganization.enterCity" class="form-input"
+                    [class.input-error]="isFieldInvalid('city')" />
+                  <small class="error-hint" *ngIf="isFieldInvalid('city')">
+                    {{ getErrorMessage('city') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label">
+                    <span i18n="@@audit.divisionOrganization.divisionTimeZone">Division Time Zone</span> <span class="field-required">*</span>
+                  </label>
+
+                  <p-select appendTo="body" formControlName="divisionTimezone" [options]="timezoneOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select time zone" i18n-placeholder="@@audit.divisionOrganization.selectTimeZone" styleClass="form-dropdown" [filter]="true"
+                    filterPlaceholder="Search time zone" i18n-filterPlaceholder="@@audit.divisionOrganization.searchTimeZone" [invalid]="isFieldInvalid('divisionTimezone')">
+                  </p-select>
+
+                  <small class="error-hint" *ngIf="isFieldInvalid('divisionTimezone')">
+                    {{ getErrorMessage('divisionTimezone') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.addressLine1">Address Line 1</span> <span class="field-required">*</span></label>
+                  <input pInputText type="text" formControlName="addressLine1" placeholder="Building / Street" i18n-placeholder="@@audit.divisionOrganization.buildingStreet"
+                    class="form-input" [class.input-error]="isFieldInvalid('addressLine1')" />
+                  <small class="error-hint" *ngIf="isFieldInvalid('addressLine1')">
+                    {{ getErrorMessage('addressLine1') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.addressLine2">Address Line 2</label>
+                  <input pInputText type="text" formControlName="addressLine2" placeholder="Area / District (optional)" i18n-placeholder="@@audit.divisionOrganization.areaDistrictOptional"
+                    class="form-input" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.postalCode">Postal Code</label>
+                  <input pInputText type="text" formControlName="postalCode" placeholder="e.g. 00000"
+                    class="form-input" />
+                </div>
+
+                <div class="form-col">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.gpsCoordinates">GPS Coordinates</label>
+                  <input pInputText type="text" formControlName="gpsCoordinates" placeholder="e.g. 25.2048, 55.2708"
+                    class="form-input" />
+                </div>
+              </div>
+
+            </div>
+          </p-tabpanel>
+
+          <!-- ─── Tab 3: Contact ─── -->
+          <p-tabpanel [value]="3">
+            <div class="tab-content">
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.divisionManager">Division Manager</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="divisionManager" [options]="userOptions" optionLabel="label"
+                    optionValue="value" placeholder="Search user…" i18n-placeholder="@@audit.divisionOrganization.searchUser" styleClass="form-dropdown" [filter]="true"
+                    filterPlaceholder="Search by name" i18n-filterPlaceholder="@@audit.divisionOrganization.searchByName" [invalid]="isFieldInvalid('divisionManager')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('divisionManager')">
+                    {{ getErrorMessage('divisionManager') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.primaryContactPerson">Primary Contact Person</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="primaryContactPerson" [options]="userOptions" optionLabel="label"
+                    optionValue="value" placeholder="Search user…" i18n-placeholder="@@audit.divisionOrganization.searchUser" styleClass="form-dropdown" [filter]="true"
+                    filterPlaceholder="Search by name" i18n-filterPlaceholder="@@audit.divisionOrganization.searchByName" [invalid]="isFieldInvalid('primaryContactPerson')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('primaryContactPerson')">
+                    {{ getErrorMessage('primaryContactPerson') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.contactEmail">Contact Email</span> <span class="field-required">*</span></label>
+                  <input pInputText type="email" formControlName="contactEmail" placeholder="e.g. division@company.ae"
+                    class="form-input" [class.input-error]="isFieldInvalid('contactEmail')" />
+                  <small class="error-hint" *ngIf="isFieldInvalid('contactEmail')">
+                    {{ getErrorMessage('contactEmail') }}
+                  </small>
+                </div>
+
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.contactPhone">Contact Phone</span> <span class="field-required">*</span></label>
+                  <input pInputText type="tel" formControlName="contactPhone" placeholder="+971 4 000 0000"
+                    class="form-input" [class.input-error]="isFieldInvalid('contactPhone')" />
+                  <small class="error-hint" *ngIf="isFieldInvalid('contactPhone')">
+                    {{ getErrorMessage('contactPhone') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.alternatePhone">Alternate Phone</label>
+                  <input pInputText type="tel" formControlName="alternatePhone"
+                    placeholder="+971 50 000 0000 (optional)" class="form-input" />
+                </div>
+              </div>
+
+            </div>
+          </p-tabpanel>
+
+          <!-- ─── Tab 4: Audit & Risk ─── -->
+          <p-tabpanel [value]="4">
+            <div class="tab-content">
+
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.riskRating">Risk Rating</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="riskRating" [options]="riskRatingOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select rating" i18n-placeholder="@@audit.divisionOrganization.selectRating" styleClass="form-dropdown"
+                    [invalid]="isFieldInvalid('riskRating')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('riskRating')">
+                    {{ getErrorMessage('riskRating') }}
+                  </small>
+                </div>
+
+                <div class="form-col">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.riskStatus">Risk Status</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="riskStatus" [options]="riskStatusOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select status" i18n-placeholder="@@audit.divisionOrganization.selectStatus" styleClass="form-dropdown"
+                    [invalid]="isFieldInvalid('riskStatus')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('riskStatus')">
+                    {{ getErrorMessage('riskStatus') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.auditStatus">Audit Status</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="auditStatus" [options]="auditStatusOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select audit status" i18n-placeholder="@@audit.divisionOrganization.selectAuditStatus" styleClass="form-dropdown"
+                    [invalid]="isFieldInvalid('auditStatus')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('auditStatus')">
+                    {{ getErrorMessage('auditStatus') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.lastAuditDate">Last Audit Date</label>
+                  <p-datepicker formControlName="lastAuditDate" placeholder="DD/MM/YYYY" dateFormat="dd/mm/yy"
+                    [showIcon]="true" class="form-datepicker">
+                  </p-datepicker>
+                </div>
+
+                <div class="form-col">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.nextAuditDueDate">Next Audit Due Date</label>
+                  <p-datepicker formControlName="nextAuditDueDate" placeholder="DD/MM/YYYY" dateFormat="dd/mm/yy"
+                    [showIcon]="true" class="form-datepicker">
+                  </p-datepicker>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label"><span i18n="@@audit.divisionOrganization.sectorBusinessActivity">Sector / Business Activity</span> <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="sectorActivity" [options]="sectorOptions" optionLabel="label"
+                    optionValue="value" placeholder="Select sector" i18n-placeholder="@@audit.divisionOrganization.selectSector" styleClass="form-dropdown"
+                    [invalid]="isFieldInvalid('sectorActivity')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('sectorActivity')">
+                    {{ getErrorMessage('sectorActivity') }}
+                  </small>
+                </div>
+              </div>
+
+            </div>
+          </p-tabpanel>
+
+          <!-- ─── Tab 5: Org Structure & Attachments ─── -->
+          <p-tabpanel [value]="5">
+            <div class="tab-content">
+
+              <!-- <div class="section-heading">Organizational Structure</div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label">Parent Node <span class="field-required">*</span></label>
+                  <p-select appendTo="body" formControlName="parentNode" [options]="parentNodeOptions"
+                    optionLabel="label" optionValue="value"
+                    placeholder="Select parent sub-division / division" styleClass="form-dropdown"
+                    [invalid]="isFieldInvalid('parentNode')">
+                  </p-select>
+                  <small class="error-hint" *ngIf="isFieldInvalid('parentNode')">
+                    {{ getErrorMessage('parentNode') }}
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label">Sub-Division Head</label>
+                  <p-select appendTo="body" formControlName="subDivisionHead" [options]="userOptions"
+                    optionLabel="label" optionValue="value"
+                    placeholder="Search user… (optional)" styleClass="form-dropdown"
+                    [filter]="true" filterPlaceholder="Search by name">
+                  </p-select>
+                </div>
+              </div> -->
+
+              <!-- <div class="form-row">
+                <div class="form-col">
+                  <label class="field-label">Number of Employees</label>
+                  <p-inputnumber formControlName="numberOfEmployees"
+                    [min]="0" [useGrouping]="false"
+                    placeholder="e.g. 25" styleClass="form-inputnumber">
+                  </p-inputnumber>
+                </div>
+
+                <div class="form-col">
+                  <label class="field-label">Operational Since</label>
+                  <p-datepicker formControlName="operationalSince"
+                    placeholder="DD/MM/YYYY" dateFormat="dd/mm/yy"
+                    [showIcon]="true" class="form-datepicker">
+                  </p-datepicker>
+                </div>
+              </div> -->
+
+              <div class="section-heading" style="margin-top: 6px;" i18n="@@common.attachments">Attachments</div>
+
+              <!-- Trade License Copy -->
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.tradeLicenseCopy">Trade License Copy</label>
+                  <div class="file-upload-field">
+                    @if (!isViewMode) {
+                    <input type="file" id="tradeFile" class="hidden-file-input" (change)="onFileChange($event, DivisionDocTypes.Trade)"
+                      accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+                    }
+                    @if (tradeLicenseFile) {
+                    <div class="file-selected">
+                      <app-draw-icon icon="pi pi-file-pdf" class="file-icon"></app-draw-icon>
+                      <span class="file-name">{{ tradeLicenseFile.name }}</span>
+                      <button type="button" class="remove-file-btn" aria-label="Remove" i18n-aria-label="@@common.remove" (click)="removeFile(DivisionDocTypes.Trade)">
+                        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                      </button>
+                    </div>
+                    } @else if (existingTradeLicenseFile) {
+                    <div class="file-selected">
+                      <app-draw-icon icon="pi pi-file" class="file-icon"></app-draw-icon>
+                      <a [href]="existingTradeLicenseFile.url" target="_blank" class="file-name">{{
+                        existingTradeLicenseFile.name }}</a>
+                      @if (!isViewMode) {
+                      <button type="button" class="remove-file-btn" aria-label="Remove" i18n-aria-label="@@common.remove" (click)="clearExistingFile(DivisionDocTypes.Trade)">
+                        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                      </button>
+                      }
+                    </div>
+                    } @else if (!isViewMode) {
+                    <label for="tradeFile" class="upload-trigger">
+                      <app-draw-icon icon="pi pi-upload"></app-draw-icon>
+                      <span i18n="@@common.chooseFile">Choose File</span>
+                      <span class="upload-hint" i18n="@@audit.divisionOrganization.fileUploadHint">.pdf, .doc, .jpg &mdash; max 5 MB</span>
+                    </label>
+                    } @else {
+                    <span class="upload-hint" style="padding: 8px 0; display:block;" i18n="@@audit.divisionOrganization.noFileAttached">No file attached</span>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <!-- VAT Certificate -->
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.vatCertificate">VAT Certificate</label>
+                  <div class="file-upload-field">
+                    @if (!isViewMode) {
+                    <input type="file" id="vatFile" class="hidden-file-input" (change)="onFileChange($event, DivisionDocTypes.Vat)"
+                      accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+                    }
+                    @if (vatCertificateFile) {
+                    <div class="file-selected">
+                      <app-draw-icon icon="pi pi-file-pdf" class="file-icon"></app-draw-icon>
+                      <span class="file-name">{{ vatCertificateFile.name }}</span>
+                      <button type="button" class="remove-file-btn" aria-label="Remove" i18n-aria-label="@@common.remove" (click)="removeFile(DivisionDocTypes.Vat)">
+                        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                      </button>
+                    </div>
+                    } @else if (existingVatCertificateFile) {
+                    <div class="file-selected">
+                      <app-draw-icon icon="pi pi-file" class="file-icon"></app-draw-icon>
+                      <a [href]="existingVatCertificateFile.url" target="_blank" class="file-name">{{
+                        existingVatCertificateFile.name }}</a>
+                      @if (!isViewMode) {
+                      <button type="button" class="remove-file-btn" aria-label="Remove" i18n-aria-label="@@common.remove" (click)="clearExistingFile(DivisionDocTypes.Vat)">
+                        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                      </button>
+                      }
+                    </div>
+                    } @else if (!isViewMode) {
+                    <label for="vatFile" class="upload-trigger">
+                      <app-draw-icon icon="pi pi-upload"></app-draw-icon>
+                      <span i18n="@@common.chooseFile">Choose File</span>
+                      <span class="upload-hint" i18n="@@audit.divisionOrganization.fileUploadHint">.pdf, .doc, .jpg &mdash; max 5 MB</span>
+                    </label>
+                    } @else {
+                    <span class="upload-hint" style="padding: 8px 0; display:block;" i18n="@@audit.divisionOrganization.noFileAttached">No file attached</span>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <!-- Organizational Documents -->
+              <div class="form-row">
+                <div class="form-col full">
+                  <label class="field-label" i18n="@@audit.divisionOrganization.organizationalDocuments">Organizational Documents</label>
+                  <div class="file-upload-field">
+                    @if (!isViewMode) {
+                    <input type="file" id="orgFile" class="hidden-file-input" (change)="onFileChange($event, DivisionDocTypes.Org)"
+                      accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+                    }
+                    @if (orgDocumentsFile) {
+                    <div class="file-selected">
+                      <app-draw-icon icon="pi pi-file-pdf" class="file-icon"></app-draw-icon>
+                      <span class="file-name">{{ orgDocumentsFile.name }}</span>
+                      <button type="button" class="remove-file-btn" aria-label="Remove" i18n-aria-label="@@common.remove" (click)="removeFile(DivisionDocTypes.Org)">
+                        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                      </button>
+                    </div>
+                    } @else if (existingOrgDocumentsFile) {
+                    <div class="file-selected">
+                      <app-draw-icon icon="pi pi-file" class="file-icon"></app-draw-icon>
+                      <a [href]="existingOrgDocumentsFile.url" target="_blank" class="file-name">{{
+                        existingOrgDocumentsFile.name }}</a>
+                      @if (!isViewMode) {
+                      <button type="button" class="remove-file-btn" aria-label="Remove" i18n-aria-label="@@common.remove" (click)="clearExistingFile(DivisionDocTypes.Org)">
+                        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                      </button>
+                      }
+                    </div>
+                    } @else if (!isViewMode) {
+                    <label for="orgFile" class="upload-trigger">
+                      <app-draw-icon icon="pi pi-upload"></app-draw-icon>
+                      <span i18n="@@common.chooseFile">Choose File</span>
+                      <span class="upload-hint" i18n="@@audit.divisionOrganization.fileUploadHint">.pdf, .doc, .jpg &mdash; max 5 MB</span>
+                    </label>
+                    } @else {
+                    <span class="upload-hint" style="padding: 8px 0; display:block;" i18n="@@audit.divisionOrganization.noFileAttached">No file attached</span>
+                    }
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </p-tabpanel>
+
+        </p-tabpanels>
+      </p-tabs>
+
+      <!-- Approver Notes -->
+      @if (canDecide) {
+        <div class="approver-notes-section" style="margin: 0 16px 0;">
+          <div class="approver-notes-header">
+            <app-draw-icon icon="pi pi-comment"></app-draw-icon>
+            <span class="approver-notes-title" i18n="@@audit.divisionOrganization.approverNotes">Approver Notes</span>
+            <span class="approver-notes-required" i18n="@@audit.divisionOrganization.requiredWhenRejecting">Required when rejecting</span>
+          </div>
+          <textarea pTextarea formControlName="approverNotes"
+            placeholder="Add your approver notes here..." i18n-placeholder="@@audit.divisionOrganization.approverNotesPlaceholder"
+            [rows]="3" class="field-textarea approver-notes-textarea"
+            [class.input-error]="isInvalidApproverNotes()"></textarea>
+          @if (isInvalidApproverNotes()) {
+            <span class="error-msg"><app-draw-icon icon="pi pi-exclamation-circle"></app-draw-icon> <span i18n="@@audit.divisionOrganization.approverNotesRequired">Approver notes are required when rejecting</span></span>
+          }
+        </div>
+      }
+
+      <!-- Footer -->
+      <div class="drawer-footer">
+        @if (isViewMode) {
+        <p-button label="Close" i18n-label="@@common.close" styleClass="cancel-btn" (onClick)="onClose()"></p-button>
+        } @else {
+        <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onClose()"></p-button>
+
+        <p-button *ngIf="activeTabIndex < LAST_TAB" label="Next" i18n-label="@@common.next" icon="pi pi-arrow-right" iconPos="right"
+          styleClass="next-btn" (onClick)="goToNextTab()">
+        </p-button>
+
+        @if (activeTabIndex === LAST_TAB) {
+          @if (canDecide) {
+            <button type="button" class="btn-reject" (click)="onReject()">
+              <app-draw-icon icon="pi pi-times"></app-draw-icon> <span i18n="@@common.reject">Reject</span>
+            </button>
+            <button type="button" class="btn-approve" (click)="onApprove()">
+              <app-draw-icon icon="pi pi-check"></app-draw-icon> <span i18n="@@common.approve">Approve</span>
+            </button>
+          } @else if (!approvalMode && mode === DivisionDrawerModes.Edit) {
+            <p-button label="Save Changes" i18n-label="@@audit.divisionOrganization.saveChanges" icon="pi pi-check" styleClass="submit-btn" (onClick)="onSave()">
+            </p-button>
+          } @else if (!approvalMode) {
+            <p-button label="Submit" i18n-label="@@common.submit" icon="pi pi-check" styleClass="submit-btn" (onClick)="onSubmit()">
+            </p-button>
+          }
+        }
+        }
+      </div>
+
+    </div>

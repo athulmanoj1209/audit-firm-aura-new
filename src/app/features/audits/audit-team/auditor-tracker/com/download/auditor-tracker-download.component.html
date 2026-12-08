@@ -1,0 +1,150 @@
+<div class="download-layout">
+
+  <!-- ═════════════════════════ CRITERIA FORM ═════════════════════════ -->
+  <form class="card download-form" (ngSubmit)="download()">
+    <div class="card__header">
+      <div>
+        <div class="card__title"><i class="pi pi-download"></i><h3 i18n="@@audit.auditorTracker.downloadTitle">Download Work Report</h3></div>
+        <p i18n="@@audit.auditorTracker.downloadSubtitle">Choose what to include in {{ auditorName() }}'s extract</p>
+      </div>
+    </div>
+
+    <!-- 1. Records -->
+    <fieldset class="field">
+      <legend class="field__label" i18n="@@audit.auditorTracker.recordsToInclude">Records to include</legend>
+      <div class="option-cards">
+        @for (opt of datasetOptions; track opt.key) {
+          <label class="option-card" [class.option-card--active]="dataset() === opt.key">
+            <input type="radio" name="dataset" [value]="opt.key" [checked]="dataset() === opt.key" (change)="dataset.set(opt.key)" />
+            <span class="option-card__label">{{ opt.label }}</span>
+            <span class="option-card__hint">{{ opt.hint }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <!-- 2. Item types -->
+    <fieldset class="field">
+      <legend class="field__label">
+        <span i18n="@@audit.auditorTracker.itemTypes">Item types</span>
+        <button type="button" class="link-btn" (click)="toggleAllTypes()">
+          @if (allTypesSelected()) { <ng-container i18n="@@audit.auditorTracker.clearAll">Clear all</ng-container> }
+          @else { <ng-container i18n="@@audit.auditorTracker.selectAll">Select all</ng-container> }
+        </button>
+      </legend>
+      <div class="type-grid">
+        @for (opt of typeOptions(); track opt.type) {
+          <label class="type-tile" [class.type-tile--active]="isTypeSelected(opt.type)" [class.type-tile--empty]="!opt.count">
+            <input type="checkbox" [checked]="isTypeSelected(opt.type)" (change)="toggleType(opt.type, $any($event.target).checked)" />
+            <i [class]="opt.icon"></i>
+            <span class="type-tile__label">{{ opt.label }}</span>
+            <span class="type-tile__count">{{ opt.count }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <!-- 3. Status -->
+    <div class="field">
+      <label class="field__label" for="tracker-export-status" i18n="@@common.status">Status</label>
+      <p-multiSelect inputId="tracker-export-status" [options]="statusOptions()" optionLabel="label" optionValue="value"
+                     [ngModel]="statuses()" (ngModelChange)="setStatuses($event)" [ngModelOptions]="{ standalone: true }"
+                     [filter]="true" [showClear]="true" appendTo="body" [disabled]="!statusOptions().length"
+                     placeholder="Any status" i18n-placeholder="@@audit.auditorTracker.anyStatus"
+                     [maxSelectedLabels]="3" selectedItemsLabel="{0} statuses" i18n-selectedItemsLabel="@@audit.auditorTracker.statusesSelected"
+                     styleClass="download-control"></p-multiSelect>
+    </div>
+
+    <!-- 4. Date From / Date To -->
+    <div class="field">
+      <div class="field-row">
+        <div class="field">
+          <label class="field__label" for="tracker-export-from" i18n="@@audit.auditorTracker.dateFrom">Date From</label>
+          <p-datepicker inputId="tracker-export-from" [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event)" [ngModelOptions]="{ standalone: true }"
+                        [maxDate]="dateTo()" dateFormat="dd M yy" [showIcon]="true" [readonlyInput]="true" [showButtonBar]="true"
+                        placeholder="Any date" i18n-placeholder="@@audit.auditorTracker.anyDate"
+                        appendTo="body" styleClass="download-control"></p-datepicker>
+        </div>
+        <div class="field">
+          <label class="field__label" for="tracker-export-to" i18n="@@audit.auditorTracker.dateTo">Date To</label>
+          <p-datepicker inputId="tracker-export-to" [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event)" [ngModelOptions]="{ standalone: true }"
+                        [minDate]="dateFrom()" dateFormat="dd M yy" [showIcon]="true" [readonlyInput]="true" [showButtonBar]="true"
+                        placeholder="Any date" i18n-placeholder="@@audit.auditorTracker.anyDate"
+                        appendTo="body" styleClass="download-control"></p-datepicker>
+        </div>
+      </div>
+      <span class="field__hint" i18n="@@audit.auditorTracker.dateRangeHint">Both dates are inclusive and either can be left empty. Matches each item's due / target date (last updated for working papers); undated items are left out once a date is set.</span>
+    </div>
+
+    <!-- 5. Format -->
+    <fieldset class="field">
+      <legend class="field__label" i18n="@@audit.auditorTracker.fileFormat">File format</legend>
+      <div class="filter-chips filter-chips--start">
+        @for (opt of formatOptions; track opt.key) {
+          <label class="chip-btn" [class.chip-btn--active]="format() === opt.key">
+            <input type="radio" name="format" class="sr-only" [value]="opt.key" [checked]="format() === opt.key" (change)="format.set(opt.key)" />
+            {{ opt.label }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <div class="download-form__footer">
+      <button type="button" class="btn btn--ghost" (click)="reset()" i18n="@@common.reset">Reset</button>
+      <button type="submit" class="btn btn--primary" [disabled]="!canDownload()">
+        <i class="pi pi-download"></i>
+        <ng-container i18n="@@audit.auditorTracker.downloadRows">Download {{ matching().length }} rows</ng-container>
+      </button>
+    </div>
+  </form>
+
+  <!-- ═════════════════════════ ROWS TO EXPORT ════════════════════════ -->
+  <div class="card download-preview">
+    <div class="card__header">
+      <div>
+        <h3 i18n="@@audit.auditorTracker.rowsToExport">Rows to Export</h3>
+        <p i18n="@@audit.auditorTracker.rowsToExportSubtitle">Items included in the file, newest first</p>
+      </div>
+      <span class="card__badge" [class.card__badge--success]="canDownload()" i18n="@@audit.auditorTracker.matchingRows">{{ matching().length }} rows</span>
+    </div>
+
+    <p class="export-note">
+      <i class="pi pi-info-circle"></i>
+      <span i18n="@@audit.auditorTracker.exportNote">This is a summary view, not the exact layout of the file. The downloaded file also includes context, owner, priority, state, overdue and date basis columns.</span>
+    </p>
+
+    @if (matchingBreakdown().length) {
+      <ul class="breakdown">
+        @for (b of matchingBreakdown(); track b.label) {
+          <li><span>{{ b.label }}</span><strong>{{ b.count }}</strong></li>
+        }
+      </ul>
+    }
+
+    <p-table [value]="matching()" [paginator]="matching().length > PAGE_SIZE" [rows]="PAGE_SIZE" [rowsPerPageOptions]="PAGE_SIZE_OPTIONS"
+             [first]="previewFirst()" (firstChange)="previewFirst.set($event)"
+             [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} of {totalRecords}"
+             styleClass="p-datatable-sm">
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width: 130px" i18n="@@audit.auditorTracker.type">Type</th>
+          <th i18n="@@audit.auditorTracker.item">Item</th>
+          <th style="width: 120px" i18n="@@common.status">Status</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row>
+        <tr>
+          <td><span class="source-chip"><i [class]="typeIcon(row.type)"></i>{{ typeLabel(row.type) }}</span></td>
+          <td>
+            <span class="cell-strong">@if (row.id) {<span class="cell-id">{{ row.id }}</span> · }{{ row.title }}</span>
+            <span class="cell-sub">{{ formatDate(row.date) }}</span>
+          </td>
+          <td><p-tag [value]="row.statusLabel" [severity]="statusSeverity(row)" [rounded]="true"></p-tag></td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr><td colspan="3" class="empty-msg" i18n="@@audit.auditorTracker.noRowsMatch">No items match — widen the item types, status or date range.</td></tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

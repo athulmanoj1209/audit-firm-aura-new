@@ -1,0 +1,91 @@
+/* External Audit upload drawer — additions on top of the shared Add Report drawer styles */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Drop zone frame (inner content uses the shared .upload-drop-zone styles). */
+.ea-dropzone {
+  border: 2px dashed color-mix(in srgb, var(--p-blue-500) 30%, transparent);
+  border-radius: 12px;
+  background: var(--surface-card);
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover { border-color: var(--primary-color); }
+
+  &--dragging {
+    border-color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 6%, transparent);
+  }
+
+  &--invalid { border-color: var(--p-red-500); }
+}
+
+.ea-textarea {
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+/*
+ * Dropdowns — same look as the other drawer forms (RFI, Scope, Division).
+ * PrimeNG puts `styleClass` on the p-select root itself, so `.form-dropdown`
+ * IS the `.p-select` element; the shared `.form-dropdown .p-select` rule from
+ * final-report.component.scss never matches.
+ */
+:host ::ng-deep .form-dropdown {
+  width: 100% !important;
+  height: 40px !important;
+  border: 1px solid var(--surface-border) !important;
+  border-radius: 8px !important;
+  background: var(--surface-card);
+  align-items: center;
+
+  .p-select-label {
+    font-size: 13px;
+    color: var(--text-color);
+    padding: 9px 12px;
+    line-height: 1.4;
+  }
+
+  &.p-select-placeholder .p-select-label,
+  .p-select-label.p-placeholder {
+    color: var(--text-color-secondary);
+  }
+
+  .p-select-dropdown,
+  .p-select-clear-icon {
+    color: var(--text-color-secondary);
+  }
+
+  &:not(.p-disabled):hover {
+    border-color: color-mix(in srgb, var(--primary-color) 40%, var(--surface-border)) !important;
+  }
+
+  &.p-focus {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 8%, transparent) !important;
+  }
+
+  &.p-invalid {
+    border-color: var(--p-red-500) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-red-500) 8%, transparent) !important;
+  }
+
+  &.p-disabled {
+    background: var(--surface-hover);
+    opacity: 1;
+    .p-select-label { color: var(--text-color-secondary); }
+  }
+}
+
+/* Section label "*" sits right after the text. */
+.rep-section-label .field-required {
+  margin-inline-start: 0;
+}

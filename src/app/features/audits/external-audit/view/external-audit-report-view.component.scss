@@ -1,0 +1,84 @@
+/* External Audit view drawer — additions on top of the shared Report Profile styles */
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.ea-chip--inactive {
+  background: rgba(148, 163, 184, .3);
+}
+
+.ea-remarks {
+  margin: 0;
+  font-size: .88rem;
+  line-height: 1.55;
+  color: var(--text-color);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+/* Side column is narrower — stack label above value so long text fits. */
+.rp-col--side .info-row {
+  grid-template-columns: 1fr;
+  gap: .2rem;
+}
+
+.ea-file-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .7rem .85rem;
+  background: var(--surface-hover);
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+
+  &:hover {
+    background: var(--surface-card);
+    border-color: var(--primary-color);
+  }
+
+  &__ext {
+    flex-shrink: 0;
+    min-width: 42px;
+    padding: .35rem .4rem;
+    border-radius: 8px;
+    background: #102e70;
+    color: #fff;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-align: center;
+  }
+
+  &__info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__name {
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--text-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__size {
+    font-size: .72rem;
+    color: var(--text-color-secondary);
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    color: var(--primary-color);
+  }
+}

@@ -1,0 +1,74 @@
+<button class="back" (click)="store.view.set(PlanViews.Scope)">
+  <span class="back-arrow">←</span>
+  <span i18n="@@audit.auditPlan.backToScopeDetail">Back to Scope Detail</span>
+</button>
+
+<section class="panel">
+  <header class="panel-head">
+    <div>
+      <h2 i18n="@@audit.auditPlan.executionLog">Execution Log</h2>
+      <p class="sub" i18n="@@audit.auditPlan.executionLogSubtitle">Every job instance across the year. Global filters apply; add a month filter here.</p>
+    </div>
+    <p-select [options]="monthOptions" optionLabel="label" optionValue="value"
+              placeholder="All months" i18n-placeholder="@@audit.auditPlan.allMonths" [showClear]="true"
+              [ngModel]="store.logMonthFilter()"
+              (ngModelChange)="store.logMonthFilter.set($event)" />
+  </header>
+
+  <div class="stats">
+    <span class="pill"><b>{{ store.logRows().length }}</b> <span i18n="@@audit.auditPlan.jobInstances">job instances</span></span>
+    @for (st of statusKeys; track st) {
+      <span class="pill"><b>{{ store.logCounts()[st] }}</b> {{ meta[st].label }}</span>
+    }
+  </div>
+
+  <p-table
+    [value]="store.logRows()"
+    [paginator]="true" [rows]="pageRows" [rowsPerPageOptions]="rowsPerPageOptions"
+    [sortMode]="'single'" dataKey="job.id"
+    [tableStyle]="{ 'min-width': '900px', 'font-size': '12.5px' }">
+    <ng-template pTemplate="header">
+      <tr>
+        <th pSortableColumn="monthIndex"><span i18n="@@common.month">Month</span> <p-sortIcon field="monthIndex" /></th>
+        <th pSortableColumn="subDivisionName"><span i18n="@@common.subDivision">Sub-Division</span> <p-sortIcon field="subDivisionName" /></th>
+        <th i18n="@@audit.auditPlan.scopeJob">Scope Job</th>
+        <th pSortableColumn="scope.name"><span i18n="@@common.scope">Scope</span> <p-sortIcon field="scope.name" /></th>
+        <th i18n="@@audit.auditPlan.frequencyAbbreviated">Freq.</th>
+        <th pSortableColumn="status"><span i18n="@@common.status">Status</span> <p-sortIcon field="status" /></th>
+        <th i18n="@@audit.auditPlan.auditor">Auditor</th>
+        <th class="c" i18n="@@audit.auditPlan.estimatedHoursAbbreviated">Est. hrs</th>
+        <th class="c" i18n="@@common.rfis">RFIs</th>
+        <th class="c" i18n="@@audit.auditPlan.findings">Findings</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr>
+        <td class="mono b">{{ row.monthLabel }}
+          @if (row.runs > 1) { <span class="runs">{{ runsLabel(row.runs) }}</span> }
+        </td>
+        <td class="muted">{{ row.subDivisionName }}</td>
+        <td class="b link" (click)="open(row)">{{ row.job.name }}
+          @if (row.job.run !== undefined) {
+            <span class="run-tag">{{ runShortLabel(row.scope.freq) }} {{ row.job.run }}</span>
+          }
+        </td>
+        <td class="muted link" (click)="store.drillToScope(row.scope.id)">
+          {{ row.scope.name }} <small>· {{ row.scope.code }}</small>
+        </td>
+        <td><span class="freq-badge fq-{{ row.scope.freq }}">{{ row.scope.freq }}</span></td>
+        <td><span class="tag st-{{ row.status }}">{{ metaOf(row).label }}</span></td>
+        <td class="muted">{{ row.job.auditor }}</td>
+        <td class="c mono">{{ row.job.hrs }}</td>
+        <td class="c">{{ row.scope.rfi }}</td>
+        <td class="c" [class.danger]="row.scope.findings > 0">{{ row.scope.findings }}</td>
+        <td class="c">
+          <button pButton text size="small" icon="pi pi-eye" (click)="open(row)"></button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="11" class="muted" style="padding:16px" i18n="@@audit.auditPlan.noExecutionRecordsMatchFilters">No records match the selected filters.</td></tr>
+    </ng-template>
+  </p-table>
+</section>

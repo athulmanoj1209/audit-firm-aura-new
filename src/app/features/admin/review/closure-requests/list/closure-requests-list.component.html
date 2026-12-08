@@ -1,0 +1,287 @@
+<section class="lib-req-page clr-page">
+  <!-- ======================== PAGE HEADER ======================== -->
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title" i18n="@@admin.closureRequests.title">Closure Requests</h1>
+      <p class="page-header__subtitle" i18n="@@admin.closureRequests.subtitle">Finding, follow-up, scope, audit plan and risk closures submitted for review and approval</p>
+    </div>
+    <div class="view-toggle" role="group">
+      <button type="button" class="view-toggle__btn"
+              [class.is-active]="viewMode() === ViewModes.List"
+              (click)="setViewMode(ViewModes.List)"
+              pTooltip="List view" i18n-pTooltip="@@common.listView" tooltipPosition="top">
+        <app-draw-icon icon="pi pi-list"></app-draw-icon>
+      </button>
+      <button type="button" class="view-toggle__btn"
+              [class.is-active]="viewMode() === ViewModes.Grid"
+              (click)="setViewMode(ViewModes.Grid)"
+              pTooltip="Grid view" i18n-pTooltip="@@common.gridView" tooltipPosition="top">
+        <app-draw-icon icon="pi pi-th-large"></app-draw-icon>
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================== SUMMARY CARDS ====================== -->
+  <div class="summary-row clr-summary-row">
+    <div class="summary-card summary-card--total">
+      <div class="summary-card__body">
+        <span class="summary-card__count">{{ stats().total }}</span>
+        <span class="summary-card__label" i18n="@@admin.closureRequests.pendingRequests">Pending Requests</span>
+      </div>
+      <app-draw-icon icon="pi pi-inbox" class="summary-card__icon"></app-draw-icon>
+    </div>
+
+    <div class="summary-card summary-card--finding">
+      <div class="summary-card__body">
+        <span class="summary-card__count">{{ stats().findings }}</span>
+        <span class="summary-card__label" i18n="@@admin.closureRequests.pendingFindings">Pending Findings</span>
+      </div>
+      <app-draw-icon icon="pi pi-flag" class="summary-card__icon"></app-draw-icon>
+    </div>
+
+    <div class="summary-card summary-card--followup">
+      <div class="summary-card__body">
+        <span class="summary-card__count">{{ stats().followups }}</span>
+        <span class="summary-card__label" i18n="@@admin.closureRequests.pendingFollowups">Pending Follow-ups</span>
+      </div>
+      <app-draw-icon icon="pi pi-calendar-clock" class="summary-card__icon"></app-draw-icon>
+    </div>
+
+    <div class="summary-card summary-card--scope">
+      <div class="summary-card__body">
+        <span class="summary-card__count">{{ stats().scopes }}</span>
+        <span class="summary-card__label" i18n="@@admin.closureRequests.pendingScopes">Pending Scopes</span>
+      </div>
+      <app-draw-icon icon="pi pi-sitemap" class="summary-card__icon"></app-draw-icon>
+    </div>
+
+    <div class="summary-card summary-card--sub-scope">
+      <div class="summary-card__body">
+        <span class="summary-card__count">{{ stats().subScopes }}</span>
+        <span class="summary-card__label" i18n="@@admin.closureRequests.pendingSubScopes">Pending Sub-Scopes</span>
+      </div>
+      <app-draw-icon icon="pi pi-share-alt" class="summary-card__icon"></app-draw-icon>
+    </div>
+
+    <div class="summary-card summary-card--audit-plan">
+      <div class="summary-card__body">
+        <span class="summary-card__count">{{ stats().auditPlans }}</span>
+        <span class="summary-card__label" i18n="@@admin.closureRequests.pendingAuditPlans">Pending Audit Plans</span>
+      </div>
+      <app-draw-icon icon="pi pi-calendar" class="summary-card__icon"></app-draw-icon>
+    </div>
+
+    <div class="summary-card summary-card--risk">
+      <div class="summary-card__body">
+        <span class="summary-card__count">{{ stats().risks }}</span>
+        <span class="summary-card__label" i18n="@@admin.closureRequests.pendingRisks">Pending Risks</span>
+      </div>
+      <app-draw-icon icon="pi pi-shield" class="summary-card__icon"></app-draw-icon>
+    </div>
+  </div>
+
+  <!-- ======================== FILTER + SEARCH ROW ================ -->
+  <div class="filter-search-bar">
+    <div class="filter-search-bar__left">
+      <app-filter-modal
+        [typeOptions]="typeOptions"
+        [typeLabel]="typeFilterLabel"
+        [riskOptions]="severityOptions"
+        [showStatus]="false"
+        [companyOptions]="companyOptions()"
+        [divisionOptions]="divisionOptions()"
+        [subDivisionOptions]="subDivisionOptions()"
+        [submittedByOptions]="requesterOptions()"
+        [selectedTypes]="selectedTypes()"
+        [selectedRisks]="selectedSeverities()"
+        [selectedCompanies]="selectedCompanies()"
+        [selectedDivisions]="selectedDivisions()"
+        [selectedSubDivisions]="selectedSubDivisions()"
+        [selectedSubmittedBys]="selectedRequesters()"
+        [showSubmittedBy]="true"
+        submittedByLabel="REQUESTED BY"
+        i18n-submittedByLabel="@@admin.closureRequests.requestedByFilter"
+        (typesChange)="onTypes($event)"
+        (risksChange)="onSeverities($event)"
+        (companiesChange)="onCompanies($event)"
+        (divisionsChange)="onDivisions($event)"
+        (subDivisionsChange)="onSubDivisions($event)"
+        (submittedBysChange)="onRequesters($event)"
+        (filtersCleared)="clearFilters()">
+      </app-filter-modal>
+
+      @if (hasFilters()) {
+        <button type="button" class="fbar-clear" (click)="clearFilters()">
+          <app-draw-icon icon="pi pi-times"></app-draw-icon> <span i18n="@@common.clear">Clear</span>
+        </button>
+      }
+    </div>
+
+    <span class="filter-search-bar__search">
+      <app-draw-icon icon="pi pi-search"></app-draw-icon>
+      <input pInputText type="text"
+             [ngModel]="searchQuery()"
+             (ngModelChange)="onSearch($event)"
+             placeholder="Search by ID, title or requester…"
+             i18n-placeholder="@@admin.closureRequests.searchPlaceholder" />
+    </span>
+  </div>
+
+  <!-- ======================== EMPTY STATE ======================== -->
+  @if (filtered().length === 0) {
+    <div class="lib-req-empty lib-req-empty--block">
+      <app-draw-icon icon="pi pi-inbox"></app-draw-icon>
+      <span i18n="@@admin.closureRequests.noRequests">No closure requests match your filters.</span>
+    </div>
+  }
+
+  <!-- ======================== LIST VIEW ========================== -->
+  @if (viewMode() === ViewModes.List && filtered().length > 0) {
+    <div class="lib-req--list clr-list">
+      <div class="list-header">
+        <span class="list-header__cell col-id sortable" (click)="onSort('id')" [class.is-sorted]="sortColumn() === 'id'">
+          <span i18n="@@common.id">ID</span> <i class="pi sortable__arrow" [ngClass]="sortIconFor('id')"></i>
+        </span>
+        <span class="list-header__cell col-title sortable" (click)="onSort('subjectTitle')" [class.is-sorted]="sortColumn() === 'subjectTitle'">
+          <span i18n="@@admin.closureRequests.closureFor">Closure For</span> <i class="pi sortable__arrow" [ngClass]="sortIconFor('subjectTitle')"></i>
+        </span>
+        <span class="list-header__cell col-type sortable" (click)="onSort('type')" [class.is-sorted]="sortColumn() === 'type'">
+          <span i18n="@@common.type">Type</span> <i class="pi sortable__arrow" [ngClass]="sortIconFor('type')"></i>
+        </span>
+        <span class="list-header__cell col-risk sortable" (click)="onSort('severity')" [class.is-sorted]="sortColumn() === 'severity'">
+          <span i18n="@@common.severity">Severity</span> <i class="pi sortable__arrow" [ngClass]="sortIconFor('severity')"></i>
+        </span>
+        <span class="list-header__cell col-status sortable" (click)="onSort('status')" [class.is-sorted]="sortColumn() === 'status'">
+          <span i18n="@@common.status">Status</span> <i class="pi sortable__arrow" [ngClass]="sortIconFor('status')"></i>
+        </span>
+        <span class="list-header__cell col-submitter sortable" (click)="onSort('submittedBy')" [class.is-sorted]="sortColumn() === 'submittedBy'">
+          <span i18n="@@admin.closureRequests.requestedBy">Requested By</span> <i class="pi sortable__arrow" [ngClass]="sortIconFor('submittedBy')"></i>
+        </span>
+        <span class="list-header__cell col-date sortable" (click)="onSort('submittedAt')" [class.is-sorted]="sortColumn() === 'submittedAt'">
+          <span i18n="@@admin.closureRequests.submittedOn">Submitted On</span> <i class="pi sortable__arrow" [ngClass]="sortIconFor('submittedAt')"></i>
+        </span>
+        <span class="list-header__cell col-actions" i18n="@@common.actions">Actions</span>
+      </div>
+
+      @for (r of paginated(); track r.id) {
+        <article class="lib-req-row">
+          <div class="col-id">
+            <span class="req-id" [ngClass]="'req-id--' + r.type">{{ r.id }}</span>
+          </div>
+          <div class="col-title">
+            <span class="req-name">{{ r.subjectId }} · {{ r.subjectTitle }}</span>
+            <small class="req-parent">
+              {{ outcomeLabel(r) }} ·
+              @if (isSubScope(r) && r.parentScopeName) { {{ r.parentScopeName }} · }
+              {{ r.company }}
+            </small>
+          </div>
+          <div class="col-type">
+            <span class="type-badge" [ngClass]="'type-badge--' + r.type">
+              <i class="pi" [ngClass]="typeIcon(r.type)"></i>
+              {{ requestTypeLabel(r) }}
+            </span>
+          </div>
+          <div class="col-risk">
+            <span class="risk-badge" [ngClass]="'risk-badge--' + r.severity">{{ severityLabel(r.severity) }}</span>
+          </div>
+          <div class="col-status">
+            <span class="status-chip" [ngClass]="'status--' + r.status">{{ statusLabel(r.status) }}</span>
+          </div>
+          <div class="col-submitter">
+            <span class="submitter"><app-draw-icon icon="pi pi-user"></app-draw-icon> {{ r.submittedBy }}</span>
+          </div>
+          <div class="col-date">{{ r.submittedAt | date:'MMM d, y' }}</div>
+          <div class="col-actions">
+            <div class="row-actions">
+              <button type="button" class="btn-view" (click)="openReview(r)">
+                <span i18n="@@common.review">Review</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  <!-- ======================== GRID VIEW ========================== -->
+  @if (viewMode() === ViewModes.Grid && filtered().length > 0) {
+    <div class="lib-req-grid">
+      @for (r of paginated(); track r.id) {
+        <article class="lib-req-card-item" [ngClass]="'card-risk--' + r.severity">
+
+          <header class="lib-req-card-item__head">
+            <div class="lib-req-card-item__icon-wrap">
+              <div class="lib-req-card-item__icon">
+                <i class="pi" [ngClass]="typeIcon(r.type)"></i>
+              </div>
+              <svg class="lib-req-card-item__icon-ring" viewBox="0 0 52 52" width="52" height="52" aria-hidden="true">
+                <circle pathLength="100" cx="26" cy="26" r="24" fill="none" stroke-width="2"></circle>
+              </svg>
+            </div>
+            <div class="lib-req-card-item__meta">
+              <span class="req-id" [ngClass]="'req-id--' + r.type">{{ r.id }} · {{ r.subjectId }}</span>
+              <h3 class="lib-req-card-item__title">{{ r.subjectTitle }}</h3>
+            </div>
+          </header>
+
+          <div class="lib-req-card-item__body info-grid">
+            <div class="info-item info-item--full" pTooltip="Requested outcome" i18n-pTooltip="@@admin.closureRequests.requestedOutcome" tooltipPosition="top">
+              <span class="info-icon"><app-draw-icon icon="pi pi-check-square"></app-draw-icon></span>
+              <div class="info-content"><span class="info-value">{{ outcomeLabel(r) }}</span></div>
+            </div>
+            @if (isSubScope(r) && r.parentScopeName) {
+              <div class="info-item info-item--full" pTooltip="Parent Scope" i18n-pTooltip="@@audit.scope.closure.parentScope" tooltipPosition="top">
+                <span class="info-icon"><app-draw-icon icon="pi pi-sitemap"></app-draw-icon></span>
+                <div class="info-content"><span class="info-value">{{ r.parentScopeName }}</span></div>
+              </div>
+            }
+            <div class="info-item info-item--full" pTooltip="Company" i18n-pTooltip="@@common.company" tooltipPosition="top">
+              <span class="info-icon"><app-draw-icon icon="pi pi-building"></app-draw-icon></span>
+              <div class="info-content"><span class="info-value">{{ r.company }}</span></div>
+            </div>
+            <div class="info-item" pTooltip="Requested By" i18n-pTooltip="@@admin.closureRequests.requestedBy" tooltipPosition="top">
+              <span class="info-icon"><app-draw-icon icon="pi pi-user"></app-draw-icon></span>
+              <div class="info-content"><span class="info-value">{{ r.submittedBy }}</span></div>
+            </div>
+            <div class="info-item" pTooltip="Submitted On" i18n-pTooltip="@@admin.closureRequests.submittedOn" tooltipPosition="top">
+              <span class="info-icon"><app-draw-icon icon="pi pi-calendar"></app-draw-icon></span>
+              <div class="info-content"><span class="info-value">{{ r.submittedAt | date:'MMM d, y' }}</span></div>
+            </div>
+          </div>
+
+          <div class="lib-req-card-item__badges">
+            <span class="type-badge" [ngClass]="'type-badge--' + r.type">
+              <i class="pi" [ngClass]="typeIcon(r.type)"></i>
+              {{ requestTypeLabel(r) }}
+            </span>
+            <span class="risk-badge" [ngClass]="'risk-badge--' + r.severity">{{ severityLabel(r.severity) }}</span>
+            <span class="status-chip" [ngClass]="'status--' + r.status">{{ statusLabel(r.status) }}</span>
+          </div>
+
+          <footer class="lib-req-card-item__actions">
+            <button type="button" class="btn-view" (click)="openReview(r)">
+              <span i18n="@@common.review">Review</span>
+            </button>
+          </footer>
+
+        </article>
+      }
+    </div>
+  }
+
+  <!-- ======================== PAGINATION ========================= -->
+  @if (filtered().length > 0) {
+    <app-pagination-bar
+      [pageSize]="pageSize"
+      [totalRecords]="filtered().length"
+      [currentPage]="currentPage() - 1"
+      entityLabel="requests"
+      i18n-entityLabel="@@admin.closureRequests.requests"
+      [rowsPerPageOptions]="rowsPerPageOptions"
+      (pageChange)="onPageChange($event)"
+      (rowsChange)="onRowsChange($event)">
+    </app-pagination-bar>
+  }
+
+</section>

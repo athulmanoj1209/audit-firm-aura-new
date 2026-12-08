@@ -1,0 +1,321 @@
+<!-- ══════════════════════════════════════════════
+     HEADER  (uses shared .drawer-header)
+══════════════════════════════════════════════════ -->
+<div class="drawer-header">
+  <div class="drawer-header-left">
+    <div class="drawer-icon-wrap">
+      <app-draw-icon icon="pi pi-calendar"></app-draw-icon>
+    </div>
+    <div class="drawer-title-block">
+      <h2 class="drawer-title">
+        {{ header().Title }}
+      </h2>
+      <p class="drawer-subtitle">
+        {{ header().Subtitle }}
+      </p>
+    </div>
+  </div>
+  <button class="close-btn" pTooltip="Close" i18n-pTooltip="@@common.close" aria-label="Close" i18n-aria-label="@@common.close" tooltipPosition="left" (click)="cancel()">
+    <app-draw-icon icon="pi pi-times"></app-draw-icon>
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     BODY  (uses shared .drawer-body — scrollable)
+══════════════════════════════════════════════════ -->
+<div class="drawer-body">
+  <form [formGroup]="form" novalidate autocomplete="off" class="plan">
+
+    <!-- Row 1: Company | Division -->
+    <div class="form-grid">
+      <div class="form-field">
+        <label class="field-label">
+          <span i18n="@@audit.auditPlan.company">Company</span><span class="required">*</span>
+        </label>
+        <p-select
+          formControlName="companyId"
+          [options]="companyOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Company"
+          i18n-placeholder="@@audit.auditPlan.company"
+          [filter]="true"
+          filterBy="label"
+          [class.p-invalid]="invalid('companyId')"
+        />
+        @if (invalid('companyId') && form.get('companyId')?.errors?.['required']) {
+          <small class="error-text">{{ errors.CompanyRequired }}</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label class="field-label">
+          <span i18n="@@common.division">Division</span><span class="required">*</span>
+        </label>
+        <p-select
+          formControlName="divisionCode"
+          [options]="divisionOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="form.get('companyId')?.value ? placeholders.Division : placeholders.CompanyFirst"
+          [filter]="true"
+          filterBy="label"
+          [class.p-invalid]="invalid('divisionCode')"
+        />
+        @if (invalid('divisionCode') && form.get('divisionCode')?.errors?.['required']) {
+          <small class="error-text">{{ errors.DivisionRequired }}</small>
+        }
+      </div>
+    </div>
+
+    <!-- Row 2: Sub-Division (optional) -->
+    <div class="form-grid">
+      <div class="form-field form-field--full">
+        <label class="field-label" i18n="@@common.subDivision">Sub-Division</label>
+        <p-multiselect
+          formControlName="subDivisionCodes"
+          [options]="subDivisionOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="!form.get('divisionCode')?.value
+            ? placeholders.DivisionFirst
+            : subDivisionOptions.length ? placeholders.SubDivisionOptional : subDivisionPlaceholders.None"
+          display="chip"
+          [filter]="true"
+          filterBy="label"
+          appendTo="body"
+          styleClass="w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Row 3: Plan Name -->
+    <div class="form-grid">
+      <div class="form-field form-field--full">
+        <label class="field-label">
+          <span i18n="@@audit.auditPlan.planName">Plan Name</span><span class="required">*</span>
+        </label>
+        <input
+          pInputText
+          formControlName="planName"
+          placeholder="Plan Name"
+          i18n-placeholder="@@audit.auditPlan.planName"
+          [maxlength]="planNameMax"
+          [class.p-invalid]="invalid('planName')"
+        />
+        @if (invalid('planName') && form.get('planName')?.errors?.['required']) {
+          <small class="error-text">{{ errors.PlanNameRequired }}</small>
+        }
+        @if (invalid('planName') && form.get('planName')?.errors?.['maxlength']) {
+          <small class="error-text">{{ planNameMaxMessage }}</small>
+        }
+      </div>
+    </div>
+
+    <!-- Time Period heading -->
+    <p class="section-label" i18n="@@audit.auditPlan.timePeriod">Time Period</p>
+    <p class="section-note">
+      <i class="pi pi-info-circle"></i>
+      <span i18n="@@audit.auditPlan.oneYearDurationHint">Plan duration must be exactly 1 year (12 months), e.g. Jan-2026 to Dec-2026.</span>
+    </p>
+
+    <!-- Row 4: From | To -->
+    <div class="form-grid">
+      <div class="form-field">
+        <label class="field-label">
+          <span i18n="@@common.from">From</span><span class="required">*</span>
+        </label>
+        <p-datepicker
+          formControlName="periodFrom"
+          placeholder="From"
+          i18n-placeholder="@@common.from"
+          [showIcon]="true"
+          view="month"
+          dateFormat="M-yy"
+          appendTo="body"
+          [minDate]="isEditMode() ? null : currentMonthStart"
+          [class.p-invalid]="invalid('periodFrom')"
+        />
+        @if (invalid('periodFrom') && form.get('periodFrom')?.errors?.['required']) {
+          <small class="error-text">{{ errors.FromRequired }}</small>
+        }
+        @if (invalid('periodFrom') && form.get('periodFrom')?.errors?.['pastMonth']) {
+          <small class="error-text">{{ errors.FromPastMonth }}</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label class="field-label">
+          <span i18n="@@common.to">To</span><span class="required">*</span>
+        </label>
+        <p-datepicker
+          formControlName="periodTo"
+          placeholder="To"
+          i18n-placeholder="@@common.to"
+          [showIcon]="true"
+          view="month"
+          dateFormat="M-yy"
+          appendTo="body"
+          [minDate]="form.get('periodFrom')?.value"
+          [maxDate]="periodToMaxDate"
+          [class.p-invalid]="invalid('periodTo') || groupError('periodToBeforeFrom') || groupError('periodNotOneYear')"
+        />
+        @if (invalid('periodTo') && form.get('periodTo')?.errors?.['required']) {
+          <small class="error-text">{{ errors.ToRequired }}</small>
+        }
+        @if (groupError('periodToBeforeFrom')) {
+          <small class="error-text">{{ errors.ToBeforeFrom }}</small>
+        }
+        @if (groupError('periodNotOneYear')) {
+          <small class="error-text">{{ errors.NotOneYear }}</small>
+        }
+      </div>
+    </div>
+
+    <!-- Row 5: Lead Auditor -->
+    <div class="form-grid">
+      <div class="form-field form-field--full">
+        <label class="field-label">
+          <span i18n="@@audit.auditPlan.leadAuditorLabel">Lead Auditor</span><span class="required">*</span>
+        </label>
+        <p-select
+          formControlName="leadAuditorId"
+          [options]="auditorOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="placeholders.LeadAuditor"
+          [filter]="true"
+          filterBy="label"
+          appendTo="body"
+          [class.p-invalid]="invalid('leadAuditorId')"
+        />
+        @if (invalid('leadAuditorId')) {
+          <small class="error-text">{{ errors.LeadAuditorRequired }}</small>
+        }
+      </div>
+    </div>
+
+    <!-- Audit Report: Preparer & Reviewers -->
+    <p class="section-label" i18n="@@audit.auditPlan.auditReportSection">Audit Report</p>
+
+    <!-- Row 6: Preparer -->
+    <div class="form-grid">
+      <div class="form-field form-field--full">
+        <label class="field-label">
+          <span i18n="@@audit.auditPlan.preparer">Preparer</span><span class="required">*</span>
+        </label>
+        <p-select
+          formControlName="reportPreparerId"
+          [options]="auditorOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="placeholders.ReportPreparer"
+          [filter]="true"
+          filterBy="label"
+          appendTo="body"
+          [class.p-invalid]="invalid('reportPreparerId')"
+        />
+        @if (invalid('reportPreparerId')) {
+          <small class="error-text">{{ errors.ReportPreparerRequired }}</small>
+        }
+      </div>
+    </div>
+
+    <!-- Row 7: Level 1 Reviewer | Level 2 Reviewer -->
+    <div class="form-grid">
+      <div class="form-field">
+        <label class="field-label">
+          <span i18n="@@audit.auditPlan.reviewerLevel1">Level 1 Reviewer</span><span class="required">*</span>
+        </label>
+        <p-select
+          formControlName="reportReviewerL1Id"
+          [options]="reviewerOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="placeholders.ReportReviewerL1"
+          [filter]="true"
+          filterBy="label"
+          appendTo="body"
+          [class.p-invalid]="invalid('reportReviewerL1Id')"
+        />
+        @if (invalid('reportReviewerL1Id')) {
+          <small class="error-text">{{ errors.ReportReviewerL1Required }}</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label class="field-label">
+          <span i18n="@@audit.auditPlan.reviewerLevel2">Level 2 Reviewer</span><span class="required">*</span>
+        </label>
+        <p-select
+          formControlName="reportReviewerL2Id"
+          [options]="reviewerOptions"
+          optionLabel="label"
+          optionValue="value"
+          [placeholder]="placeholders.ReportReviewerL2"
+          [filter]="true"
+          filterBy="label"
+          appendTo="body"
+          [class.p-invalid]="invalid('reportReviewerL2Id')"
+        />
+        @if (invalid('reportReviewerL2Id')) {
+          <small class="error-text">{{ errors.ReportReviewerL2Required }}</small>
+        }
+      </div>
+    </div>
+
+  </form>
+
+  <!-- ── APPROVER NOTES (review mode only — same pattern as the Risk form) ── -->
+  @if (reviewMode) {
+    <div class="approver-section" [formGroup]="form">
+      <div class="approver-section__head">
+        <app-draw-icon icon="pi pi-comment"></app-draw-icon>
+        <span i18n="@@audit.auditPlan.approverNotes">Approver Notes</span>
+        <span class="approver-section__hint" i18n="@@audit.auditPlan.requiredWhenRejecting">Required when rejecting</span>
+      </div>
+      <div class="form-field">
+        <textarea
+          pTextarea
+          formControlName="reviewerNotes"
+          placeholder="Add your review notes here. Notes are mandatory when rejecting…"
+          i18n-placeholder="@@audit.auditPlan.approverNotesPlaceholder"
+          [autoResize]="true"
+          rows="4"
+          [class.ng-invalid]="invalid('reviewerNotes')"
+          [class.ng-touched]="invalid('reviewerNotes')"
+        ></textarea>
+        @if (invalid('reviewerNotes')) {
+          <small class="error-text" i18n="@@audit.auditPlan.approverNotesRequired">Approver notes are required when rejecting an audit plan.</small>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════
+     FOOTER  (uses shared .drawer-footer)
+══════════════════════════════════════════════════ -->
+@if (reviewMode) {
+  <div class="drawer-footer">
+    <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="cancel()" />
+    <p-button label="Reject" i18n-label="@@common.reject" icon="pi pi-times" styleClass="reject-btn" (onClick)="reject()" />
+    <p-button label="Approve" i18n-label="@@common.approve" icon="pi pi-check" styleClass="approve-btn" (onClick)="approve()" />
+  </div>
+} @else {
+  <div class="drawer-footer">
+    <p-button
+      label="Cancel"
+      i18n-label="@@common.cancel"
+      styleClass="cancel-btn"
+      [disabled]="submitting()"
+      (onClick)="cancel()"
+    />
+    <p-button
+      [label]="header().Submit"
+      styleClass="submit-btn"
+      [loading]="submitting()"
+      (onClick)="submit()"
+    />
+  </div>
+}

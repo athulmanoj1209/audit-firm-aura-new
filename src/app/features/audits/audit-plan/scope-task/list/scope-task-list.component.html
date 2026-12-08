@@ -1,0 +1,70 @@
+<section class="scope-task-page">
+    <div class="page-header">
+        <div class="page-header__title-group">
+            <app-back-button></app-back-button>
+            <div class="page-title-block">
+                <div class="page-eyebrow"><app-draw-icon icon="pi pi-list-check"></app-draw-icon> <span i18n="@@audit.scopeTask.management">Scope Task Management</span></div>
+                <h1 class="page-title" i18n="@@audit.scopeTask.title">Scope Tasks</h1>
+                <p class="page-subtitle" i18n="@@audit.scopeTask.subtitle">Review and manage tasks generated under active scope jobs</p>
+            </div>
+        </div>
+        <!-- <span class="task-count">{{ tasks.length }} tasks</span> -->
+    </div>
+    <div class="st-toolbar">
+        <div class="toolbar-left">
+            <button type="button" class="filter-trigger" (click)="filterPanel.toggle($event)"><app-draw-icon icon="pi pi-sliders-h"></app-draw-icon><span i18n="@@common.filters">Filters</span><span *ngIf="activeFilterCount() > 0" class="filter-badge">{{ activeFilterCount() }}</span></button>
+            <div *ngIf="hasActiveFilters()" class="chip-row"><span *ngFor="let chip of activeFilterChips()" class="filter-chip">{{ chip.label }}<button type="button" (click)="removeFilter(chip.key)"><app-draw-icon icon="pi pi-times"></app-draw-icon></button></span><button type="button" class="chip-clear" (click)="clearFilters()"><app-draw-icon icon="pi pi-times-circle"></app-draw-icon> <span i18n="@@common.clearAll">Clear all</span></button></div>
+        </div>
+        <div class="toolbar-right"><div class="search-box"><app-draw-icon icon="pi pi-search"></app-draw-icon><input pInputText type="text" [ngModel]="searchQuery()" (ngModelChange)="onSearchChange($event)" placeholder="Search tasks, scopes, or scope jobs..." i18n-placeholder="@@audit.scopeTask.searchPlaceholder" /><button *ngIf="searchQuery()" type="button" (click)="onSearchChange('')"><app-draw-icon icon="pi pi-times"></app-draw-icon></button></div></div>
+    </div>
+    <p-popover #filterPanel styleClass="st-filter-panel"><div class="fp-header"><span class="fp-title"><app-draw-icon icon="pi pi-sliders-h"></app-draw-icon> <span i18n="@@audit.scopeTask.filterTasks">Filter Tasks</span></span><button type="button" class="fp-reset" (click)="clearFilters()" i18n="@@audit.scopeTask.resetAll">Reset all</button></div><div class="fp-grid">
+        <div class="fp-field"><label class="fp-label" i18n="@@common.company">Company</label><p-multiSelect [options]="companyFilterOptions()" [ngModel]="selectedCompanies()" (ngModelChange)="onCompaniesChange($event)" optionLabel="label" optionValue="value" placeholder="All companies" i18n-placeholder="@@audit.scopeJob.allCompanies" display="chip" [maxSelectedLabels]="1"></p-multiSelect></div>
+        <div class="fp-field"><label class="fp-label" i18n="@@common.division">Division</label><p-multiSelect [options]="divisionFilterOptions()" [ngModel]="selectedDivisions()" (ngModelChange)="onDivisionsChange($event)" optionLabel="label" optionValue="value" placeholder="All divisions" i18n-placeholder="@@audit.scopeJob.allDivisions" display="chip" [maxSelectedLabels]="1"></p-multiSelect></div>
+        <div class="fp-field"><label class="fp-label" i18n="@@common.subDivision">Sub-Division</label><p-multiSelect [options]="subDivisionFilterOptions()" [ngModel]="selectedSubDivisions()" (ngModelChange)="onSubDivisionsChange($event)" optionLabel="label" optionValue="value" placeholder="All sub-divisions" i18n-placeholder="@@audit.scope.allSubDivisions" display="chip" [maxSelectedLabels]="1"></p-multiSelect></div>
+        <div class="fp-field"><label class="fp-label" i18n="@@audit.scope.scope">Scope</label><p-multiSelect [options]="scopeFilterOptions()" [ngModel]="selectedScopes()" (ngModelChange)="onScopesChange($event)" optionLabel="label" optionValue="value" placeholder="All scopes" i18n-placeholder="@@audit.scopeJob.allScopes" display="chip" [maxSelectedLabels]="1"></p-multiSelect></div>
+        <div class="fp-field fp-field--full"><label class="fp-label" i18n="@@audit.scopeTask.scopeJob">Scope Job</label><p-multiSelect [options]="scopeJobFilterOptions()" [ngModel]="selectedScopeJobs()" (ngModelChange)="onScopeJobsChange($event)" optionLabel="label" optionValue="value" placeholder="All scope jobs" i18n-placeholder="@@audit.scopeTask.allScopeJobs" display="chip" [filter]="true" [maxSelectedLabels]="1"></p-multiSelect></div>
+        <div class="fp-field fp-field--full"><label class="fp-label" i18n="@@audit.scopeTask.taskStatus">Task Status</label><p-multiSelect [options]="taskStatusFilterOptions" [ngModel]="selectedTaskStatuses()" (ngModelChange)="onTaskStatusesChange($event)" optionLabel="label" optionValue="value" placeholder="All task statuses" i18n-placeholder="@@audit.scopeTask.allTaskStatuses" display="chip" [maxSelectedLabels]="1"></p-multiSelect></div>
+    </div><div class="fp-footer"><button type="button" class="fp-btn fp-btn--ghost" (click)="clearFilters(); filterPanel.hide()" i18n="@@common.reset">Reset</button><button type="button" class="fp-btn fp-btn--primary" (click)="filterPanel.hide()" i18n="@@common.apply">Apply</button></div></p-popover>
+    <div class="st-list-wrap">
+        <div class="st-list-header">
+            <div class="st-header-cell sortable" (click)="sortBy('id')"><span i18n="@@audit.scopeTask.taskId">Task ID</span> <app-draw-icon [icon]="sortIconFor('id')"></app-draw-icon></div>
+            <div class="st-header-cell sortable" (click)="sortBy('title')"><span i18n="@@audit.scope.taskName">Task Name</span> <app-draw-icon [icon]="sortIconFor('title')"></app-draw-icon></div>
+            <div class="st-header-cell sortable" (click)="sortBy('status')"><span i18n="@@common.status">Status</span> <app-draw-icon [icon]="sortIconFor('status')"></app-draw-icon></div>
+            <div class="st-header-cell sortable" (click)="sortBy('checklist')"><span i18n="@@audit.scope.checklistItems">Checklist Items</span> <app-draw-icon [icon]="sortIconFor('checklist')"></app-draw-icon></div>
+            <div class="st-header-cell sortable" (click)="sortBy('auditor')"><span i18n="@@audit.scopeJob.assignedAuditor">Assigned Auditor</span> <app-draw-icon [icon]="sortIconFor('auditor')"></app-draw-icon></div>
+            <div class="st-header-cell sortable" (click)="sortBy('timeframe')"><span i18n="@@audit.scopeTask.timeframe">Timeframe</span> <app-draw-icon [icon]="sortIconFor('timeframe')"></app-draw-icon></div>
+            <div class="st-header-cell sortable" (click)="sortBy('controlRating')"><span i18n="@@audit.scope.controlRating">Control Rating</span> <app-draw-icon [icon]="sortIconFor('controlRating')"></app-draw-icon></div>
+            <div class="st-header-cell sortable" (click)="sortBy('priority')"><span i18n="@@audit.scope.riskPriority">Risk Priority</span> <app-draw-icon [icon]="sortIconFor('priority')"></app-draw-icon></div>
+            <div class="st-header-cell sortable" (click)="sortBy('tags')"><span i18n="@@audit.scopeTask.tags">Tags</span> <app-draw-icon [icon]="sortIconFor('tags')"></app-draw-icon></div>
+            <div class="st-header-cell" i18n="@@common.actions">Actions</div>
+        </div>
+        <div *ngFor="let task of paginatedTasks()" class="st-row">
+            <div class="st-cell"><span class="task-id">{{ task.id }}</span></div>
+            <div class="st-cell task-name">{{ task.title }}</div>
+            <div class="st-cell"><span class="status-pill status-pill--{{ task.status }}"><app-draw-icon [icon]="statusIcons[task.status]"></app-draw-icon>{{ statusLabels[task.status] }}</span></div>
+            <div class="st-cell"><button class="count-button" type="button" (click)="showChecklist(task)" pTooltip="View checklist items" i18n-pTooltip="@@audit.scopeTask.viewChecklistItems"><app-draw-icon icon="pi pi-list-check"></app-draw-icon><span>{{ task.checklistItems.length }}</span></button></div>
+            <div class="st-cell">{{ auditorName(task.assignedTo) }}</div>
+            <div class="st-cell timeframe"><app-draw-icon icon="pi pi-calendar"></app-draw-icon><span>{{ task.startDate | date:'dd MMM yyyy' }}</span><span>–</span><span>{{ task.endDate | date:'dd MMM yyyy' }}</span></div>
+            <div class="st-cell"><span class="rating rating--{{ task.controlRating }}">{{ controlRatingLabels[task.controlRating] }}</span></div>
+            <div class="st-cell"><span class="priority priority--{{ task.priority }}">{{ priorityRiskLabel(priorityLabels[task.priority]) }}</span></div>
+            <div class="st-cell"><button class="tags-preview" type="button" (click)="showTags(task)" pTooltip="View all tags" i18n-pTooltip="@@audit.scopeTask.viewAllTags" aria-label="View all tags" i18n-aria-label="@@audit.scopeTask.viewAllTags"><app-draw-icon icon="pi pi-tags"></app-draw-icon><span class="tags-preview__text">{{ task.tags.slice(0, 3).join(', ') }}</span><span *ngIf="task.tags.length > 3" class="tags-more">...</span></button></div>
+            <div class="st-cell st-actions"><button type="button" class="action-button action-button--view" pTooltip="View task details" i18n-pTooltip="@@audit.scopeTask.viewTaskDetails" aria-label="View task details" i18n-aria-label="@@audit.scopeTask.viewTaskDetails" tooltipPosition="top" (click)="showDetails(task)"><app-draw-icon icon="pi pi-eye"></app-draw-icon></button></div>
+        </div>
+    </div>
+    <app-pagination-bar
+        *ngIf="filteredSortedTasks().length > 0"
+        [pageSize]="pageSize()"
+        [totalRecords]="filteredSortedTasks().length"
+        [currentPage]="currentPage() - 1"
+        [rowsPerPageOptions]="pageSizeOptions"
+        [entityLabel]="tasksEntityLabel"
+        (pageChange)="onPageChange($event)"
+        (rowsChange)="onPageSizeChange($event)">
+    </app-pagination-bar>
+    <p-dialog [(visible)]="checklistVisible" [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: 'min(520px, 92vw)' }" header="Checklist Items" i18n-header="@@audit.scope.checklistItems" (onHide)="hideChecklist()">
+        <ng-container *ngIf="selectedTask as task"><p class="modal-task-name">{{ task.title }}</p><ul class="checklist-list"><li *ngFor="let item of task.checklistItems; let index = index" class="checklist-item"><span class="checklist-item__icon checklist-item__icon--{{ checklistStatus(task, index) }}"><app-draw-icon [icon]="checklistStatusIcons[checklistStatus(task, index)]"></app-draw-icon></span><span class="checklist-item__name">{{ item }}</span><span class="checklist-item__status checklist-item__status--{{ checklistStatus(task, index) }}">{{ checklistStatusLabels[checklistStatus(task, index)] }}</span></li></ul></ng-container>
+    </p-dialog>
+    <p-dialog [(visible)]="tagsVisible" [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: 'min(320px, 90vw)' }" header="Tags" i18n-header="@@audit.scopeTask.tags">
+        <div class="tag-modal-list"><p-tag *ngFor="let tag of selectedTags" [value]="tag"></p-tag></div>
+    </p-dialog>
+</section>

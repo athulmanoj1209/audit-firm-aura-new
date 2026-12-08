@@ -1,0 +1,150 @@
+/* ============================================================
+ *  Auditor Work Tracker — building blocks shared by the Current,
+ *  History and Download tabs (cards, table cells, chips, links).
+ *  `@use` this partial from each tab component's stylesheet.
+ * ============================================================ */
+
+:host { display: block; }
+
+.panel { display: flex; flex-direction: column; gap: 1rem; }
+
+.two-col-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+/* ── Cards ────────────────────────────────────────────────────── */
+.card {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  background: var(--surface-card);
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+
+    h3 { margin: 0; font-size: 1rem; color: var(--text-color); }
+    p { margin: .25rem 0 0; font-size: .82rem; color: var(--text-color-secondary); }
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    i { color: var(--p-blue-600); }
+  }
+
+  &__badge {
+    padding: .3rem .65rem;
+    border-radius: 999px;
+    background: var(--surface-ground);
+    color: var(--text-color-secondary);
+    font-size: .76rem;
+    font-weight: 600;
+
+    &--danger { background: color-mix(in srgb, var(--p-red-500) 12%, transparent); color: var(--p-red-700); }
+    &--success { background: color-mix(in srgb, var(--p-green-500) 12%, transparent); color: var(--p-green-700); }
+  }
+
+  &__note {
+    margin: .75rem 0 0;
+    font-size: .75rem;
+    color: var(--text-color-secondary);
+    &--top { margin: -.4rem 0 1rem; }
+  }
+}
+
+/* ── Table cells ──────────────────────────────────────────────── */
+.cell-id { font-weight: 600; color: var(--p-blue-700); white-space: nowrap; }
+.cell-strong { font-weight: 500; color: var(--text-color); }
+.cell-muted { color: var(--text-color-secondary); font-size: .8rem; }
+.cell-sub { display: block; margin-top: .15rem; color: var(--text-color-secondary); font-size: .75rem; }
+.cell-ok { color: var(--p-green-700); font-size: .8rem; font-weight: 600; }
+.cell-warn { color: var(--p-orange-700); font-weight: 600; }
+
+.row-alert td { background: color-mix(in srgb, var(--p-red-500) 8%, transparent) !important; }
+:host-context(.app-dark) .row-alert td { background: rgba(220, 38, 38, .12) !important; }
+
+.empty-msg { margin: 0; padding: 2rem; text-align: center; color: var(--text-color-secondary); font-size: 13px; }
+
+/* Small "type" pill with an icon (review source, record type). */
+.source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .2rem .55rem;
+  border-radius: 6px;
+  background: var(--surface-ground);
+  color: var(--text-color-secondary);
+  font-size: .74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  i { font-size: .75rem; color: var(--primary-color); }
+}
+
+/* ── Filter chips & links ─────────────────────────────────────── */
+.filter-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-inline-start: auto; }
+
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: 4px 12px;
+  border: 1px solid var(--surface-border);
+  border-radius: 50px;
+  background: var(--surface-hover);
+  color: var(--text-color-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s ease;
+
+  &:hover { color: var(--text-color); }
+  &:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+  &--active { background: var(--primary-color); border-color: var(--primary-color); color: #fff; font-weight: 600; }
+
+  &__count {
+    min-width: 1.2rem;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+  }
+}
+
+.link-btn {
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  color: var(--primary-color);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid var(--primary-color); border-radius: 4px; }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .two-col-row { grid-template-columns: 1fr; }
+}

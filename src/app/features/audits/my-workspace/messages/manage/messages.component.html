@@ -1,0 +1,219 @@
+<div class="comm-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-header__top">
+      <div class="page-header__lead">
+        <app-back-button></app-back-button>
+        <div class="page-title-block">
+          <div class="page-title-row">
+            <h2 class="page-title" i18n="@@audit.message.title">Messages</h2>
+            @if (totalUnread() > 0) {
+            <span class="portal-badge">{{ totalUnread() }} <span i18n="@@audit.message.unreadSuffix">unread</span></span>
+            }
+          </div>
+          <p class="page-subtitle" i18n="@@audit.message.subtitle">Message auditors, audit heads and clients about ongoing audits</p>
+        </div>
+      </div>
+      <div class="page-header__actions">
+        <button pButton type="button" class="new-btn" (click)="openNewDialog()">
+          <app-draw-icon icon="pi pi-plus"></app-draw-icon>
+          <span i18n="@@audit.message.newConversation">New Conversation</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Two-pane layout -->
+  <div class="comm-shell" [class.has-selection]="selectedConversation()">
+
+    <!-- ── Conversation list ─────────────────────────────────────── -->
+    <aside class="conv-pane">
+      <div class="conv-pane__search search-wrapper relative">
+        <app-draw-icon icon="pi pi-search" class="start-3 top-[13px] absolute"></app-draw-icon>
+        <input pInputText type="text" class="search-input" [placeholder]="searchPlaceholder"
+          [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
+      </div>
+
+      <div class="filter-tabs" role="tablist">
+        @for (f of filterOptions; track f.value) {
+        <button type="button" role="tab" class="filter-tab" [class.is-active]="activeFilter() === f.value"
+          [attr.aria-selected]="activeFilter() === f.value" (click)="activeFilter.set(f.value)">
+          {{ f.label }}
+        </button>
+        }
+      </div>
+
+      <div class="conv-list">
+        @for (conv of filteredConversations(); track conv.id) {
+        <button type="button" class="conv-item" [class.is-active]="selectedId() === conv.id"
+          [class.is-unread]="unreadCount(conv) > 0" (click)="selectConversation(conv)">
+          @if (isGroup(conv)) {
+          <span class="avatar avatar--group"><app-draw-icon icon="pi pi-users"></app-draw-icon></span>
+          } @else {
+          <span class="avatar" [class.avatar--client]="hasClient(conv)">{{ initials(otherParticipants(conv)[0]?.name ?? '?') }}</span>
+          }
+          <span class="conv-item__body">
+            <span class="conv-item__top">
+              <span class="conv-item__subject">{{ conv.subject }}</span>
+              <span class="conv-item__time">{{ conv.messages.at(-1)?.sentAt | date: 'dd MMM' }}</span>
+            </span>
+            <span class="conv-item__people">
+              {{ participantNames(conv) }}
+              @if (hasClient(conv)) {
+              <span class="tag tag--client">{{ roleLabel(MessageRoles.Client) }}</span>
+              }
+            </span>
+            <span class="conv-item__bottom">
+              <span class="conv-item__preview">{{ lastMessagePreview(conv) }}</span>
+              @if (unreadCount(conv) > 0) {
+              <span class="unread-count">{{ unreadCount(conv) }}</span>
+              }
+            </span>
+          </span>
+        </button>
+        } @empty {
+        <div class="empty-state">
+          <app-draw-icon icon="pi pi-comments" class="empty-icon"></app-draw-icon>
+          <h3>{{ emptyList.Title }}</h3>
+          <p>{{ emptyList.Hint }}</p>
+        </div>
+        }
+      </div>
+    </aside>
+
+    <!-- ── Thread ────────────────────────────────────────────────── -->
+    <section class="thread-pane">
+      @if (selectedConversation(); as conv) {
+      <header class="thread-header">
+        <button type="button" class="act-btn thread-back" (click)="closeConversation()" aria-label="Back to conversations"
+          i18n-aria-label="@@audit.message.backToList">
+          <app-draw-icon icon="pi pi-arrow-left"></app-draw-icon>
+        </button>
+        <div class="thread-header__text">
+          <span class="thread-header__subject">
+            {{ conv.subject }}
+            @if (conv.auditRef) {<span class="tag tag--audit">{{ conv.auditRef }}</span>}
+          </span>
+          <span class="thread-header__people">
+            @for (u of otherParticipants(conv); track u.id; let last = $last) {
+            <span>{{ u.name }} <span class="muted">({{ roleLabel(u.role) }})</span>@if (!last) {, }</span>
+            }
+          </span>
+        </div>
+        <button type="button" class="act-btn act-delete" (click)="openConfirm(conv)" pTooltip="Delete" i18n-pTooltip="@@common.delete"
+          tooltipPosition="left">
+          <app-draw-icon icon="pi pi-trash"></app-draw-icon>
+        </button>
+      </header>
+
+      <div class="thread" #thread>
+        @for (msg of conv.messages; track msg.id; let i = $index) {
+        @if (showDateSeparator(conv.messages, i)) {
+        <div class="date-sep"><span>{{ msg.sentAt | date: 'EEEE, dd MMM yyyy' }}</span></div>
+        }
+        <div class="msg" [class.msg--mine]="isMine(msg)">
+          @if (!isMine(msg)) {
+          <span class="avatar avatar--sm" [class.avatar--client]="sender(msg)?.role === MessageRoles.Client"
+            [class.avatar--hidden]="!showSenderName(conv.messages, i)">{{ initials(sender(msg)?.name ?? '?') }}</span>
+          }
+          <div class="msg__col">
+            @if (showSenderName(conv.messages, i)) {
+            @if (sender(msg); as s) {
+            <span class="msg__sender">{{ s.name }} · <span class="muted">{{ roleLabel(s.role) }}</span></span>
+            }
+            }
+            <div class="msg__bubble">{{ msg.text }}</div>
+            <span class="msg__time">{{ msg.sentAt | date: 'shortTime' }}</span>
+          </div>
+        </div>
+        } @empty {
+        <div class="empty-state">
+          <p i18n="@@audit.message.noMessages">No messages yet. Say hello!</p>
+        </div>
+        }
+      </div>
+
+      <footer class="composer">
+        <textarea pTextarea rows="1" [autoResize]="true" class="composer__input" [placeholder]="composerPlaceholder"
+          [maxlength]="messageMaxLength" [(ngModel)]="draft" (keydown)="onComposerKeydown($event)"></textarea>
+        <button type="button" class="send-btn" [disabled]="!draft.trim()" (click)="send()" pTooltip="Send"
+          i18n-pTooltip="@@audit.message.send" tooltipPosition="top">
+          <app-draw-icon icon="pi pi-send"></app-draw-icon>
+        </button>
+      </footer>
+      } @else {
+      <div class="empty-state empty-state--center">
+        <app-draw-icon icon="pi pi-comments" class="empty-icon"></app-draw-icon>
+        <h3>{{ noSelection.Title }}</h3>
+        <p>{{ noSelection.Hint }}</p>
+      </div>
+      }
+    </section>
+  </div>
+</div>
+
+<!-- ── New Conversation Dialog ────────────────────────────────────── -->
+<p-dialog [(visible)]="showNewDialog" [modal]="true" [draggable]="false" [resizable]="false" [closable]="false"
+  [showHeader]="false" [style]="{ width: newDialogWidth, padding: '0' }" styleClass="no-pad-dialog">
+  <div class="vd-root">
+    <div class="vd-header">
+      <div class="vd-icon"><app-draw-icon icon="pi pi-comments"></app-draw-icon></div>
+      <div class="vd-header-text">
+        <span class="vd-subject" i18n="@@audit.message.newConversation">New Conversation</span>
+        <span class="vd-subtitle" i18n="@@audit.message.newConversationHint">Start a discussion with auditors or clients</span>
+      </div>
+      <button class="vd-close" type="button" (click)="showNewDialog = false" aria-label="Close" i18n-aria-label="@@common.close">
+        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+      </button>
+    </div>
+
+    <div class="vd-body">
+      <div class="field">
+        <label for="comm-participants"><span i18n="@@audit.message.participants">Participants</span> <span class="req">*</span></label>
+        <p-multiselect inputId="comm-participants" [options]="contactOptions()" [(ngModel)]="newParticipantIds" optionLabel="label"
+          optionValue="id" [filter]="true" display="chip" [placeholder]="participantsPlaceholder" appendTo="body"
+          styleClass="w-full">
+          <ng-template let-u #item>
+            <div class="contact-opt">
+              <span class="avatar avatar--sm" [class.avatar--client]="u.role === MessageRoles.Client">{{ initials(u.name) }}</span>
+              <span class="contact-opt__name">{{ u.name }}</span>
+              <span class="tag" [class.tag--client]="u.role === MessageRoles.Client">{{ roleLabel(u.role) }}</span>
+              @if (u.department) {<span class="muted">{{ u.department }}</span>}
+            </div>
+          </ng-template>
+        </p-multiselect>
+      </div>
+
+      <div class="field">
+        <label for="comm-subject"><span i18n="@@audit.message.subject">Subject</span> <span class="req">*</span></label>
+        <input pInputText id="comm-subject" [(ngModel)]="newSubject" [placeholder]="subjectPlaceholder" maxlength="150" />
+      </div>
+
+      <div class="field">
+        <label for="comm-audit-ref" i18n="@@audit.message.auditReference">Audit Reference</label>
+        <input pInputText id="comm-audit-ref" [(ngModel)]="newAuditRef" placeholder="AUD-2026-001" maxlength="50" />
+      </div>
+
+      <div class="field">
+        <label for="comm-message"><span i18n="@@audit.message.message">Message</span> <span class="req">*</span></label>
+        <textarea pTextarea id="comm-message" rows="4" [(ngModel)]="newMessage" [maxlength]="messageMaxLength"></textarea>
+      </div>
+    </div>
+
+    <div class="vd-footer">
+      <button pButton type="button" severity="secondary" [outlined]="true" (click)="showNewDialog = false">
+        <span i18n="@@common.cancel">Cancel</span>
+      </button>
+      <button pButton type="button" [disabled]="!canCreate" (click)="createConversation()">
+        <app-draw-icon icon="pi pi-send"></app-draw-icon>
+        <span i18n="@@audit.message.startConversation">Start Conversation</span>
+      </button>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- ── Confirm Dialog ──────────────────────────────────────────── -->
+<app-confirm-action-dialog [visible]="showConfirmDialog" [action]="deleteAction" [itemName]="confirmTarget?.name ?? ''"
+  (confirmed)="confirmDelete()" (cancelled)="closeConfirm()">
+</app-confirm-action-dialog>

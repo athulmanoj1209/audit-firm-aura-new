@@ -1,0 +1,82 @@
+@let s = snapshot();
+<section class="tracker-page">
+
+  <!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+  <header class="page-header">
+    <div class="page-header__lead">
+      <app-back-button></app-back-button>
+      <div class="page-header__text">
+        <h1 class="page-header__title" i18n="@@audit.auditorTracker.title">Auditor Work Tracker</h1>
+        <p class="page-header__subtitle" i18n="@@audit.auditorTracker.subtitle">
+          Everything one auditor is working on — audits, scopes, tasks, RFIs, findings and recommendations
+        </p>
+      </div>
+    </div>
+    <div class="page-header__controls">
+      <label class="auditor-picker">
+        <span class="auditor-picker__label" i18n="@@audit.auditorTracker.auditor">Auditor</span>
+        <p-select [options]="auditorOptions" optionLabel="label" optionValue="value"
+                  [ngModel]="auditorId()" (ngModelChange)="onAuditorChange($event)"
+                  [filter]="true" filterBy="label" appendTo="body"
+                  placeholder="Select auditor" i18n-placeholder="@@audit.auditorTracker.selectAuditor"
+                  styleClass="auditor-select" ariaLabel="Auditor"></p-select>
+      </label>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════ PROFILE ══════════════════════════ -->
+  <div class="profile-card">
+    <div class="profile-card__who">
+      <span class="profile-card__avatar">{{ s.auditor.initials || initials(s.auditor.name) }}</span>
+      <div class="profile-card__text">
+        <strong class="profile-card__name">{{ s.auditor.name }}</strong>
+        <span class="profile-card__meta">{{ s.auditor.designation }}</span>
+        <div class="profile-card__tags">
+          @if (s.isTeamLead) {
+            <p-tag value="Team Lead" i18n-value="@@audit.auditorTracker.teamLead" severity="info" [rounded]="true"></p-tag>
+          }
+          <p-tag [value]="workloadLevelLabel()" [severity]="workloadSeverity()" [rounded]="true"></p-tag>
+        </div>
+      </div>
+    </div>
+    <div class="profile-card__stats">
+      <div class="profile-stat profile-stat--info" tabindex="0" [pTooltip]="openItemsBreakdown()" tooltipPosition="bottom" tooltipStyleClass="breakdown-tooltip"
+           [attr.aria-label]="'Open work items: ' + s.openItemCount">
+        <span class="profile-stat__value">{{ s.openItemCount }}</span>
+        <span class="profile-stat__label"><ng-container i18n="@@audit.auditorTracker.openWorkItems">Open work items</ng-container> <i class="pi pi-info-circle"></i></span>
+      </div>
+      <div class="profile-stat" [class.profile-stat--danger]="s.overdueItemCount > 0">
+        <span class="profile-stat__value">{{ s.overdueItemCount }}</span>
+        <span class="profile-stat__label" i18n="@@audit.auditorTracker.overdue">Overdue</span>
+      </div>
+      <div class="profile-stat">
+        <span class="profile-stat__value">{{ s.upcoming.length }}</span>
+        <span class="profile-stat__label" i18n="@@audit.auditorTracker.dueSoonShort">Due in {{ UPCOMING_WINDOW_DAYS }} days</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ VIEW TABS ════════════════════════ -->
+  <nav class="view-tabs" role="tablist" aria-label="Tracker views" i18n-aria-label="@@audit.auditorTracker.views">
+    @for (view of views(); track view.id) {
+      <button type="button" role="tab" class="view-tab" [class.view-tab--active]="activeView() === view.id"
+              [attr.aria-selected]="activeView() === view.id" (click)="selectView(view.id)">
+        <i [class]="view.icon"></i>
+        <span>{{ view.label }}</span>
+        @if (view.count !== null) { <span class="view-tab__count">{{ view.count }}</span> }
+      </button>
+    }
+  </nav>
+
+  @switch (activeView()) {
+    @case (Views.History) {
+      <app-auditor-tracker-history [records]="records()" [auditorName]="s.auditor.name" (downloadRequested)="downloadHistory()" />
+    }
+    @case (Views.Download) {
+      <app-auditor-tracker-download [records]="records()" [auditorName]="s.auditor.name" [presetDataset]="downloadPreset()" />
+    }
+    @default {
+      <app-auditor-tracker-current [snapshot]="s" />
+    }
+  }
+</section>

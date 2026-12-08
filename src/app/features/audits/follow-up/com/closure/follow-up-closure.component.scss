@@ -1,0 +1,63 @@
+// ══════════════════════════════════════════════════════════════════════════════
+//  FOLLOW-UP CLOSURE DRAWER — additions on top of finding-closure.component.scss
+//  (loaded first via styleUrls), which supplies the drawer shell, form controls,
+//  info cards, closure-type cards, uploader and footer.
+// ══════════════════════════════════════════════════════════════════════════════
+
+// ── Follow-up status pill (plan statuses) ────────────────────────────────────
+.plan-pill {
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  padding: 3px 10px; border-radius: 20px; font-size: 0.72rem;
+  font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
+  background: var(--surface-hover); color: var(--text-color-secondary);
+
+  &--sm { padding: 1px 8px; font-size: 0.62rem; }
+
+  &--draft       { background: var(--p-slate-100);  color: var(--p-slate-700); }
+  &--in-progress { background: var(--p-blue-50);    color: var(--p-blue-600); }
+  &--on-hold     { background: var(--p-amber-50);   color: var(--p-amber-700); }
+  &--completed   { background: var(--p-green-50);   color: var(--p-green-700); }
+  &--cancelled   { background: var(--p-gray-100);   color: var(--p-gray-600); }
+}
+
+// ── Outcome cards: accents for the outcomes finding closure doesn't have ─────
+.fc-type-card {
+  @each $type, $soft, $strong, $ring in (
+    'exceptions' var(--p-amber-50)  var(--p-amber-600) rgba(217,119,6,.12),
+    'cancelled'  var(--p-slate-100) var(--p-slate-600) rgba(71,85,105,.12)
+  ) {
+    &--#{$type} .fc-type-card__icon { background: $soft; color: $strong; }
+    &--#{$type}.fc-type-card--active {
+      border-color: $strong; background: $soft; box-shadow: 0 0 0 3px $ring;
+      .fc-type-card__label, .fc-type-card__check { color: $strong; }
+    }
+  }
+}
+
+// ── Summary ──────────────────────────────────────────────────────────────────
+.ic-value--ontime { color: var(--p-green-600); font-weight: 600; }
+
+// ── Linked finding row ───────────────────────────────────────────────────────
+.fuc-finding {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+}
+
+// ── Effectiveness rating chips ───────────────────────────────────────────────
+.fuc-rate {
+  display: flex; flex-wrap: wrap; gap: 8px;
+
+  &__chip {
+    all: unset; box-sizing: border-box; cursor: pointer;
+    padding: 0.45rem 0.95rem; border-radius: 20px;
+    border: 1px solid var(--surface-border); background: var(--surface-card);
+    font-size: 0.8rem; font-weight: 500; color: var(--text-color);
+    transition: background .15s, border-color .15s;
+
+    &:hover:not(.fuc-rate__chip--active) { background: var(--surface-hover); }
+    &:focus-visible { outline: 2px solid var(--p-sky-600); outline-offset: 2px; }
+
+    &--active {
+      background: var(--primary-color); border-color: var(--primary-color); color: #fff; font-weight: 600;
+    }
+  }
+}

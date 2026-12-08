@@ -1,0 +1,783 @@
+<div class="fc-drawer" [formGroup]="form">
+
+  <!-- ══════════════════════════ HEADER ══════════════════════════════ -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <div class="drawer-icon-wrap">
+        <i class="pi pi-lock"></i>
+      </div>
+      <div class="drawer-title-block">
+        @if (selectedPlan(); as p) {
+          <div class="fc-eyebrow">
+            <span class="fc-id-pill">{{ p.id }}</span>
+          </div>
+        }
+        @if (isReview) {
+          <h2 class="drawer-title" i18n="@@audit.auditPlan.closure.reviewTitle">Review Audit Plan Closure</h2>
+        } @else {
+          <h2 class="drawer-title" i18n="@@audit.auditPlan.closure.title">Close Audit Plan</h2>
+        }
+        <p class="drawer-subtitle">
+          @if (selectedPlan(); as p) {
+            {{ p.name }}
+          } @else {
+            <span i18n="@@audit.auditPlan.closure.subtitle">Review the plan's scopes, tasks and findings, then record how it is being closed</span>
+          }
+        </p>
+      </div>
+    </div>
+    <div class="dh-right">
+      @if (selectedPlan(); as p) {
+        <p-tag [value]="planStatusLabel(p.status)" [severity]="planStatusSeverity(p.status)"></p-tag>
+      }
+      <button type="button" class="close-btn" (click)="onCancel()" pTooltip="Close" i18n-pTooltip="@@common.close"
+              aria-label="Close" i18n-aria-label="@@common.close" tooltipPosition="left">
+        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ BODY ════════════════════════════════ -->
+  <div class="fc-body">
+
+    <!-- ─── Locate plan: Company → Division → Sub-Division → Audit Plan ── -->
+    @if (!isReview) {
+    <div class="info-card">
+      <div class="info-card__header">
+        <app-draw-icon icon="pi pi-sitemap"></app-draw-icon>
+        <span i18n="@@audit.auditPlan.closure.locatePlan">Locate Audit Plan</span>
+        @if (planOptions().length) {
+          <span class="info-card__header-badge">{{ matchCountLabel(planOptions().length) }}</span>
+        }
+      </div>
+      <div class="info-card__body">
+        <div class="form-grid">
+
+        <!-- Company -->
+        <div class="form-field">
+          <label for="apc-company" class="form-label"><span i18n="@@common.company">Company</span> *</label>
+          <p-select inputId="apc-company" formControlName="company"
+                    [options]="companyOptions()" optionLabel="label" optionValue="value"
+                    [filter]="true" appendTo="body"
+                    [placeholder]="placeholders.Company"
+                    emptyMessage="No companies with open audit plans" i18n-emptyMessage="@@audit.auditPlan.closure.noCompanies"
+                    [invalid]="isInvalid('company')" styleClass="w-full"></p-select>
+          @if (isInvalid('company')) { <small class="error-text">{{ errors.Company }}</small> }
+        </div>
+
+        <!-- Division -->
+        <div class="form-field">
+          <label for="apc-division" class="form-label"><span i18n="@@common.division">Division</span> *</label>
+          <p-select inputId="apc-division" formControlName="division"
+                    [options]="divisionOptions()" optionLabel="label" optionValue="value"
+                    [filter]="true" appendTo="body"
+                    [placeholder]="divisionPlaceholder()"
+                    [invalid]="isInvalid('division')" styleClass="w-full"></p-select>
+          @if (isInvalid('division')) { <small class="error-text">{{ errors.Division }}</small> }
+        </div>
+
+        <!-- Sub-Division (optional filter: a plan covers several sub-divisions) -->
+        <div class="form-field">
+          <label for="apc-subdivision" class="form-label">
+            <span i18n="@@common.subDivision">Sub-Division</span>
+            <span class="optional-label" i18n="@@common.optional">(optional)</span>
+          </label>
+          <p-select inputId="apc-subdivision" formControlName="subDivision"
+                    [options]="subDivisionOptions()" optionLabel="label" optionValue="value"
+                    [filter]="true" [showClear]="true" appendTo="body"
+                    [placeholder]="subDivisionPlaceholder()" styleClass="w-full"></p-select>
+          @if (subDivisionOptions().length) { <small class="hint-text">{{ labels.SubDivisionHint }}</small> }
+        </div>
+
+        <!-- Audit Plan -->
+        <div class="form-field">
+          <label for="apc-plan" class="form-label"><span i18n="@@audit.auditPlan.closure.auditPlan">Audit Plan</span> *</label>
+          <p-select inputId="apc-plan"
+                    formControlName="planId"
+                    [options]="planOptions()"
+                    optionValue="id"
+                    optionLabel="name"
+                    [filter]="true"
+                    filterBy="id,name,company,division"
+                    [showClear]="true"
+                    appendTo="body"
+                    [placeholder]="planPlaceholder()"
+                    emptyMessage="No open audit plans here" i18n-emptyMessage="@@audit.auditPlan.closure.noPlans"
+                    [invalid]="isInvalid('planId')"
+                    styleClass="w-full">
+            <ng-template #selectedItem let-o>
+              <div class="fc-opt fc-opt--selected">
+                <span class="fc-id-pill">{{ o.id }}</span><span class="fc-opt__title">{{ o.name }}</span>
+              </div>
+            </ng-template>
+            <ng-template #item let-o>
+              <div class="fc-opt">
+                <span class="fc-id-pill">{{ o.id }}</span>
+                <div class="fc-opt__text">
+                  <span class="fc-opt__title">{{ o.name }}</span>
+                  <span class="fc-opt__meta">{{ o.period }} · {{ scopeCountLabel(o.totals.scopes, o.totals.openScopes) }}</span>
+                </div>
+                <p-tag [value]="planStatusLabel(o.status)" [severity]="planStatusSeverity(o.status)"></p-tag>
+              </div>
+            </ng-template>
+          </p-select>
+          @if (isInvalid('planId')) { <small class="error-text">{{ errors.Plan }}</small> }
+        </div>
+
+        </div>
+      </div>
+    </div>
+    }
+
+    @if (selectedPlan(); as p) {
+
+      <!-- ─── Plan summary ─────────────────────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-info-circle"></app-draw-icon>
+          <span i18n="@@audit.auditPlan.closure.planSummary">Plan Summary</span>
+        </div>
+        <div class="info-card__body">
+          <div class="ic-grid">
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@common.company">Company</span>
+              <span class="ic-value">{{ p.company }}</span>
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@common.division">Division</span>
+              <span class="ic-value">{{ p.division }}</span>
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.auditPlan.period">Period</span>
+              <span class="ic-value">
+                <app-draw-icon icon="pi pi-calendar" class="ic-icon"></app-draw-icon>
+                {{ p.period }}
+              </span>
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.auditPlan.subDivisions">Sub-Divisions</span>
+              <span class="ic-value">{{ p.subDivisions.length ? p.subDivisions.join(', ') : '—' }}</span>
+            </div>
+          </div>
+
+          <div class="sc-stats">
+            <div class="sc-stat" [class.sc-stat--warn]="p.totals.openScopes > 0">
+              <span class="sc-stat__value">{{ p.totals.scopes - p.totals.openScopes }} / {{ p.totals.scopes }}</span>
+              <span class="sc-stat__label" i18n="@@audit.auditPlan.closure.scopesClosed">Scopes closed</span>
+            </div>
+            <div class="sc-stat" [class.sc-stat--warn]="p.totals.openSubScopes > 0">
+              <span class="sc-stat__value">{{ p.totals.subScopes - p.totals.openSubScopes }} / {{ p.totals.subScopes }}</span>
+              <span class="sc-stat__label" i18n="@@audit.auditPlan.closure.subScopesClosed">Sub-scopes closed</span>
+            </div>
+            <div class="sc-stat" [class.sc-stat--warn]="p.totals.openJobs > 0">
+              <span class="sc-stat__value">{{ p.totals.jobs - p.totals.openJobs }} / {{ p.totals.jobs }}</span>
+              <span class="sc-stat__label" i18n="@@audit.auditPlan.closure.jobsDone">Jobs completed</span>
+            </div>
+            <div class="sc-stat" [class.sc-stat--warn]="p.totals.openTasks > 0">
+              <span class="sc-stat__value">{{ p.totals.tasks - p.totals.openTasks }} / {{ p.totals.tasks }}</span>
+              <span class="sc-stat__label" i18n="@@audit.scope.closure.tasksDone">Tasks completed</span>
+            </div>
+            <div class="sc-stat" [class.sc-stat--warn]="p.totals.openFindings > 0">
+              <span class="sc-stat__value">{{ p.totals.openFindings }}</span>
+              <span class="sc-stat__label" i18n="@@audit.scope.closure.openFindings">Open findings</span>
+            </div>
+            <div class="sc-stat" [class.sc-stat--warn]="p.totals.openRisks > 0">
+              <span class="sc-stat__value">{{ p.totals.risks - p.totals.openRisks }} / {{ p.totals.risks }}</span>
+              <span class="sc-stat__label" i18n="@@audit.auditPlan.closure.risksClosed">Risks closed</span>
+            </div>
+          </div>
+
+          @if (p.description) {
+            <div class="ic-field ic-field--full sc-objective">
+              <span class="ic-label" i18n="@@common.description">Description</span>
+              <span class="ic-value ic-value--desc">{{ p.description }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- ─── Scopes, sub-scopes, jobs & tasks ─────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-sitemap"></app-draw-icon>
+          <span i18n="@@audit.auditPlan.closure.scopes">Scopes &amp; Sub-Scopes</span>
+          @if (p.scopes.length) {
+            <span class="info-card__header-badge">{{ scopeCountLabel(p.totals.scopes, p.totals.openScopes) }}</span>
+          }
+        </div>
+        <div class="info-card__body">
+          @if (p.scopes.length) {
+            <div class="apc-toolbar">
+              <div class="apc-filter" role="group" aria-label="Filter scopes" i18n-aria-label="@@audit.auditPlan.closure.filterScopes">
+                @for (f of listFilters; track f) {
+                  <button type="button" class="apc-filter__btn"
+                          [class.apc-filter__btn--active]="scopeFilter() === f"
+                          [attr.aria-pressed]="scopeFilter() === f"
+                          (click)="scopeFilter.set(f)">
+                    {{ scopeFilterLabels[f] }} <span class="apc-filter__count">{{ scopeFilterCounts()[f] }}</span>
+                  </button>
+                }
+              </div>
+              <div class="apc-toolbar__links">
+                <button type="button" class="apc-link" (click)="expandAll()" i18n="@@audit.auditPlan.closure.expandAll">Expand all</button>
+                <button type="button" class="apc-link" (click)="collapseAll()" i18n="@@audit.auditPlan.closure.collapseAll">Collapse all</button>
+              </div>
+            </div>
+
+            <ul class="apc-tree">
+              @for (n of visibleScopes(); track n.id) {
+                <li class="apc-node" [class.apc-node--open]="isExpanded('scope:' + n.id)">
+                  <button type="button" class="apc-row"
+                          [attr.aria-expanded]="isExpanded('scope:' + n.id)"
+                          (click)="toggle('scope:' + n.id)">
+                    <i class="pi apc-row__chevron" [ngClass]="isExpanded('scope:' + n.id) ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+                    <span class="fc-id-pill">{{ n.id }}</span>
+                    <span class="apc-row__text">
+                      <span class="apc-row__title">{{ n.name }}</span>
+                      <span class="apc-row__meta">
+                        @if (n.scope; as s) {
+                          @if (s.subDivision) { {{ s.subDivision }} · }
+                          {{ s.totalTasks - s.openTasks }} / {{ s.totalTasks }} <span i18n="@@audit.scope.closure.tasksDoneShort">tasks done</span>
+                        } @else {
+                          {{ labels.NoParentScope }}
+                        }
+                        @if (n.subScopes.length) { · {{ subScopeCountLabel(n.subScopes.length) }} }
+                        @if (openFindingCount(n.findings)) {
+                          · <span class="apc-row__warn">{{ openFindingCount(n.findings) }} <span i18n="@@audit.auditPlan.closure.openFindingsShort">open findings</span></span>
+                        }
+                      </span>
+                    </span>
+                    @if (n.scope; as s) {
+                      <p-tag [value]="scopeStatusLabel(s.status)" [severity]="scopeStatusSeverity(s.status)"></p-tag>
+                    }
+                  </button>
+
+                  @if (isExpanded('scope:' + n.id)) {
+                    <div class="apc-node__body">
+                      @if (n.scope; as s) {
+                        <ng-container *ngTemplateOutlet="scopeDetail; context: { $implicit: s, node: n }"></ng-container>
+                      }
+
+                      @if (n.subScopes.length) {
+                        <div class="apc-section-label">
+                          <app-draw-icon icon="pi pi-share-alt"></app-draw-icon>
+                          <span i18n="@@audit.auditPlan.closure.subScopes">Sub-Scopes</span>
+                        </div>
+                        <ul class="apc-tree apc-tree--sub">
+                          @for (sub of n.subScopes; track sub.id) {
+                            <li class="apc-node apc-node--sub" [class.apc-node--open]="isExpanded('sub:' + sub.id)">
+                              <button type="button" class="apc-row"
+                                      [attr.aria-expanded]="isExpanded('sub:' + sub.id)"
+                                      (click)="toggle('sub:' + sub.id)">
+                                <i class="pi apc-row__chevron" [ngClass]="isExpanded('sub:' + sub.id) ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+                                <span class="fc-id-pill">{{ sub.id }}</span>
+                                <span class="apc-row__text">
+                                  <span class="apc-row__title">{{ sub.name }}</span>
+                                  <span class="apc-row__meta">
+                                    {{ sub.totalTasks - sub.openTasks }} / {{ sub.totalTasks }} <span i18n="@@audit.scope.closure.tasksDoneShort">tasks done</span>
+                                    @if (openFindingCount(findingsOf(n, sub))) {
+                                      · <span class="apc-row__warn">{{ openFindingCount(findingsOf(n, sub)) }} <span i18n="@@audit.auditPlan.closure.openFindingsShort">open findings</span></span>
+                                    }
+                                  </span>
+                                </span>
+                                <p-tag [value]="scopeStatusLabel(sub.status)" [severity]="scopeStatusSeverity(sub.status)"></p-tag>
+                              </button>
+                              @if (isExpanded('sub:' + sub.id)) {
+                                <div class="apc-node__body">
+                                  <ng-container *ngTemplateOutlet="scopeDetail; context: { $implicit: sub, node: n }"></ng-container>
+                                </div>
+                              }
+                            </li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                  }
+                </li>
+              } @empty {
+                <li><small class="hint-text" i18n="@@audit.auditPlan.closure.noScopesForFilter">No scopes match this filter.</small></li>
+              }
+            </ul>
+          } @else {
+            <small class="hint-text" i18n="@@audit.auditPlan.closure.noScopes">No audit scopes are linked to this plan.</small>
+          }
+        </div>
+      </div>
+
+      <!-- ─── Findings ─────────────────────────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-flag"></app-draw-icon>
+          <span i18n="@@audit.auditPlan.closure.findings">Findings</span>
+          @if (p.findings.length) {
+            <span class="info-card__header-badge">{{ findingCountLabel(p.totals.findings, p.totals.openFindings) }}</span>
+          }
+        </div>
+        <div class="info-card__body">
+          @if (p.findings.length) {
+            <div class="apc-toolbar">
+              <div class="apc-filter" role="group" aria-label="Filter findings" i18n-aria-label="@@audit.auditPlan.closure.filterFindings">
+                @for (f of listFilters; track f) {
+                  <button type="button" class="apc-filter__btn"
+                          [class.apc-filter__btn--active]="findingFilter() === f"
+                          [attr.aria-pressed]="findingFilter() === f"
+                          (click)="findingFilter.set(f)">
+                    {{ findingFilterLabels[f] }} <span class="apc-filter__count">{{ findingFilterCounts()[f] }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+            <ul class="apc-findings">
+              @for (f of visibleFindings(); track f.id) {
+                <ng-container *ngTemplateOutlet="findingRow; context: { $implicit: f, showScope: true }"></ng-container>
+              } @empty {
+                <li><small class="hint-text" i18n="@@audit.auditPlan.closure.noFindingsForFilter">No findings match this filter.</small></li>
+              }
+            </ul>
+          } @else {
+            <small class="hint-text" i18n="@@audit.auditPlan.closure.noFindings">No findings have been raised on this plan's scopes.</small>
+          }
+        </div>
+      </div>
+
+      <!-- ─── Linked risks (Risk Register) ─────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-shield"></app-draw-icon>
+          <span i18n="@@audit.auditPlan.closure.risks">Linked Risks</span>
+          @if (p.risks.length) {
+            <span class="info-card__header-badge">{{ riskCountLabel(p.totals.risks, p.totals.openRisks) }}</span>
+          }
+        </div>
+        <div class="info-card__body">
+          @if (p.risks.length) {
+            <div class="apc-toolbar">
+              <div class="apc-filter" role="group" aria-label="Filter risks" i18n-aria-label="@@audit.auditPlan.closure.filterRisks">
+                @for (f of listFilters; track f) {
+                  <button type="button" class="apc-filter__btn"
+                          [class.apc-filter__btn--active]="riskFilter() === f"
+                          [attr.aria-pressed]="riskFilter() === f"
+                          (click)="riskFilter.set(f)">
+                    {{ findingFilterLabels[f] }} <span class="apc-filter__count">{{ riskFilterCounts()[f] }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+            <ul class="apc-findings">
+              @for (r of visibleRisks(); track r.id) {
+                <li class="apc-risk" [class.apc-risk--closed]="!r.isOpen">
+                  <span class="fc-id-pill">{{ r.id }}</span>
+                  <span class="apc-risk__text">
+                    <span class="apc-risk__title">{{ r.title }}</span>
+                    <span class="apc-risk__meta">
+                      {{ riskTypeLabel(r.riskType) }} ·
+                      {{ r.division }}@if (r.subDivision && r.subDivision !== r.division) { › {{ r.subDivision }}}
+                      @if (r.owner) { · <app-draw-icon icon="pi pi-user"></app-draw-icon> {{ r.owner }} }
+                    </span>
+                  </span>
+                  <p-tag [value]="riskLevelLabel(r.residualLevel) + ' (' + r.residualScore + ')'" [severity]="riskLevelSeverity(r.residualLevel)"></p-tag>
+                  <p-tag [value]="riskStatusLabel(r.status)" [severity]="riskStatusSeverity(r.status)"></p-tag>
+                </li>
+              } @empty {
+                <li><small class="hint-text" i18n="@@audit.auditPlan.closure.noRisksForFilter">No risks match this filter.</small></li>
+              }
+            </ul>
+          } @else {
+            <small class="hint-text" i18n="@@audit.auditPlan.closure.noRisks">No risks in the Risk Register are linked to this plan.</small>
+          }
+        </div>
+      </div>
+
+      <!-- ─── Closure details ──────────────────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-file-check"></app-draw-icon>
+          <span i18n="@@audit.scope.closure.closureDetails">Closure Details</span>
+        </div>
+        <div class="info-card__body">
+          <div class="form-grid">
+
+            <!-- Closure type -->
+            <div class="form-field form-field--full">
+              <span class="form-label" id="apc-type-label"><span i18n="@@audit.scope.closure.closureType">Closure Type</span> *</span>
+              <div class="fc-type-grid" role="radiogroup" aria-labelledby="apc-type-label">
+                @for (opt of closureTypeOptions; track opt.value) {
+                  <button type="button"
+                          role="radio"
+                          class="fc-type-card"
+                          [ngClass]="'fc-type-card--' + opt.value"
+                          [class.fc-type-card--active]="isClosureType(opt.value)"
+                          [attr.aria-checked]="isClosureType(opt.value)"
+                          [disabled]="readOnly"
+                          (click)="setClosureType(opt.value)">
+                    <span class="fc-type-card__icon"><i class="pi" [ngClass]="opt.icon"></i></span>
+                    <span class="fc-type-card__text">
+                      <span class="fc-type-card__label">{{ opt.label }}</span>
+                      <span class="fc-type-card__desc">{{ opt.desc }}</span>
+                    </span>
+                    @if (isClosureType(opt.value)) {
+                      <app-draw-icon icon="pi pi-check" class="fc-type-card__check"></app-draw-icon>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Completed / Partially completed → completion date + conclusion -->
+            @if (isCompletion()) {
+              <div class="form-field">
+                <label for="apc-completed-on" class="form-label"><span i18n="@@audit.scope.closure.completedOn">Completed On</span> *</label>
+                <p-datepicker inputId="apc-completed-on" formControlName="completedOn"
+                              [maxDate]="today" dateFormat="dd M yy" [showIcon]="true" appendTo="body"
+                              placeholder="Select date" i18n-placeholder="@@common.selectDate"
+                              [invalid]="isInvalid('completedOn')" styleClass="w-full"></p-datepicker>
+                @if (isInvalid('completedOn')) { <small class="error-text">{{ errors.CompletedOn }}</small> }
+              </div>
+              <div class="form-field">
+                <label for="apc-conclusion" class="form-label"><span i18n="@@audit.scope.closure.conclusion">Overall Conclusion</span> *</label>
+                <p-select inputId="apc-conclusion" formControlName="conclusion"
+                          [options]="conclusionOptions" optionLabel="label" optionValue="value"
+                          placeholder="Select conclusion" i18n-placeholder="@@audit.scope.closure.selectConclusion"
+                          appendTo="body" [invalid]="isInvalid('conclusion')" styleClass="w-full"></p-select>
+                @if (isInvalid('conclusion')) { <small class="error-text">{{ errors.Conclusion }}</small> }
+              </div>
+            }
+
+            <!-- Partially completed → limitations -->
+            @if (isPartial()) {
+              <div class="form-field form-field--full">
+                <label for="apc-limitations" class="form-label"><span i18n="@@audit.auditPlan.closure.limitations">Plan Limitations</span> *</label>
+                <textarea pTextarea id="apc-limitations"
+                          formControlName="limitations"
+                          rows="3"
+                          [autoResize]="true"
+                          placeholder="Which scopes, areas or periods of the plan could not be covered, and why…"
+                          i18n-placeholder="@@audit.auditPlan.closure.limitationsPlaceholder"
+                          [class.ng-invalid]="isInvalid('limitations')"
+                          [class.ng-touched]="isInvalid('limitations')"></textarea>
+                <div class="fc-remarks-footer">
+                  @if (isInvalid('limitations')) { <small class="error-text">{{ errors.Limitations }}</small> }
+                  <span class="char-count">{{ limitationsLength() }} / {{ limits.LimitationsMax }}</span>
+                </div>
+              </div>
+            }
+
+            <!-- Cancelled → approver -->
+            @if (isCancelled()) {
+              <div class="form-field form-field--full">
+                <label for="apc-approved-by" class="form-label"><span i18n="@@audit.scope.closure.approvedBy">Cancellation Approved By</span> *</label>
+                <p-select inputId="apc-approved-by" formControlName="approvedBy"
+                          [options]="userOptions()" optionLabel="fullName" optionValue="id"
+                          [filter]="true" filterBy="fullName,designation,email" [showClear]="true" appendTo="body"
+                          placeholder="Select user" i18n-placeholder="@@audit.scope.closure.approvedByPlaceholder"
+                          emptyMessage="No users found" i18n-emptyMessage="@@audit.scope.closure.noUsers"
+                          [invalid]="isInvalid('approvedBy')" styleClass="w-full">
+                  <ng-template #item let-u>
+                    <div class="fc-opt">
+                      <span class="owner-chip__avatar">{{ initials(u.fullName) }}</span>
+                      <div class="fc-opt__text">
+                        <span class="fc-opt__title">{{ u.fullName }}</span>
+                        @if (u.designation) { <span class="fc-opt__meta">{{ u.designation }}</span> }
+                      </div>
+                    </div>
+                  </ng-template>
+                </p-select>
+                @if (isInvalid('approvedBy')) { <small class="error-text">{{ errors.ApprovedBy }}</small> }
+              </div>
+            }
+
+            <!-- Superseded → replacing plan + coverage note -->
+            @if (isSuperseded()) {
+              <div class="form-field form-field--full">
+                <label for="apc-superseded-by" class="form-label"><span i18n="@@audit.scope.closure.supersededBy">Superseded By</span> *</label>
+                <p-select inputId="apc-superseded-by" formControlName="supersededById"
+                          [options]="supersedeOptions()" optionValue="id" optionLabel="name"
+                          [filter]="true" filterBy="id,name" [showClear]="true" appendTo="body"
+                          placeholder="Select the audit plan that replaces this one" i18n-placeholder="@@audit.auditPlan.closure.supersededByPlaceholder"
+                          emptyMessage="No other open audit plans in this division" i18n-emptyMessage="@@audit.auditPlan.closure.noSupersedeOptions"
+                          [invalid]="isInvalid('supersededById')" styleClass="w-full">
+                  <ng-template #selectedItem let-o>
+                    <div class="fc-opt fc-opt--selected">
+                      <span class="fc-id-pill">{{ o.id }}</span><span class="fc-opt__title">{{ o.name }}</span>
+                    </div>
+                  </ng-template>
+                  <ng-template #item let-o>
+                    <div class="fc-opt">
+                      <span class="fc-id-pill">{{ o.id }}</span>
+                      <div class="fc-opt__text">
+                        <span class="fc-opt__title">{{ o.name }}</span>
+                        <span class="fc-opt__meta">{{ o.period }}</span>
+                      </div>
+                      <p-tag [value]="planStatusLabel(o.status)" [severity]="planStatusSeverity(o.status)"></p-tag>
+                    </div>
+                  </ng-template>
+                </p-select>
+                <small class="hint-text">
+                  <span i18n="@@audit.auditPlan.closure.supersededByHint">Open audit plans in</span>
+                  {{ p.company }} › {{ p.division }}
+                </small>
+                @if (isInvalid('supersededById')) { <small class="error-text">{{ errors.SupersededBy }}</small> }
+              </div>
+
+              <div class="form-field form-field--full">
+                <label for="apc-coverage-note" class="form-label">
+                  <span i18n="@@audit.scope.closure.coverageNote">Coverage Note</span>
+                  <span class="optional-label" i18n="@@common.optional">(optional)</span>
+                </label>
+                <textarea pTextarea id="apc-coverage-note"
+                          formControlName="coverageNote"
+                          rows="3"
+                          [autoResize]="true"
+                          placeholder="How the replacing plan covers this plan's remaining scopes…"
+                          i18n-placeholder="@@audit.auditPlan.closure.coverageNotePlaceholder"
+                          [class.ng-invalid]="isInvalid('coverageNote')"
+                          [class.ng-touched]="isInvalid('coverageNote')"></textarea>
+                <div class="fc-remarks-footer">
+                  @if (isInvalid('coverageNote')) { <small class="error-text">{{ errors.CoverageNoteMax }}</small> }
+                  <span class="char-count">{{ coverageNoteLength() }} / {{ limits.CoverageNoteMax }}</span>
+                </div>
+              </div>
+            }
+
+            <!-- Open scopes / sub-scopes / scope jobs / tasks / findings / risks → closing is blocked -->
+            @if (closeBlockedNote(); as blocked) {
+              <div class="form-field form-field--full">
+                <div class="fc-note fc-note--error" role="alert">
+                  <app-draw-icon icon="pi pi-ban"></app-draw-icon>
+                  <span>{{ blocked }}</span>
+                </div>
+              </div>
+            }
+
+            <!-- Evidence -->
+            <div class="form-field form-field--full">
+              <label class="form-label">
+                <span i18n="@@audit.scope.closure.evidence">Closure Evidence</span>
+                @if (evidenceRequired()) { * } @else { <span class="optional-label" i18n="@@common.optional">(optional)</span> }
+              </label>
+              @if (!readOnly) {
+              <p-fileupload #uploader
+                            mode="advanced"
+                            [multiple]="true"
+                            [accept]="upload.Accept"
+                            [maxFileSize]="upload.MaxFileSizeBytes"
+                            [auto]="false"
+                            [customUpload]="true"
+                            [showUploadButton]="false"
+                            [showCancelButton]="false"
+                            (onSelect)="onFilesSelected($event)"
+                            styleClass="custom-fileupload"
+                            [class.custom-fileupload--invalid]="evidenceInvalid">
+                <ng-template #content>
+                  <div class="upload-drop-zone">
+                    <div class="upload-drop-zone__icon-wrap">
+                      <app-draw-icon icon="pi pi-cloud-upload"></app-draw-icon>
+                    </div>
+                    <p class="upload-drop-zone__title" i18n="@@audit.findings.dragDropFiles">Drag &amp; drop files here</p>
+                    <span class="upload-drop-zone__or" i18n="@@common.or">or</span>
+                    <button type="button" class="upload-browse-btn" (click)="uploader.choose()">
+                      <app-draw-icon icon="pi pi-upload"></app-draw-icon> <span i18n="@@audit.findings.browseFiles">Browse files</span>
+                    </button>
+                    <p class="upload-drop-zone__hint" i18n="@@audit.findings.fileUploadHint">Supports PDF, Word, Excel, PowerPoint, Images (Max 10MB)</p>
+                  </div>
+                </ng-template>
+              </p-fileupload>
+              }
+              <!-- Review mode: evidence already attached to the request -->
+              @if (reviewState.storedEvidence().length) {
+                <ul class="file-list">
+                  @for (file of reviewState.storedEvidence(); track file.name; let i = $index) {
+                    <li class="file-list__item">
+                      <app-draw-icon icon="pi pi-paperclip" class="file-list__icon"></app-draw-icon>
+                      <span class="file-list__name">{{ file.name }}</span>
+                      <span class="file-list__size">{{ formatFileSize(file.size) }}</span>
+                      @if (!readOnly) {
+                        <button type="button" class="file-list__remove" (click)="reviewState.removeStoredFile(i)" aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+                          <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else if (readOnly) {
+                <small class="hint-text" i18n="@@audit.scope.closure.noEvidence">No evidence attached.</small>
+              }
+              @if (evidence().length) {
+                <ul class="file-list">
+                  @for (file of evidence(); track file.name + file.size; let i = $index) {
+                    <li class="file-list__item">
+                      <app-draw-icon icon="pi pi-file" class="file-list__icon"></app-draw-icon>
+                      <span class="file-list__name">{{ file.name }}</span>
+                      <span class="file-list__size">{{ formatFileSize(file.size) }}</span>
+                      <button type="button" class="file-list__remove" (click)="removeFile(i)" aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+                        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (evidenceInvalid) { <small class="error-text">{{ errors.Evidence }}</small> }
+            </div>
+
+            <!-- Remarks -->
+            <div class="form-field form-field--full">
+              <label for="apc-remarks" class="form-label"><span i18n="@@audit.scope.closure.remarks">Closure Remarks</span> *</label>
+              <textarea pTextarea id="apc-remarks"
+                        formControlName="remarks"
+                        rows="5"
+                        [autoResize]="true"
+                        placeholder="Summarise the plan's coverage, key results and why it is being closed…"
+                        i18n-placeholder="@@audit.auditPlan.closure.remarksPlaceholder"
+                        [class.ng-invalid]="isInvalid('remarks')"
+                        [class.ng-touched]="isInvalid('remarks')"></textarea>
+              <div class="fc-remarks-footer">
+                @if (isInvalid('remarks')) {
+                  <small class="error-text">{{ form.controls.remarks.errors?.['required'] ? errors.RemarksRequired : errors.RemarksMax }}</small>
+                } @else if (reviewState.context; as ctx) {
+                  <small class="hint-text">
+                    <span i18n="@@audit.scope.closure.submittedByHint">Submitted by</span>
+                    {{ ctx.submittedBy }} · {{ ctx.submittedAt | date:'dd MMM yyyy' }}
+                  </small>
+                } @else {
+                  <small class="hint-text">
+                    <span i18n="@@audit.scope.closure.closedByHint">Recorded as</span>
+                    {{ currentUser.fullName }} · {{ today | date:'dd MMM yyyy' }}
+                  </small>
+                }
+                <span class="char-count">{{ remarksLength() }} / {{ limits.RemarksMax }}</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="fc-empty">
+        <app-draw-icon icon="pi pi-list-check" class="fc-empty__icon"></app-draw-icon>
+        <p class="fc-empty__title" i18n="@@audit.auditPlan.closure.emptyTitle">Select an audit plan to continue</p>
+        <p class="fc-empty__hint" i18n="@@audit.auditPlan.closure.emptyHint">Pick the company and division first. Completed, closed, cancelled and inactive plans are not listed.</p>
+      </div>
+    }
+
+    <!-- ─── Review mode: request, decision and reviewer comments ────── -->
+    @if (isReview) {
+      <app-closure-review-panel [state]="reviewState" [submitted]="submitted"></app-closure-review-panel>
+    }
+  </div>
+
+  <!-- ══════════════════════════ FOOTER ══════════════════════════════ -->
+  <div class="drawer-footer">
+    @if (!isReview) {
+      <span class="fc-footer-hint" i18n="@@audit.auditPlan.closure.footerHint">Closed audit plans are locked for editing.</span>
+      <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+      <p-button label="Close Audit Plan" i18n-label="@@audit.auditPlan.closure.submit"
+                styleClass="sc-submit-btn"
+                [disabled]="!selectedPlan() || !!closeBlockedNote()"
+                (onClick)="onSubmit()"></p-button>
+    } @else if (readOnly) {
+      <p-button label="Close" i18n-label="@@common.close" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+    } @else {
+      <p-button label="Reject" i18n-label="@@closureReview.reject" icon="pi pi-times"
+                styleClass="fc-reject-btn" (onClick)="onReview(ReviewActions.Reject)"></p-button>
+      <p-button label="Approve" i18n-label="@@closureReview.approve" icon="pi pi-check"
+                styleClass="fc-submit-btn"
+                [disabled]="!selectedPlan() || !!closeBlockedNote()"
+                (onClick)="onReview(ReviewActions.Approve)"></p-button>
+    }
+  </div>
+</div>
+
+<!-- ══════════ One scope / sub-scope: details, jobs → tasks, findings ══════════ -->
+<ng-template #scopeDetail let-s let-node="node">
+  <div class="apc-detail">
+    <div class="apc-detail__meta">
+      <span><app-draw-icon icon="pi pi-calendar"></app-draw-icon> {{ s.timePeriod }}</span>
+      <span><app-draw-icon icon="pi pi-users"></app-draw-icon> {{ s.auditors }}</span>
+    </div>
+
+    <div class="apc-section-label">
+      <app-draw-icon icon="pi pi-briefcase"></app-draw-icon>
+      <span i18n="@@audit.scope.closure.scopeJobs">Scope Jobs</span>
+      <span class="apc-section-label__count">{{ s.jobs.length - openJobCount(s) }} / {{ s.jobs.length }}</span>
+    </div>
+    @if (s.jobs.length) {
+      <ul class="sc-job-list apc-job-list">
+        @for (job of s.jobs; track job.id) {
+          <li class="sc-job-item" [class.sc-job-item--open]="isExpanded('job:' + job.id)">
+            <button type="button" class="sc-job"
+                    [attr.aria-expanded]="isExpanded('job:' + job.id)"
+                    [disabled]="!job.tasks.length"
+                    (click)="toggle('job:' + job.id)">
+              <i class="pi sc-job__chevron" [ngClass]="isExpanded('job:' + job.id) ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+              <span class="fc-id-pill">{{ job.id }}</span>
+              <span class="sc-job__text">
+                <span class="sc-job__title">{{ job.periodLabel }}</span>
+                <span class="sc-job__meta">
+                  <span i18n="@@audit.scope.closure.jobEnds">Ends</span> {{ job.periodEnd | date:'dd MMM yyyy' }}
+                  · {{ completedJobTaskCount(job) }} / {{ job.tasks.length }}
+                  <span i18n="@@audit.scope.closure.tasksDoneShort">tasks done</span>
+                </span>
+              </span>
+              <p-tag [value]="jobStatusLabel(job.status)" [severity]="jobStatusSeverity(job.status)"></p-tag>
+            </button>
+            @if (isExpanded('job:' + job.id)) {
+              <ul class="sc-task-list">
+                @for (task of job.tasks; track task.id) {
+                  <li class="sc-task">
+                    <span class="sc-task__id">{{ task.id }}</span>
+                    <span class="sc-task__text">
+                      <span class="sc-task__title">{{ task.title }}</span>
+                      <span class="sc-task__meta">
+                        <app-draw-icon icon="pi pi-user"></app-draw-icon> {{ task.assignee }}
+                        · <span i18n="@@common.due">Due</span> {{ task.dueDate | date:'dd MMM yyyy' }}
+                      </span>
+                    </span>
+                    <p-tag [value]="taskStatusLabel(task.status)" [severity]="taskStatusSeverity(task.status)"></p-tag>
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <small class="hint-text" i18n="@@audit.scope.closure.noJobs">No scope jobs have been generated for this scope.</small>
+    }
+
+    @if (findingsOf(node, s); as list) {
+      @if (list.length) {
+        <div class="apc-section-label">
+          <app-draw-icon icon="pi pi-flag"></app-draw-icon>
+          <span i18n="@@audit.auditPlan.closure.findings">Findings</span>
+          <span class="apc-section-label__count">{{ openFindingCount(list) }} <span i18n="@@audit.auditPlan.closure.openShort">open</span></span>
+        </div>
+        <ul class="apc-findings">
+          @for (f of list; track f.id) {
+            <ng-container *ngTemplateOutlet="findingRow; context: { $implicit: f, showScope: false }"></ng-container>
+          }
+        </ul>
+      }
+    }
+  </div>
+</ng-template>
+
+<!-- ══════════ One finding row ══════════ -->
+<ng-template #findingRow let-f let-showScope="showScope">
+  <li class="apc-finding" [class.apc-finding--closed]="!f.isOpen">
+    <span class="fc-id-pill">{{ f.id }}</span>
+    <span class="apc-finding__text">
+      <span class="apc-finding__title">{{ f.title }}</span>
+      <span class="apc-finding__meta">
+        @if (showScope) {
+          {{ f.scopeName }}@if (f.subScopeName) { › {{ f.subScopeName }}} ·
+        }
+        @if (f.owner) { <app-draw-icon icon="pi pi-user"></app-draw-icon> {{ f.owner }} · }
+        @if (f.dueDate) { <span i18n="@@common.due">Due</span> {{ f.dueDate | date:'dd MMM yyyy' }} }
+      </span>
+    </span>
+    <span class="sev-chip" [ngClass]="'sev-chip--' + f.severity">{{ severityLabel(f.severity) }}</span>
+    <span class="status-pill status-pill--sm" [ngClass]="'status-pill--' + f.status">
+      <span class="status-pill__dot"></span>{{ findingStatusLabel(f.status) }}
+    </span>
+  </li>
+</ng-template>

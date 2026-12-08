@@ -1,0 +1,96 @@
+@if (state().context; as ctx) {
+  <!-- ─── Request ─────────────────────────────────────────────────── -->
+  <div class="info-card">
+    <div class="info-card__header">
+      <app-draw-icon icon="pi pi-inbox"></app-draw-icon>
+      <span i18n="@@closureReview.request">Closure Request</span>
+      <span class="crp-status" [ngClass]="'crp-status--' + ctx.status">
+        <span class="crp-status__dot"></span>{{ statusLabels[ctx.status] }}
+      </span>
+    </div>
+    <div class="info-card__body">
+      <div class="ic-grid">
+        <div class="ic-field">
+          <span class="ic-label" i18n="@@closureReview.requestId">Request</span>
+          <span class="ic-value"><span class="fc-id-pill">{{ ctx.requestId }}</span></span>
+        </div>
+        <div class="ic-field">
+          <span class="ic-label" i18n="@@closureReview.requestedBy">Requested By</span>
+          <span class="ic-value"><i class="pi pi-user ic-icon"></i>{{ ctx.submittedBy }}</span>
+        </div>
+        <div class="ic-field ic-field--full">
+          <span class="ic-label" i18n="@@closureReview.submittedOn">Submitted On</span>
+          <span class="ic-value"><i class="pi pi-calendar ic-icon"></i>{{ ctx.submittedAt | date:'dd MMM yyyy · h:mm a' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Recorded decision ───────────────────────────────────────── -->
+  @if (ctx.review; as r) {
+    <div class="info-card">
+      <div class="info-card__header">
+        <app-draw-icon icon="pi pi-verified"></app-draw-icon>
+        <span i18n="@@closureReview.decision">Review Decision</span>
+        <span class="crp-status" [ngClass]="'crp-status--' + ctx.status">
+          <span class="crp-status__dot"></span>{{ actionLabels[r.action] }}
+        </span>
+      </div>
+      <div class="info-card__body">
+        <div class="ic-grid">
+          <div class="ic-field">
+            <span class="ic-label" i18n="@@closureReview.reviewedBy">Reviewed By</span>
+            <span class="ic-value"><i class="pi pi-user ic-icon"></i>{{ r.reviewedBy }}</span>
+          </div>
+          <div class="ic-field">
+            <span class="ic-label" i18n="@@closureReview.reviewedOn">Reviewed On</span>
+            <span class="ic-value"><i class="pi pi-calendar ic-icon"></i>{{ r.reviewedAt | date:'dd MMM yyyy · h:mm a' }}</span>
+          </div>
+          @if (r.changedFields.length) {
+            <div class="ic-field ic-field--full">
+              <span class="ic-label" i18n="@@closureReview.changedFields">Changed by Reviewer</span>
+              <span class="crp-changes">
+                @for (f of r.changedFields; track f) { <span class="crp-change">{{ f }}</span> }
+              </span>
+            </div>
+          }
+          <div class="ic-field ic-field--full">
+            <span class="ic-label" i18n="@@closureReview.comments">Comments</span>
+            <span class="ic-value ic-value--desc">{{ r.comments || '—' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <!-- ─── Reviewer comments ─────────────────────────────────────── -->
+    <div class="info-card">
+      <div class="info-card__header">
+        <app-draw-icon icon="pi pi-pen-to-square"></app-draw-icon>
+        <span i18n="@@closureReview.yourReview">Your Review</span>
+      </div>
+      <div class="info-card__body">
+        <div class="fc-note fc-note--info crp-note">
+          <app-draw-icon icon="pi pi-info-circle"></app-draw-icon>
+          <span i18n="@@closureReview.editHint">You can correct the closure details below. Changes are saved only when you approve; rejecting returns the request unchanged.</span>
+        </div>
+        <div class="form-field">
+          <label for="crp-comments" class="form-label">
+            <span i18n="@@closureReview.comments">Comments</span>
+            <span class="optional-label" i18n="@@closureReview.commentsRule">(required to reject)</span>
+          </label>
+          <textarea pTextarea id="crp-comments" [formControl]="state().comments" rows="3" [autoResize]="true"
+                    [maxlength]="limits.CommentsMax" [placeholder]="placeholders.Comments"
+                    [class.ng-invalid]="commentsInvalid()" [class.ng-touched]="commentsInvalid()"></textarea>
+          <div class="fc-remarks-footer">
+            @if (commentsInvalid()) {
+              <small class="error-text">
+                {{ state().comments.hasError('required') ? errors.CommentsRequired : errors.CommentsMax }}
+              </small>
+            }
+            <span class="char-count">{{ state().comments.value.length }} / {{ limits.CommentsMax }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+}

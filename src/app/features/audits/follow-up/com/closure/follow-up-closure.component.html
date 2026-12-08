@@ -1,0 +1,516 @@
+<div class="fc-drawer" [formGroup]="form">
+
+  <!-- ══════════════════════════ HEADER ══════════════════════════════ -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <div class="drawer-icon-wrap">
+        <i class="pi pi-lock"></i>
+      </div>
+      <div class="drawer-title-block">
+        @if (selectedPlan(); as p) {
+          <div class="fc-eyebrow">
+            <span class="fc-id-pill">{{ p.id }}</span>
+            <span class="sev-chip" [ngClass]="'sev-chip--' + p.severity">{{ severityLabel(p.severity) }}</span>
+          </div>
+        }
+        @if (isReview) {
+          <h2 class="drawer-title" i18n="@@audit.followUp.closure.reviewTitle">Review Follow-up Closure</h2>
+        } @else {
+          <h2 class="drawer-title" i18n="@@audit.followUp.closure.title">Close Follow-up</h2>
+        }
+        <p class="drawer-subtitle">
+          @if (selectedPlan(); as p) {
+            {{ p.title }} · {{ p.department }}
+          } @else {
+            <span i18n="@@audit.followUp.closure.subtitle">Record the outcome of a follow-up and close it</span>
+          }
+        </p>
+      </div>
+    </div>
+    <div class="dh-right">
+      @if (selectedPlan(); as p) {
+        <span class="plan-pill" [ngClass]="'plan-pill--' + p.status">
+          <span class="status-pill__dot"></span>{{ planStatusLabel(p.status) }}
+        </span>
+      }
+      <button type="button" class="close-btn" (click)="onCancel()" pTooltip="Close" i18n-pTooltip="@@common.close"
+              aria-label="Close" i18n-aria-label="@@common.close" tooltipPosition="left">
+        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ BODY ════════════════════════════════ -->
+  <div class="fc-body">
+
+   
+
+    <!-- ─── Locate: Company → Division → Sub-Division → Finding → Follow-up ── -->
+    @if (!isReview) {
+    <div class="info-card">
+      <div class="info-card__header">
+        <app-draw-icon icon="pi pi-sitemap"></app-draw-icon>
+        <span i18n="@@audit.followUp.closure.locate">Locate Follow-up</span>
+        @if (matchingPlans().length) {
+          <span class="info-card__header-badge">{{ matchCountLabel(matchingPlans().length) }}</span>
+        }
+      </div>
+      <div class="info-card__body">
+        <div class="form-grid">
+
+          <!-- Company -->
+          <div class="form-field">
+            <label for="fuc-company" class="form-label"><span i18n="@@common.company">Company</span> *</label>
+            <p-select inputId="fuc-company" formControlName="company"
+                      [options]="companyOptions()" optionLabel="label" optionValue="value"
+                      [filter]="true" appendTo="body"
+                      [placeholder]="placeholders.Company"
+                      emptyMessage="No companies with open follow-ups" i18n-emptyMessage="@@audit.followUp.closure.noCompanies"
+                      [invalid]="isInvalid('company')" styleClass="w-full"></p-select>
+            @if (isInvalid('company')) { <small class="error-text">{{ errors.Company }}</small> }
+          </div>
+
+          <!-- Division -->
+          <div class="form-field">
+            <label for="fuc-division" class="form-label"><span i18n="@@common.division">Division</span> *</label>
+            <p-select inputId="fuc-division" formControlName="division"
+                      [options]="divisionOptions()" optionLabel="label" optionValue="value"
+                      [filter]="true" appendTo="body"
+                      [placeholder]="value().company ? orgPlaceholders.Division : orgPlaceholders.CompanyFirst"
+                      [invalid]="isInvalid('division')" styleClass="w-full"></p-select>
+            @if (isInvalid('division')) { <small class="error-text">{{ errors.Division }}</small> }
+          </div>
+
+          <!-- Sub-Division -->
+          <div class="form-field form-field--full">
+            <label for="fuc-subdivision" class="form-label">
+              <span i18n="@@common.subDivision">Sub-Division</span>@if (subDivisionOptions().length) { *}
+            </label>
+            <p-select inputId="fuc-subdivision" formControlName="subDivision"
+                      [options]="subDivisionOptions()" optionLabel="label" optionValue="value"
+                      [filter]="true" appendTo="body"
+                      [placeholder]="subDivisionPlaceholder()"
+                      [invalid]="isInvalid('subDivision')" styleClass="w-full"></p-select>
+            @if (isInvalid('subDivision')) { <small class="error-text">{{ errors.SubDivision }}</small> }
+          </div>
+
+          <!-- Finding -->
+          <div class="form-field form-field--full">
+            <label for="fuc-finding" class="form-label"><span i18n="@@audit.followUp.closure.finding">Finding</span> *</label>
+            <p-select inputId="fuc-finding"
+                      formControlName="findingId"
+                      [options]="matchingFindings()"
+                      optionValue="id"
+                      optionLabel="title"
+                      [filter]="true"
+                      filterBy="id,title,owner.fullName"
+                      [showClear]="true"
+                      appendTo="body"
+                      [placeholder]="findingPlaceholder()"
+                      emptyMessage="No findings with open follow-ups here"
+                      i18n-emptyMessage="@@audit.followUp.closure.noFindings"
+                      [invalid]="isInvalid('findingId')"
+                      styleClass="w-full">
+              <ng-template #selectedItem let-f>
+                <div class="fc-opt fc-opt--selected">
+                  <span class="fc-id-pill">{{ f.id }}</span>
+                  <span class="fc-opt__title">{{ f.title }}</span>
+                </div>
+              </ng-template>
+              <ng-template #item let-f>
+                <div class="fc-opt">
+                  <span class="fc-id-pill">{{ f.id }}</span>
+                  <div class="fc-opt__text">
+                    <span class="fc-opt__title">{{ f.title }}</span>
+                    <span class="fc-opt__meta">{{ f.scope || emptyValue }} · {{ f.owner?.fullName || emptyValue }}</span>
+                  </div>
+                  <span class="sev-chip" [ngClass]="'sev-chip--' + f.severity">{{ severityLabel(f.severity) }}</span>
+                </div>
+              </ng-template>
+            </p-select>
+            @if (isInvalid('findingId')) { <small class="error-text">{{ errors.Finding }}</small> }
+          </div>
+
+          <!-- Follow-up -->
+          <div class="form-field form-field--full">
+            <label for="fuc-plan" class="form-label"><span i18n="@@audit.followUp.closure.followup">Follow-up</span> *</label>
+            <p-select inputId="fuc-plan"
+                      formControlName="planId"
+                      [options]="matchingPlans()"
+                      optionValue="id"
+                      optionLabel="title"
+                      [filter]="true"
+                      filterBy="id,title,department"
+                      appendTo="body"
+                      [placeholder]="planPlaceholder()"
+                      emptyMessage="No open follow-ups for this finding"
+                      i18n-emptyMessage="@@audit.followUp.closure.noFollowups"
+                      [invalid]="isInvalid('planId')"
+                      styleClass="w-full">
+              <ng-template #selectedItem let-p>
+                <div class="fc-opt fc-opt--selected">
+                  <span class="fc-id-pill">{{ p.id }}</span>
+                  <span class="fc-opt__title">{{ p.title }}</span>
+                </div>
+              </ng-template>
+              <ng-template #item let-p>
+                <div class="fc-opt">
+                  <span class="fc-id-pill">{{ p.id }}</span>
+                  <div class="fc-opt__text">
+                    <span class="fc-opt__title">{{ p.title }}</span>
+                    <span class="fc-opt__meta">{{ p.startDate | date:'dd MMM yyyy' }} – {{ p.endDate | date:'dd MMM yyyy' }}</span>
+                  </div>
+                  <span class="plan-pill plan-pill--sm" [ngClass]="'plan-pill--' + p.status">
+                    <span class="status-pill__dot"></span>{{ planStatusLabel(p.status) }}
+                  </span>
+                </div>
+              </ng-template>
+            </p-select>
+            @if (isInvalid('planId')) { <small class="error-text">{{ errors.Followup }}</small> }
+          </div>
+
+        </div>
+      </div>
+    </div>
+    }
+
+    @if (selectedPlan(); as p) {
+
+      <!-- ─── Follow-up summary ────────────────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-info-circle"></app-draw-icon>
+          <span i18n="@@audit.followUp.closure.summary">Follow-up Summary</span>
+        </div>
+        <div class="info-card__body">
+          <div class="ic-grid">
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.followUp.closure.plannedWindow">Planned Window</span>
+              <span class="ic-value">
+                <app-draw-icon icon="pi pi-calendar" class="ic-icon"></app-draw-icon>
+                {{ p.startDate | date:'dd MMM yyyy' }} – {{ p.endDate | date:'dd MMM yyyy' }}
+              </span>
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.followUp.closure.schedule">Schedule</span>
+              @if (daysLate() > 0) {
+                <span class="ic-value ic-value--overdue">{{ overdueLabel(daysLate()) }}</span>
+              } @else {
+                <span class="ic-value ic-value--ontime" i18n="@@audit.followUp.closure.onTime">On time</span>
+              }
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@common.subDivision">Sub-Division</span>
+              <span class="ic-value">{{ p.department || emptyValue }}</span>
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.followUp.closure.findingOwner">Finding Owner</span>
+              @if (selectedFinding(); as f) {
+                <span class="owner-chip">
+                  <span class="owner-chip__avatar">{{ initials(f.owner.fullName) }}</span>
+                  {{ f.owner.fullName || emptyValue }}
+                </span>
+              }
+            </div>
+            @if (p.description) {
+              <div class="ic-field ic-field--full">
+                <span class="ic-label" i18n="@@common.description">Description</span>
+                <span class="ic-value ic-value--desc">{{ p.description }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── Linked finding ───────────────────────────────────────── -->
+      @if (selectedFinding(); as f) {
+        <div class="info-card">
+          <div class="info-card__header">
+            <app-draw-icon icon="pi pi-link"></app-draw-icon>
+            <span i18n="@@audit.followUp.closure.linkedFinding">Linked Finding</span>
+          </div>
+          <div class="info-card__body">
+            <div class="fuc-finding">
+              <span class="fc-id-pill">{{ f.id }}</span>
+              <div class="fc-opt__text">
+                <span class="fc-opt__title">{{ f.title }}</span>
+                <span class="fc-opt__meta">
+                  <span i18n="@@common.dueDate">Due Date</span> {{ f.dueDate | date:'dd MMM yyyy' }}
+                  @if (f.scope) { · {{ f.scope }}@if (f.subscope) { › {{ f.subscope }}} }
+                </span>
+              </div>
+              <span class="status-pill status-pill--sm" [ngClass]="'status-pill--' + f.status">
+                <span class="status-pill__dot"></span>{{ findingStatusLabel(f) }}
+              </span>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (findingOpenNote(); as note) {
+        <div class="fc-note fc-note--warn">
+          <app-draw-icon icon="pi pi-exclamation-triangle"></app-draw-icon>
+          <span>{{ note }}</span>
+        </div>
+      }
+
+      <!-- ─── Closure details ──────────────────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-file-check"></app-draw-icon>
+          <span i18n="@@audit.followUp.closure.details">Closure Details</span>
+        </div>
+        <div class="info-card__body">
+          <div class="form-grid">
+
+            <!-- Outcome -->
+            <div class="form-field form-field--full">
+              <span class="form-label" id="fuc-outcome-label"><span i18n="@@audit.followUp.closure.outcome">Closure Outcome</span> *</span>
+              <div class="fc-type-grid" role="radiogroup" aria-labelledby="fuc-outcome-label">
+                @for (opt of outcomeOptions; track opt.value) {
+                  <button type="button"
+                          role="radio"
+                          class="fc-type-card"
+                          [ngClass]="'fc-type-card--' + opt.value"
+                          [class.fc-type-card--active]="isOutcome(opt.value)"
+                          [attr.aria-checked]="isOutcome(opt.value)"
+                          [disabled]="readOnly"
+                          (click)="setOutcome(opt.value)">
+                    <span class="fc-type-card__icon"><i class="pi" [ngClass]="opt.icon"></i></span>
+                    <span class="fc-type-card__text">
+                      <span class="fc-type-card__label">{{ opt.label }}</span>
+                      <span class="fc-type-card__desc">{{ opt.desc }}</span>
+                    </span>
+                    @if (isOutcome(opt.value)) {
+                      <app-draw-icon icon="pi pi-check" class="fc-type-card__check"></app-draw-icon>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Remediated / Exceptions → delivery details -->
+            @if (isDelivered()) {
+              <div class="form-field">
+                <label for="fuc-actual-end" class="form-label"><span i18n="@@audit.followUp.closure.actualEnd">Actual Completion</span> *</label>
+                <p-datepicker inputId="fuc-actual-end" formControlName="actualEndDate"
+                              [minDate]="p.startDate" [maxDate]="today" dateFormat="dd M yy" [showIcon]="true" appendTo="body"
+                              [placeholder]="placeholders.Date"
+                              [invalid]="isInvalid('actualEndDate')" styleClass="w-full"></p-datepicker>
+                @if (isInvalid('actualEndDate')) { <small class="error-text">{{ errors.ActualEnd }}</small> }
+              </div>
+
+              @if (isExceptions()) {
+                <div class="form-field">
+                  <label for="fuc-carry" class="form-label"><span i18n="@@audit.followUp.closure.carryForward">Carry Open Actions To</span> *</label>
+                  <p-select inputId="fuc-carry" formControlName="carriedForwardToId"
+                            [options]="otherOpenPlans()" optionValue="id" optionLabel="title"
+                            [filter]="true" filterBy="id,title,department" appendTo="body"
+                            [placeholder]="placeholders.OpenFollowup"
+                            emptyMessage="No other open follow-ups" i18n-emptyMessage="@@audit.followUp.closure.noOpenFollowups"
+                            [invalid]="isInvalid('carriedForwardToId')" styleClass="w-full">
+                    <ng-template #selectedItem let-o>
+                      <div class="fc-opt fc-opt--selected"><span class="fc-id-pill">{{ o.id }}</span><span class="fc-opt__title">{{ o.title }}</span></div>
+                    </ng-template>
+                    <ng-template #item let-o>
+                      <div class="fc-opt">
+                        <span class="fc-id-pill">{{ o.id }}</span>
+                        <div class="fc-opt__text">
+                          <span class="fc-opt__title">{{ o.title }}</span>
+                          <span class="fc-opt__meta">{{ o.department }} · {{ planStatusLabel(o.status) }}</span>
+                        </div>
+                      </div>
+                    </ng-template>
+                  </p-select>
+                  @if (isInvalid('carriedForwardToId')) { <small class="error-text">{{ errors.CarryForward }}</small> }
+                </div>
+              }
+
+              <div class="form-field form-field--full">
+                <span class="form-label" id="fuc-effect-label"><span i18n="@@audit.followUp.closure.effectiveness">Remediation Effectiveness</span> *</span>
+                <div class="fuc-rate" role="radiogroup" aria-labelledby="fuc-effect-label">
+                  @for (opt of effectivenessOptions; track opt.value) {
+                    <button type="button" role="radio" class="fuc-rate__chip"
+                            [class.fuc-rate__chip--active]="isEffectiveness(opt.value)"
+                            [attr.aria-checked]="isEffectiveness(opt.value)"
+                            [disabled]="readOnly"
+                            (click)="setEffectiveness(opt.value)">{{ opt.label }}</button>
+                  }
+                </div>
+                @if (isInvalid('effectiveness')) { <small class="error-text">{{ errors.Effectiveness }}</small> }
+              </div>
+            }
+
+            <!-- Superseded → replacing follow-up -->
+            @if (isSuperseded()) {
+              <div class="form-field form-field--full">
+                <label for="fuc-superseded" class="form-label"><span i18n="@@audit.followUp.closure.supersededBy">Superseded By</span> *</label>
+                <p-select inputId="fuc-superseded" formControlName="supersededById"
+                          [options]="otherOpenPlans()" optionValue="id" optionLabel="title"
+                          [filter]="true" filterBy="id,title,department" appendTo="body"
+                          [placeholder]="placeholders.OpenFollowup"
+                          emptyMessage="No other open follow-ups" i18n-emptyMessage="@@audit.followUp.closure.noOpenFollowups"
+                          [invalid]="isInvalid('supersededById')" styleClass="w-full">
+                  <ng-template #selectedItem let-o>
+                    <div class="fc-opt fc-opt--selected"><span class="fc-id-pill">{{ o.id }}</span><span class="fc-opt__title">{{ o.title }}</span></div>
+                  </ng-template>
+                  <ng-template #item let-o>
+                    <div class="fc-opt">
+                      <span class="fc-id-pill">{{ o.id }}</span>
+                      <div class="fc-opt__text">
+                        <span class="fc-opt__title">{{ o.title }}</span>
+                        <span class="fc-opt__meta">{{ o.department }} · {{ planStatusLabel(o.status) }}</span>
+                      </div>
+                    </div>
+                  </ng-template>
+                </p-select>
+                @if (isInvalid('supersededById')) { <small class="error-text">{{ errors.SupersededBy }}</small> }
+              </div>
+            }
+
+            <!-- Cancelled → reason -->
+            @if (isCancelled()) {
+              <div class="form-field form-field--full">
+                <label for="fuc-reason" class="form-label"><span i18n="@@audit.followUp.closure.cancelReason">Cancellation Reason</span> *</label>
+                <p-select inputId="fuc-reason" formControlName="cancellationReason"
+                          [options]="reasonOptions" optionLabel="label" optionValue="value" appendTo="body"
+                          [placeholder]="placeholders.Reason"
+                          [invalid]="isInvalid('cancellationReason')" styleClass="w-full"></p-select>
+                @if (isInvalid('cancellationReason')) { <small class="error-text">{{ errors.Reason }}</small> }
+              </div>
+            }
+
+            <!-- Evidence -->
+            <div class="form-field form-field--full">
+              <label class="form-label">
+                <span i18n="@@audit.followUp.closure.evidence">Closure Evidence</span>
+                @if (isDelivered()) { * } @else { <span class="optional-label" i18n="@@common.optional">(optional)</span> }
+              </label>
+              @if (!readOnly) {
+              <p-fileupload #uploader
+                            mode="advanced"
+                            [multiple]="true"
+                            [accept]="upload.Accept"
+                            [maxFileSize]="upload.MaxFileSizeBytes"
+                            [auto]="false"
+                            [customUpload]="true"
+                            [showUploadButton]="false"
+                            [showCancelButton]="false"
+                            (onSelect)="onFilesSelected($event)"
+                            styleClass="custom-fileupload"
+                            [class.custom-fileupload--invalid]="evidenceInvalid">
+                <ng-template #content>
+                  <div class="upload-drop-zone">
+                    <div class="upload-drop-zone__icon-wrap">
+                      <app-draw-icon icon="pi pi-cloud-upload"></app-draw-icon>
+                    </div>
+                    <p class="upload-drop-zone__title" i18n="@@audit.findings.dragDropFiles">Drag &amp; drop files here</p>
+                    <span class="upload-drop-zone__or" i18n="@@common.or">or</span>
+                    <button type="button" class="upload-browse-btn" (click)="uploader.choose()">
+                      <app-draw-icon icon="pi pi-upload"></app-draw-icon> <span i18n="@@audit.findings.browseFiles">Browse files</span>
+                    </button>
+                    <p class="upload-drop-zone__hint" i18n="@@audit.findings.fileUploadHint">Supports PDF, Word, Excel, PowerPoint, Images (Max 10MB)</p>
+                  </div>
+                </ng-template>
+              </p-fileupload>
+              }
+              <!-- Review mode: evidence already attached to the request -->
+              @if (reviewState.storedEvidence().length) {
+                <ul class="file-list">
+                  @for (file of reviewState.storedEvidence(); track file.name; let i = $index) {
+                    <li class="file-list__item">
+                      <app-draw-icon icon="pi pi-paperclip" class="file-list__icon"></app-draw-icon>
+                      <span class="file-list__name">{{ file.name }}</span>
+                      <span class="file-list__size">{{ formatFileSize(file.size) }}</span>
+                      @if (!readOnly) {
+                        <button type="button" class="file-list__remove" (click)="reviewState.removeStoredFile(i)" aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+                          <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else if (readOnly) {
+                <small class="hint-text" i18n="@@audit.followUp.closure.noEvidence">No evidence attached.</small>
+              }
+              @if (evidence().length) {
+                <ul class="file-list">
+                  @for (file of evidence(); track file.name + file.size; let i = $index) {
+                    <li class="file-list__item">
+                      <app-draw-icon icon="pi pi-file" class="file-list__icon"></app-draw-icon>
+                      <span class="file-list__name">{{ file.name }}</span>
+                      <span class="file-list__size">{{ formatFileSize(file.size) }}</span>
+                      <button type="button" class="file-list__remove" (click)="removeFile(i)" aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+                        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (evidenceInvalid) { <small class="error-text">{{ errors.Evidence }}</small> }
+            </div>
+
+            <!-- Remarks -->
+            <div class="form-field form-field--full">
+              <label for="fuc-remarks" class="form-label"><span i18n="@@audit.followUp.closure.remarks">Closure Remarks</span> *</label>
+              <textarea pTextarea id="fuc-remarks"
+                        formControlName="remarks"
+                        rows="5"
+                        [autoResize]="true"
+                        [placeholder]="placeholders.Remarks"
+                        [class.ng-invalid]="isInvalid('remarks')"
+                        [class.ng-touched]="isInvalid('remarks')"></textarea>
+              <div class="fc-remarks-footer">
+                @if (isInvalid('remarks')) {
+                  <small class="error-text">{{ form.controls.remarks.errors?.['required'] ? errors.RemarksRequired : errors.RemarksMax }}</small>
+                } @else if (reviewState.context; as ctx) {
+                  <small class="hint-text">
+                    <span i18n="@@audit.followUp.closure.submittedByHint">Submitted by</span>
+                    {{ ctx.submittedBy }} · {{ ctx.submittedAt | date:'dd MMM yyyy' }}
+                  </small>
+                } @else {
+                  <small class="hint-text">
+                    <span i18n="@@audit.followUp.closure.closedByHint">Recorded as</span>
+                    {{ currentUser.fullName }} · {{ today | date:'dd MMM yyyy' }}
+                  </small>
+                }
+                <span class="char-count">{{ remarksLength() }} / {{ limits.RemarksMax }}</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="fc-empty">
+        <app-draw-icon icon="pi pi-list-check" class="fc-empty__icon"></app-draw-icon>
+        <p class="fc-empty__title" i18n="@@audit.followUp.closure.emptyTitle">Select a follow-up to continue</p>
+        <p class="fc-empty__hint" i18n="@@audit.followUp.closure.emptyHint">Pick the company, division, sub-division and finding first. Only follow-ups that are In Progress or On Hold are listed.</p>
+      </div>
+    }
+     <!-- ─── Review mode: request, decision and reviewer comments ────── -->
+    @if (isReview) {
+      <app-closure-review-panel [state]="reviewState" [submitted]="submitted"></app-closure-review-panel>
+    }
+  </div>
+
+  <!-- ══════════════════════════ FOOTER ══════════════════════════════ -->
+  <div class="drawer-footer">
+    @if (!isReview) {
+      <span class="fc-footer-hint" i18n="@@audit.followUp.closure.footerHint">Closed follow-ups are locked.</span>
+      <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+      <p-button label="Close Follow-up" i18n-label="@@audit.followUp.closure.submit"
+                icon="pi pi-lock"
+                styleClass="fc-submit-btn"
+                [disabled]="!selectedPlan()"
+                (onClick)="onSubmit()"></p-button>
+    } @else if (readOnly) {
+      <p-button label="Close" i18n-label="@@common.close" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+    } @else {
+      <p-button label="Reject" i18n-label="@@closureReview.reject" icon="pi pi-times"
+                styleClass="fc-reject-btn" (onClick)="onReview(ReviewActions.Reject)"></p-button>
+      <p-button label="Approve" i18n-label="@@closureReview.approve" icon="pi pi-check"
+                styleClass="fc-submit-btn" (onClick)="onReview(ReviewActions.Approve)"></p-button>
+    }
+  </div>
+</div>

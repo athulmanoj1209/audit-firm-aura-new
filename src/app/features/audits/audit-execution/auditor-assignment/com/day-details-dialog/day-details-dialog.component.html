@@ -1,0 +1,50 @@
+<p-dialog [header]="labels.Title" [visible]="!!info()" (visibleChange)="$event ? null : closed.emit()"
+          [modal]="true" [draggable]="false" [resizable]="false" [dismissableMask]="true"
+          [style]="{ width: dialog.Width }" [breakpoints]="dialog.Breakpoints"
+          styleClass="aa-day-dialog" appendTo="body">
+  <div class="aa-day-info" *ngIf="info() as info">
+    <div class="aa-day-info__head">
+      <span class="aa-day-info__name">{{ info.auditorName }}</span>
+      <span class="aa-day-info__meta">{{ info.typeLabel }} · {{ info.dateLabel }}</span>
+    </div>
+
+    <div class="aa-day-info__section">
+      <div class="aa-day-info__label">{{ labels.DayStatus }}</div>
+      <div class="aa-day-info__tags">
+        <span class="aa-day-tag" *ngFor="let t of info.tags" [ngClass]="'aa-day-tag--' + t.tone">{{ t.label }}</span>
+      </div>
+    </div>
+
+    <div class="aa-day-info__section" *ngIf="info.breakdown.hasCapacity">
+      <div class="aa-day-info__label">{{ labels.Capacity }}</div>
+      <div class="aa-day-info__row"><span>{{ labels.Available }}</span><span>{{ formatMinutes(info.breakdown.availableMinutes) }} {{ labels.Hrs }}</span></div>
+      <div class="aa-day-info__row"><span>{{ labels.Overtime }}</span><span>{{ formatMinutes(info.breakdown.overtimeMinutes) }} {{ labels.Hrs }}</span></div>
+      <div class="aa-day-info__row aa-day-info__row--total"><span>{{ labels.Total }}</span><span>{{ formatMinutes(info.breakdown.capacityMinutes) }} {{ labels.Hrs }}</span></div>
+    </div>
+
+    <div class="aa-day-info__section" *ngIf="info.breakdown.hasCapacity">
+      <div class="aa-day-info__label">{{ labels.OtherJobs }}</div>
+      <div class="aa-day-info__row" *ngFor="let j of info.breakdown.otherJobs">
+        <span>{{ j.jobLabel }} <small class="aa-day-info__role">({{ typeLabels[j.type] }})</small></span>
+        <span> {{ formatMinutes(j.minutes) }} {{ labels.Hrs }}</span>
+      </div>
+      <div class="aa-day-info__empty" *ngIf="!info.breakdown.otherJobs.length">{{ labels.NoOtherJobs }}</div>
+    </div>
+
+    <div class="aa-day-info__section">
+      <div class="aa-day-info__label">{{ labels.ThisJob }}</div>
+      <div class="aa-day-info__row"><span>{{ labels.JobWindow }}</span><span>{{ formatMinutes(info.breakdown.jobWindowMinutes) }} {{ labels.Hrs }}</span></div>
+      <div class="aa-day-info__row"><span>{{ enteredLabel() }}</span><span>{{ formatMinutes(info.breakdown.enteredMinutes) }} {{ labels.Hrs }}</span></div>
+    </div>
+
+    <div class="aa-day-info__result">
+      <div class="aa-day-info__row"><span>{{ labels.Remaining }}</span><span>{{ formatMinutes(info.breakdown.remainingMinutes) }} {{ labels.Hrs }}</span></div>
+      <div class="aa-day-info__row aa-day-info__row--max" [class.aa-day-info__row--zero]="info.breakdown.maxMinutes === 0">
+        <span>{{ labels.MaxAssignable }}</span><span>{{ formatMinutes(info.breakdown.maxMinutes) }} {{ labels.Hrs }}</span>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button type="button" class="aa-btn aa-btn--secondary" (click)="closed.emit()">{{ labels.Close }}</button>
+  </ng-template>
+</p-dialog>

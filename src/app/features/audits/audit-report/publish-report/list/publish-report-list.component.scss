@@ -1,0 +1,50 @@
+/* Publish Reports — additions on top of the shared Generate Report list styles */
+
+.pr-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+  color: var(--p-green-600, #16a34a);
+  background: color-mix(in srgb, var(--p-green-500, #22c55e) 10%, transparent);
+  white-space: nowrap;
+
+  .pi { font-size: 12px; }
+}
+
+/* Grid card: labelled Publish button next to the View icon. */
+.pr-publish-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--primary-color);
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: opacity .15s, box-shadow .15s;
+
+  .pi { font-size: 12px; }
+
+  &:hover {
+    opacity: .9;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-color) 30%, transparent);
+  }
+}
+
+/* List row: Publish icon in the primary colour. */
+.icon-btn--publish {
+  color: var(--primary-color) !important;
+
+  &:hover {
+    background: color-mix(in srgb, var(--primary-color) 10%, transparent) !important;
+  }
+}

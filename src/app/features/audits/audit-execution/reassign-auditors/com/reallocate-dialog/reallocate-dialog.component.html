@@ -1,0 +1,182 @@
+<p-dialog [(visible)]="visible" (visibleChange)="$event ? null : onClose()"
+          [modal]="true" [draggable]="false" [resizable]="false"
+          [style]="{ width: dialog.Width }" [breakpoints]="dialog.Breakpoints"
+          styleClass="aa-alloc-dialog" appendTo="body">
+
+  <!-- Header: icon · title · job + period -->
+  <ng-template pTemplate="header">
+    <div class="aa-alloc-head">
+      <span class="aa-alloc-head__icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+        </svg>
+      </span>
+      <div class="aa-alloc-head__text">
+        <span class="aa-alloc-head__title">{{ labels.Title }}</span>
+        <span class="aa-alloc-head__sub">{{ job().jobName }} · {{ periodLabel }}</span>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="aa-alloc">
+
+    <!-- From → To auditors -->
+    <div class="ra-transfer">
+      <div class="ra-party">
+        <span class="ra-avatar ra-avatar--muted">{{ fromAuditor().initials }}</span>
+        <div class="aa-alloc__auditor-info">
+          <span class="aa-alloc__auditor-name">{{ fromAuditor().label }}</span>
+          <span class="aa-alloc__auditor-role">{{ roleName(fromAuditor().role) }}</span>
+        </div>
+      </div>
+      <svg class="ra-transfer__arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+      </svg>
+      <div class="ra-party ra-party--to">
+        <span class="ra-avatar">{{ toAuditor().initials }}</span>
+        <div class="aa-alloc__auditor-info">
+          <span class="aa-alloc__auditor-name">{{ toAuditor().label }}</span>
+          <span class="aa-alloc__auditor-role">{{ roleName(toAuditor().role) }}</span>
+        </div>
+      </div>
+      <span class="aa-alloc__type"
+            [class.aa-alloc__type--preparer]="job().role === AssignmentRoles.Preparer"
+            [class.aa-alloc__type--reviewer]="job().role === AssignmentRoles.Reviewer">{{ roleLabel }}</span>
+    </div>
+
+    <!-- Totals -->
+    <div class="aa-alloc__budget">
+      <div class="aa-alloc__stats">
+        <div class="aa-alloc__stat">
+          <span class="aa-alloc__stat-label"><i class="aa-alloc__dot aa-alloc__dot--others"></i>{{ labels.StatFromRemaining }}</span>
+          <span class="aa-alloc__stat-value">{{ formatMinutes(fromOpenMinutes) }} <small>{{ dayInfoLabels.Hrs }}</small></span>
+        </div>
+        <div class="aa-alloc__stat">
+          <span class="aa-alloc__stat-label">{{ labels.StatReleased }}</span>
+          <span class="aa-alloc__stat-value">{{ formatMinutes(releasedMinutes) }} <small>{{ dayInfoLabels.Hrs }}</small></span>
+        </div>
+        <div class="aa-alloc__stat aa-alloc__stat--accent">
+          <span class="aa-alloc__stat-label"><i class="aa-alloc__dot aa-alloc__dot--mine"></i>{{ labels.StatAssigned }}</span>
+          <span class="aa-alloc__stat-value">{{ formatMinutes(assignedMinutes) }} <small>{{ dayInfoLabels.Hrs }}</small></span>
+        </div>
+        <div class="aa-alloc__stat">
+          <span class="aa-alloc__stat-label">{{ labels.StatJob }}</span>
+          <span class="ra-period">{{ periodLabel }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day table -->
+    <div class="aa-alloc__table-wrap">
+      <table class="aa-alloc__table">
+        <thead>
+          <tr>
+            <th>{{ allocLabels.Date }}</th>
+            <th>{{ allocLabels.Status }}</th>
+            <th class="aa-alloc__col-view">{{ dayInfoLabels.Title }}</th>
+            <th class="aa-alloc__col-num">
+              {{ allocLabels.Available }}
+              <span class="aa-alloc__info" [pTooltip]="labels.AvailableHint" tooltipPosition="top" appendTo="body" tabindex="0"
+                    [attr.aria-label]="labels.AvailableHint">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+              </span>
+            </th>
+            <th class="ra-col-from">
+              {{ fromColumn(fromAuditor().label) }}
+              <span class="aa-alloc__info" [pTooltip]="labels.FromHint" tooltipPosition="top" appendTo="body" tabindex="0"
+                    [attr.aria-label]="labels.FromHint">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+              </span>
+            </th>
+            <th class="aa-alloc__col-time">{{ toColumn(toAuditor().label) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of rows; trackBy: trackRow"
+              [class.aa-alloc__row--off]="d.locked"
+              [class.aa-alloc__row--set]="minutesOf(d) > 0">
+            <td>
+              <div class="aa-alloc__date">
+                <span class="aa-alloc__weekday">{{ d.weekday }}</span>
+                <span class="aa-alloc__daymonth">{{ d.dayMonth }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="aa-alloc__pill" [ngClass]="'aa-alloc__pill--' + d.tone">{{ d.note }}</span>
+            </td>
+            <td class="aa-alloc__col-view">
+              <button type="button" class="aa-alloc__icon-btn" (click)="openDayInfo(d)"
+                      [pTooltip]="dayMessages.ViewDay" tooltipPosition="top" appendTo="body"
+                      [attr.aria-label]="dayMessages.ViewDay">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </td>
+            <td class="aa-alloc__col-num">
+              <div class="aa-alloc__avail">
+                <span class="aa-alloc__max" [class.aa-alloc__max--zero]="d.maxMinutes === 0">
+                  {{ formatMinutes(d.maxMinutes) }} <small>{{ dayInfoLabels.Hrs }}</small>
+                </span>
+                <span class="aa-alloc__use" *ngIf="d.maxMinutes > 0">
+                  <span class="aa-alloc__use-fill" [style.width.%]="usePct(d)"></span>
+                </span>
+              </div>
+            </td>
+            <td class="ra-col-from">
+              <div class="ra-from" [class.ra-from--released]="isReleased(d)" [class.ra-from--zero]="d.fromMinutes === 0">
+                <span class="ra-from__value">{{ formatMinutes(fromShown(d)) }} <small>{{ dayInfoLabels.Hrs }}</small></span>
+                <s class="ra-from__was" *ngIf="isReleased(d)">{{ formatMinutes(d.fromMinutes) }}</s>
+              </div>
+            </td>
+            <td class="aa-alloc__col-time">
+              <span class="aa-alloc__dash" *ngIf="d.locked">—</span>
+              <ng-container *ngIf="!d.locked">
+                <div class="aa-alloc__time" [class.aa-alloc__time--invalid]="isOverMax(d)"
+                     [class.aa-alloc__time--set]="minutesOf(d) > 0">
+                  <input type="number" inputmode="numeric" class="aa-alloc__time-input"
+                         min="0" [max]="maxHours(d)" step="1"
+                         [ngModel]="d.hours" (ngModelChange)="onInput(d, 'hours', $event)"
+                         (blur)="normalize(d)" (focus)="$any($event.target).select()"
+                         [attr.aria-label]="hoursAriaLabel(d.label)" />
+                  <span class="aa-alloc__time-unit">{{ allocLabels.HourSuffix }}</span>
+                  <span class="aa-alloc__time-sep"></span>
+                  <input type="number" inputmode="numeric" class="aa-alloc__time-input"
+                         min="0" max="55" [step]="minuteStep"
+                         [ngModel]="d.minutes" (ngModelChange)="onInput(d, 'minutes', $event)"
+                         (blur)="normalize(d)" (focus)="$any($event.target).select()"
+                         [attr.aria-label]="minutesAriaLabel(d.label)" />
+                  <span class="aa-alloc__time-unit">{{ allocLabels.MinuteSuffix }}</span>
+                </div>
+                <small class="aa-alloc__time-error" *ngIf="isOverMax(d)">{{ allocationMaxHint(formatMinutes(d.maxMinutes)) }}</small>
+              </ng-container>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Footer: draft total · actions -->
+  <ng-template pTemplate="footer">
+    <div class="aa-alloc-foot">
+      <span class="aa-alloc-foot__total" [class.aa-alloc-foot__total--empty]="!totalLabel">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        {{ totalLabel ?? allocLabels.NoHoursYet }}
+      </span>
+      <div class="aa-alloc-foot__actions">
+        <button type="button" class="ra-btn ra-btn--secondary" (click)="onClose()">{{ allocLabels.Cancel }}</button>
+        <button type="button" class="ra-btn ra-btn--primary" (click)="onApply()">{{ allocLabels.Apply }}</button>
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<app-day-details-dialog [info]="dayInfo" [enteredLabel]="labels.EnteredForNew" (closed)="closeDayInfo()"></app-day-details-dialog>

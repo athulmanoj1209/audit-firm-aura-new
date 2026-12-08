@@ -1,0 +1,68 @@
+// Day details modal (moved from auditor-assignment.component.scss).
+$surface:        var(--surface-card);
+$surface-alt:    var(--surface-ground);
+$border:         var(--surface-border);
+$text-primary:   var(--text-color);
+$text-secondary: var(--text-color-secondary);
+$error:          var(--p-red-500);
+$radius-sm:      6px;
+$radius-md:      10px;
+
+.aa-day-info {
+  display: flex; flex-direction: column; gap: 14px;
+
+  &__head { display: flex; flex-direction: column; gap: 2px; }
+  &__name { font-size: 15px; font-weight: 700; color: $text-primary; }
+  &__meta { font-size: 12px; color: $text-secondary; }
+
+  &__section {
+    display: flex; flex-direction: column; gap: 6px;
+    padding-top: 10px; border-top: 1px solid $border;
+  }
+
+  &__label {
+    font-size: 11px; font-weight: 700; letter-spacing: .4px;
+    text-transform: uppercase; color: $text-secondary;
+  }
+
+  &__tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  &__row {
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: 13px; color: $text-primary;
+    span:last-child { font-weight: 600; white-space: nowrap; }
+
+    &--total { padding-top: 4px; border-top: 1px dashed $border; font-weight: 600; }
+    &--max   { font-size: 14px; font-weight: 700; color: var(--p-green-600); }
+    &--zero  { color: $error; }
+  }
+
+  &__role  { color: $text-secondary; }
+  &__empty { font-size: 13px; color: $text-secondary; }
+
+  &__result {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 10px 12px; border-radius: $radius-md;
+    background: $surface-alt; border: 1px solid $border;
+  }
+}
+
+.aa-day-tag {
+  padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600;
+
+  &--ok   { background: color-mix(in srgb, var(--p-green-500) 15%, transparent); color: var(--p-green-700); }
+  &--warn { background: color-mix(in srgb, var(--p-amber-500) 18%, transparent); color: var(--p-amber-700); }
+  &--off  { background: color-mix(in srgb, $error 12%, transparent); color: $error; }
+}
+
+.aa-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 18px; font-size: 14px; font-weight: 600; height: 38px;
+  border-radius: $radius-sm; cursor: pointer; transition: all .18s ease;
+
+  &--secondary {
+    background: $surface; color: $text-primary; border: 1.5px solid $border;
+    &:hover { border-color: var(--text-color-secondary); background: $surface-alt; }
+  }
+}

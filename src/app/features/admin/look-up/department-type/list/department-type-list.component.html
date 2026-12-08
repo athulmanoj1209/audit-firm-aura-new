@@ -1,0 +1,140 @@
+<div class="dept-type-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-header__top">
+      <div class="page-header__title-group">
+        <app-back-button></app-back-button>
+        <div class="page-title-block">
+          <h2 class="page-title" i18n="@@admin.departmentType.title">Department Types</h2>
+          <p class="page-subtitle" i18n="@@admin.departmentType.subtitle">Define and manage department types across client organizations</p>
+        </div>
+      </div>
+      <div class="page-header__actions">
+        <p-button [label]="labels.NewDepartmentType" styleClass="department-type-btn" (onClick)="openAddDialog()"></p-button>
+      </div>
+    </div>
+    <div class="page-header__filters">
+      <span class="p-input-icon-left search-wrapper page-header__search relative">
+        <app-draw-icon icon="pi pi-search" class="start-3 top-[15.1px] absolute"></app-draw-icon>
+        <input pInputText type="text" placeholder="Search by Department Type" [(ngModel)]="searchQuery"
+          i18n-placeholder="@@admin.departmentType.searchPlaceholder"
+          (input)="onSearch()" class="search-input" />
+      </span>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  @if (filteredTypes.length === 0) {
+    <div class="ev-empty ev-empty--standalone">
+      <app-draw-icon icon="pi pi-sitemap"></app-draw-icon>
+      <span i18n="@@admin.departmentType.empty">No department types found.</span>
+      <button class="ev-empty__btn" (click)="openAddDialog()"><span i18n="@@admin.departmentType.addDepartmentTypeButton">+ Add Department Type</span></button>
+    </div>
+  }
+
+  <!-- List -->
+  @if (filteredTypes.length > 0) {
+    <div class="it-list">
+      <div class="list-header">
+        <span class="list-header__cell col-id" i18n="@@common.number">#</span>
+        <span class="list-header__cell col-name sortable" i18n="@@admin.departmentType.columnName" (click)="toggleSort('name')">DEPARTMENT TYPE <i class="sort-icon" [class.pi-sort-alt]="sortField !== 'name'" [class.pi-sort-amount-up-alt]="sortField === 'name' && sortDir === 'asc'" [class.pi-sort-amount-down-alt]="sortField === 'name' && sortDir === 'desc'"></i></span>
+        <span class="list-header__cell col-status" i18n="@@common.statusUppercase">STATUS</span>
+        <span class="list-header__cell col-date sortable" (click)="toggleSort('createdOn')"><span i18n="@@common.createdOn">CREATED ON</span> <i class="sort-icon" [class.pi-sort-alt]="sortField !== 'createdOn'" [class.pi-sort-amount-up-alt]="sortField === 'createdOn' && sortDir === 'asc'" [class.pi-sort-amount-down-alt]="sortField === 'createdOn' && sortDir === 'desc'"></i></span>
+        <span class="list-header__cell col-actions" i18n="@@common.actionsUppercase">ACTIONS</span>
+      </div>
+
+      @for (dept of pagedTypes; track dept.id; let i = $index) {
+        <article class="it-row" [class.it-row--inactive]="dept.status === 'inactive'">
+
+          <div class="col-id">
+            <span class="ev-id">{{ ((currentPage * pageSize) + i + 1).toString().padStart(2, '0') }}</span>
+          </div>
+
+          <div class="col-name">
+            <span class="ev-title">{{ dept.name }}</span>
+            <span class="ev-uploader">{{ truncate(dept.description, 100) }}</span>
+          </div>
+
+          <div class="col-status">
+            <span class="status-badge"
+              [class.status-badge--active]="dept.status === 'active'"
+              [class.status-badge--inactive]="dept.status === 'inactive'">
+              {{ statusLabel(dept.status) }}
+            </span>
+          </div>
+
+          <div class="col-date">{{ dept.createdOn }}</div>
+
+          <div class="col-actions">
+            <div class="row-actions">
+              <button class="icon-btn" [pTooltip]="labels.View" tooltipPosition="top" (click)="viewType(dept)">
+                <app-draw-icon icon="pi pi-eye"></app-draw-icon>
+              </button>
+              <button class="icon-btn" [pTooltip]="labels.Edit" tooltipPosition="top" (click)="editType(dept)">
+                <app-draw-icon icon="pi pi-pencil"></app-draw-icon>
+              </button>
+              <button
+                class="icon-btn"
+                [class.icon-btn--activate]="dept.status === 'inactive'"
+                [class.icon-btn--deactivate]="dept.status === 'active'"
+                [pTooltip]="dept.status === 'inactive' ? labels.Activate : labels.Deactivate"
+                tooltipPosition="top"
+                (click)="openConfirm(dept)">
+                <app-draw-icon [icon]="dept.status === 'inactive' ? 'pi pi-check-circle' : 'pi pi-ban'"></app-draw-icon>
+              </button>
+            </div>
+          </div>
+
+        </article>
+      }
+    </div>
+  }
+
+  @if (filteredTypes.length > 0) {
+    <app-pagination-bar
+      [pageSize]="pageSize"
+      [totalRecords]="filteredTypes.length"
+      [currentPage]="currentPage"
+      [rowsPerPageOptions]="[10, 25, 50]"
+      (pageChange)="onPageChange($event)"
+      (rowsChange)="onRowsChange($event)">
+    </app-pagination-bar>
+  }
+
+</div>
+
+<!-- Add / Edit Dialog -->
+<p-dialog
+  [(visible)]="showAddDialog"
+  [modal]="true" [draggable]="false" [resizable]="false" [closable]="false" [showHeader]="false"
+  [style]="{ width: '560px', padding: '0' }" styleClass="no-pad-dialog">
+  <app-department-type
+    [mode]="dialogMode"
+    [editItem]="editingItem"
+    (submitted)="onSubmitted($event)"
+    (cancelled)="onDialogCancelled()">
+  </app-department-type>
+</p-dialog>
+
+<!-- View Dialog -->
+@if (viewingItem) {
+  <app-lookup-view-dialog
+    [(visible)]="showViewDialog"
+    icon="pi pi-sitemap"
+    [title]="viewingItem.name"
+    [subtitle]="labels.Details"
+    [active]="viewingItem.status === 'active'"
+    [description]="viewingItem.description"
+    [createdOn]="viewingItem.createdOn">
+  </app-lookup-view-dialog>
+}
+
+<!-- Confirm Dialog -->
+<app-confirm-action-dialog
+  [visible]="showConfirmDialog"
+  [action]="confirmTarget && isBlocked(confirmTarget.id) ? 'Activate' : 'Deactivate'"
+  [itemName]="confirmTarget?.name ?? ''"
+  (confirmed)="confirmToggle()"
+  (cancelled)="closeConfirm()">
+</app-confirm-action-dialog>

@@ -1,0 +1,201 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  styleClass="import-dialog"
+  [style]="{ width: step() === RiskImportSteps.Preview ? dialogWidth.Preview : dialogWidth.Upload }">
+
+  <!-- ── HEADER ── -->
+  <ng-template pTemplate="header">
+    <div class="import-dialog__header">
+      <div class="import-dialog__icon"><app-draw-icon icon="pi pi-file-import"></app-draw-icon></div>
+      <div>
+        <h2 class="import-dialog__title" i18n="@@audit.risk.importRisks">Import Risks</h2>
+        <p class="import-dialog__sub">
+          {{ step() === RiskImportSteps.Upload ? subtitles.Upload : subtitles.Preview }}
+        </p>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- ══════════════ STEP 1 — UPLOAD ══════════════ -->
+  <div *ngIf="step() === RiskImportSteps.Upload" class="upload-step">
+
+    <!-- Template download -->
+    <div class="template-banner">
+      <div class="template-banner__text">
+        <app-draw-icon icon="pi pi-download"></app-draw-icon>
+        <div>
+          <strong i18n="@@audit.risk.downloadExcelTemplate">Download the Excel template</strong>
+          <p i18n="@@audit.risk.importTemplateInstruction">Fill in your risks and upload the completed file below.</p>
+        </div>
+      </div>
+      <button type="button" class="btn-template" (click)="downloadTemplate()">
+        <app-draw-icon icon="pi pi-file-excel"></app-draw-icon> <span i18n="@@audit.risk.downloadTemplate">Download Template</span>
+      </button>
+    </div>
+
+    <!-- Column guide -->
+    <div class="column-guide">
+      <h4 class="column-guide__title" i18n="@@audit.risk.requiredColumns">Required columns</h4>
+      <div class="column-guide__chips">
+        <span class="col-chip col-chip--required" i18n="@@audit.risk.riskTitle">Risk Title</span>
+        <span class="col-chip col-chip--required" i18n="@@audit.risk.riskType">Risk Type</span>
+        <span class="col-chip col-chip--required" i18n="@@common.description">Description</span>
+        <span class="col-chip col-chip--required" i18n="@@common.subDivision">Sub-Division</span>
+        <span class="col-chip col-chip--required" i18n="@@audit.risk.auditPlan">Audit Plan</span>
+        <span class="col-chip col-chip--required" i18n="@@audit.risk.impactScale">Impact (1–5)</span>
+        <span class="col-chip col-chip--required" i18n="@@audit.risk.likelihoodScale">Likelihood (1–5)</span>
+        <span class="col-chip col-chip--required" i18n="@@audit.risk.controlEffectiveness">Control Effectiveness</span>
+        <span class="col-chip col-chip--required" i18n="@@audit.risk.owner">Owner</span>
+        <span class="col-chip" i18n="@@audit.risk.keyControls">Key Controls</span>
+        <span class="col-chip" i18n="@@common.status">Status</span>
+        <!-- <span class="col-chip">Linked Scopes</span> -->
+      </div>
+    </div>
+
+    <!-- File upload zone -->
+    <p-fileupload
+      #fileUp
+      mode="advanced"
+      [accept]="upload.Accept"
+      [maxFileSize]="upload.MaxFileSizeBytes"
+      [auto]="false"
+      [customUpload]="true"
+      (onSelect)="onFileSelected($event)"
+      styleClass="import-fileupload"
+      [showUploadButton]="false"
+      [showCancelButton]="false">
+      <ng-template pTemplate="content">
+        <div class="drop-zone">
+          <div class="drop-zone__icon-wrap"><app-draw-icon icon="pi pi-cloud-upload"></app-draw-icon></div>
+          <p class="drop-zone__title" i18n="@@audit.risk.dragDropFile">Drag &amp; drop your file here</p>
+          <span class="drop-zone__or" i18n="@@common.or"  >or</span>
+          <button type="button" class="btn-browse" (click)="fileUp.choose()">
+            <app-draw-icon icon="pi pi-folder-open"></app-draw-icon> <span i18n="@@audit.risk.browseFile">Browse File</span>
+          </button>
+          <p class="drop-zone__hint" i18n="@@audit.risk.importFileHint">Accepts .csv, .xlsx, .xls — max 10 MB</p>
+        </div>
+      </ng-template>
+    </p-fileupload>
+
+    <!-- Parse error -->
+    <div *ngIf="parseError()" class="parse-error">
+      <app-draw-icon icon="pi pi-exclamation-triangle"></app-draw-icon>
+      <span>{{ parseError() }}</span>
+    </div>
+  </div>
+
+  <!-- ══════════════ STEP 2 — PREVIEW ══════════════ -->
+  <div *ngIf="step() === RiskImportSteps.Preview" class="preview-step">
+
+    <!-- Summary bar -->
+    <div class="summary-bar">
+      <span class="summary-bar__file"><app-draw-icon icon="pi pi-file"></app-draw-icon> {{ fileName() }}</span>
+      <div class="summary-bar__counts">
+        <span class="count-chip count-chip--valid">
+          <app-draw-icon icon="pi pi-check-circle"></app-draw-icon> {{ validRowsLabel(validRows.length) }}
+        </span>
+        <span class="count-chip count-chip--invalid" *ngIf="invalidRows.length">
+          <app-draw-icon icon="pi pi-times-circle"></app-draw-icon> {{ errorRowsLabel(invalidRows.length) }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Preview table -->
+    <div class="preview-table-wrap">
+      <table class="preview-table">
+        <thead>
+          <tr>
+            <th class="col-row">#</th>
+            <th i18n="@@audit.risk.title">Title</th>
+            <th i18n="@@audit.risk.type">Type</th>
+            <th i18n="@@common.subDivision">Sub-Division</th>
+            <th i18n="@@audit.risk.auditPlan">Audit Plan</th>
+            <th class="col-center" i18n="@@audit.risk.impact">Impact</th>
+            <th class="col-center" i18n="@@audit.risk.likelihood">Likelihood</th>
+            <th class="col-center" i18n="@@audit.risk.score">Score</th>
+            <th i18n="@@audit.risk.owner">Owner</th>
+            <th i18n="@@common.status">Status</th>
+            <th class="col-status" i18n="@@audit.risk.validation">Validation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of rows()"
+              class="preview-row"
+              [class.preview-row--error]="!row.valid"
+              [class.preview-row--ok]="row.valid">
+
+            <td class="col-row">{{ row.rowIndex }}</td>
+            <td>
+              <span class="cell-title">{{ row.title || emptyValue }}</span>
+            </td>
+            <td>
+              <span *ngIf="row.riskType" class="type-badge">{{ typeLabel(row.riskType) }}</span>
+              <span *ngIf="!row.riskType" class="cell-empty">{{ emptyValue }}</span>
+            </td>
+            <td>{{ row.department || emptyValue }}</td>
+            <td>{{ auditPlanName(row) }}</td>
+            <td class="col-center">
+              <span class="scale-badge">{{ row.impact ?? emptyValue }}</span>
+            </td>
+            <td class="col-center">
+              <span class="scale-badge">{{ row.likelihood ?? emptyValue }}</span>
+            </td>
+            <td class="col-center">
+              <span class="score-badge"
+                    [class.score--high]="rowScoreLevel(row) === 'high'"
+                    [class.score--medium]="rowScoreLevel(row) === 'medium'"
+                    [class.score--low]="rowScoreLevel(row) === 'low'">
+                {{ row.impact && row.likelihood ? row.impact * row.likelihood : emptyValue }}
+              </span>
+            </td>
+            <td>{{ row.owner || emptyValue }}</td>
+            <td>{{ row.status || defaultStatus }}</td>
+            <td>
+              <span *ngIf="row.valid" class="valid-chip">
+                <app-draw-icon icon="pi pi-check"></app-draw-icon> <span i18n="@@audit.risk.valid">Valid</span>
+              </span>
+              <div *ngIf="!row.valid" class="error-list">
+                <span *ngFor="let err of row.errors" class="error-chip"
+                      [pTooltip]="err" tooltipPosition="left">
+                  <app-draw-icon icon="pi pi-times"></app-draw-icon> {{ errorChipText(err) }}
+                </span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p *ngIf="invalidRows.length > 0" class="skip-note">
+      <app-draw-icon icon="pi pi-info-circle"></app-draw-icon>
+      {{ validRowsImportMessage(validRows.length) }}
+    </p>
+  </div>
+
+  <!-- ── FOOTER ── -->
+  <ng-template pTemplate="footer">
+
+    <!-- Upload step footer -->
+    <div *ngIf="step() === RiskImportSteps.Upload" class="dialog-footer">
+      <button type="button" class="btn-cancel" (click)="close()" i18n="@@common.cancel">Cancel</button>
+    </div>
+
+    <!-- Preview step footer -->
+    <div *ngIf="step() === RiskImportSteps.Preview" class="dialog-footer">
+      <button type="button" class="btn-back" (click)="goBack()">
+        <app-draw-icon icon="pi pi-arrow-left"></app-draw-icon> <span i18n="@@common.back">Back</span>
+      </button>
+      <button type="button" class="btn-cancel" (click)="close()" i18n="@@common.cancel">Cancel</button>
+      <button type="button" class="btn-import"
+              [disabled]="!validRows.length || importing()"
+              (click)="confirmImport()">
+        <app-draw-icon icon="pi pi-file-import"></app-draw-icon>
+        {{ importing() ? importingLabel : importRisksLabel(validRows.length) }}
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>

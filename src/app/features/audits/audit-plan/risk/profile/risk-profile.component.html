@@ -1,0 +1,190 @@
+<div class="drawer-inner">
+
+  <!-- Header -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <div class="drawer-icon-wrap">
+        <app-draw-icon icon="pi pi-shield"></app-draw-icon>
+      </div>
+      <div class="drawer-title-block">
+        <h2 class="drawer-title">{{ risk.title }}</h2>
+        <p class="drawer-subtitle">{{ risk.id }} · {{ riskTypeLabels[risk.riskType] }} · {{ subDivisionName }}</p>
+      </div>
+    </div>
+    <button class="close-btn" aria-label="Close" i18n-aria-label="@@common.close" (click)="onClose()">
+      <app-draw-icon icon="pi pi-times"></app-draw-icon>
+    </button>
+  </div>
+
+  <!-- ═══════════════ SCROLLABLE BODY ═══════════════ -->
+  <div class="risk-detail__body">
+
+    <!-- ── stat cards (overlap the hero) ── -->
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-ic stat-ic--blue"><app-draw-icon icon="pi pi-gauge"></app-draw-icon></span>
+        <div class="stat-txt">
+          <span class="stat-num">{{ risk.inherentScore }} <small>/{{ maxScore }}</small></span>
+          <span class="stat-lbl">{{ inherentRiskLabel(risk.impact, risk.likelihood) }}</span>
+          <span class="stat-bar"><i class="stat-bar__fill stat-bar__fill--inherent" [style.width.%]="scoreBarWidth"></i></span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-ic stat-ic--{{ risk.residualLevel }}"><app-draw-icon icon="pi pi-exclamation-triangle"></app-draw-icon></span>
+        <div class="stat-txt">
+          <span class="stat-num stat-num--{{ risk.residualLevel }}">{{ risk.residualScore }} <small>/{{ maxScore }}</small></span>
+          <span class="stat-lbl">{{ residualRiskLabel(residualLevelLabel(risk.residualLevel)) }}</span>
+          <span class="stat-bar"><i class="stat-bar__fill stat-bar__fill--{{ risk.residualLevel }}" [style.width.%]="residualBarWidth"></i></span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-ic stat-ic--mint"><app-draw-icon icon="pi pi-lock"></app-draw-icon></span>
+        <div class="stat-txt">
+          <span class="stat-num">{{ ceLabels[risk.controlEffectiveness] }}</span>
+          <span class="stat-lbl" i18n="@@audit.risk.controlEffectiveness">Control Effectiveness</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-ic stat-ic--violet"><app-draw-icon icon="pi pi-link"></app-draw-icon></span>
+        <div class="stat-txt">
+          <span class="stat-num">{{ linkedTotal }}</span>
+          <span class="stat-lbl" i18n="@@audit.risk.linkedItems">Linked Items</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ BASIC INFORMATION ═══════════════ -->
+    <div class="sec-card">
+      <div class="sec-head">
+        <span class="sec-ic sec-ic--blue"><app-draw-icon icon="pi pi-info-circle"></app-draw-icon></span>
+        <h3 i18n="@@audit.risk.basicInformation">Basic Information</h3>
+      </div>
+
+      <div class="kv-grid">
+        <div class="kv">
+          <span class="kv__k" i18n="@@audit.risk.riskId">Risk ID</span>
+          <span class="kv__v"><strong>{{ risk.id }}</strong></span>
+        </div>
+        <div class="kv">
+          <span class="kv__k" i18n="@@audit.risk.riskType">Risk Type</span>
+          <span class="kv__v"><span class="type-badge type-badge--{{ risk.riskType }}">{{ riskTypeLabels[risk.riskType] }}</span></span>
+        </div>
+        <div class="kv">
+          <span class="kv__k" i18n="@@common.status">Status</span>
+          <span class="kv__v"><span class="status-chip risk-status--{{ risk.status }}">{{ statusLabel(risk.status) }}</span></span>
+        </div>
+        <div class="kv">
+          <span class="kv__k" i18n="@@audit.risk.residualLevel">Residual Level</span>
+          <span class="kv__v">
+            <span class="residual-pill residual--{{ risk.residualLevel }}">
+              <i class="pi" [ngClass]="residualLevelIcons[risk.residualLevel]"></i>
+              {{ residualLevelLabel(risk.residualLevel) }}
+            </span>
+          </span>
+        </div>
+        <div class="kv">
+          <span class="kv__k" i18n="@@common.company">Company</span>
+          <span class="kv__v">
+            <span class="org-avatar">{{ companyName.slice(0, 2).toUpperCase() }}</span>{{ companyName }}
+          </span>
+        </div>
+        <div class="kv">
+          <span class="kv__k" i18n="@@common.division">Division</span>
+          <span class="kv__v"><app-draw-icon icon="pi pi-map-marker" class="kv-ic"></app-draw-icon>{{ divisionName }}</span>
+        </div>
+        <div class="kv">
+          <span class="kv__k" i18n="@@common.subDivision">Sub-Division</span>
+          <span class="kv__v"><app-draw-icon icon="pi pi-building" class="kv-ic"></app-draw-icon>{{ subDivisionName }}</span>
+        </div>
+        <div class="kv">
+          <span class="kv__k" i18n="@@audit.risk.auditPlan">Audit Plan</span>
+          <span class="kv__v"><app-draw-icon icon="pi pi-calendar" class="kv-ic"></app-draw-icon>{{ auditPlanName }}</span>
+        </div>
+        <div class="kv">
+          <span class="kv__k" i18n="@@audit.risk.riskOwner">Risk Owner</span>
+          <span class="kv__v"><app-draw-icon icon="pi pi-user" class="kv-ic"></app-draw-icon>{{ risk.owner }}</span>
+        </div>
+        <div class="kv">
+          <span class="kv__k" i18n="@@audit.risk.dateIdentified">Date Identified</span>
+          <span class="kv__v"><app-draw-icon icon="pi pi-calendar" class="kv-ic"></app-draw-icon>{{ risk.dateIdentified | date:'MMM d, y' }}</span>
+        </div>
+        <div class="kv">
+          <span class="kv__k" i18n="@@audit.risk.lastUpdated">Last Updated</span>
+          <span class="kv__v"><app-draw-icon icon="pi pi-refresh" class="kv-ic"></app-draw-icon>{{ risk.lastUpdated | date:'MMM d, y' }}</span>
+        </div>
+      </div>
+
+      <div class="notes">
+        <span class="notes__k" i18n="@@audit.risk.riskDescription">Risk Description</span>
+        <p class="notes__v">{{ risk.description }}</p>
+      </div>
+
+      <div class="notes" *ngIf="risk.keyControls">
+        <span class="notes__k"><app-draw-icon icon="pi pi-lock"></app-draw-icon> <span i18n="@@audit.risk.keyControls">Key Controls</span></span>
+        <p class="notes__v">{{ risk.keyControls }}</p>
+      </div>
+    </div>
+
+    <!-- ═══════════════ LINKED ITEMS ═══════════════ -->
+    <div class="sec-card" *ngIf="linkedTotal > 0">
+      <div class="sec-head">
+        <span class="sec-ic sec-ic--violet"><app-draw-icon icon="pi pi-link"></app-draw-icon></span>
+        <h3 i18n="@@audit.risk.linkedItems">Linked Items</h3>
+        <span class="sec-count">{{ linkedTotal }}</span>
+      </div>
+
+      <div class="link-group" *ngIf="risk.linkedScopes.length">
+        <span class="link-group__lbl"><app-draw-icon icon="pi pi-sitemap"></app-draw-icon> <span i18n="@@audit.risk.scopes">Scopes</span></span>
+        <div class="chip-row">
+          <span *ngFor="let s of risk.linkedScopes" class="scope-chip">{{ s }}</span>
+        </div>
+      </div>
+
+      <div class="link-group" *ngIf="risk.linkedFindings.length">
+        <span class="link-group__lbl"><app-draw-icon icon="pi pi-flag"></app-draw-icon> <span i18n="@@audit.risk.findings">Findings</span></span>
+        <div class="chip-row">
+          <span *ngFor="let f of risk.linkedFindings" class="finding-chip">{{ f }}</span>
+        </div>
+      </div>
+
+      <div class="link-group" *ngIf="risk.linkedObservations.length">
+        <span class="link-group__lbl"><app-draw-icon icon="pi pi-eye"></app-draw-icon> <span i18n="@@audit.risk.observations">Observations</span></span>
+        <div class="chip-row">
+          <span *ngFor="let o of risk.linkedObservations" class="obs-chip">{{ o }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════ SUPPORTING EVIDENCE ═══════════════ -->
+    <div class="sec-card" *ngIf="risk.supportingFiles.length">
+      <div class="sec-head">
+        <span class="sec-ic sec-ic--teal"><app-draw-icon icon="pi pi-paperclip"></app-draw-icon></span>
+        <h3 i18n="@@audit.risk.supportingEvidence">Supporting Evidence</h3>
+        <span class="sec-count">{{ risk.supportingFiles.length }}</span>
+      </div>
+
+      <ul class="file-list">
+        <li *ngFor="let f of risk.supportingFiles" class="file-list__item"
+            [class.file-list__item--clickable]="canDownload(f)"
+            (click)="canDownload(f) && downloadFile(f)">
+          <div class="file-list__icon-wrap">
+            <i class="pi" [ngClass]="fileIcon(f.name)"></i>
+          </div>
+          <div class="file-list__info">
+            <span class="file-list__name">{{ f.name }}</span>
+            <span class="file-list__size">{{ formatFileSize(f.size) }}</span>
+          </div>
+          <button type="button" class="file-list__dl" [disabled]="!canDownload(f)"
+                  (click)="$event.stopPropagation(); downloadFile(f)" pTooltip="Download" i18n-pTooltip="@@common.download" aria-label="Download" i18n-aria-label="@@common.download" tooltipPosition="top">
+            <app-draw-icon icon="pi pi-download"></app-draw-icon>
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="drawer-footer">
+    <p-button label="Close" i18n-label="@@common.close" styleClass="cancel-btn" (onClick)="onClose()" type="button"></p-button>
+  </div>
+</div>

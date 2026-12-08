@@ -1,0 +1,110 @@
+/* External Audit Reports — additions on top of the shared Generate Report list styles */
+
+/*
+ * List view: own column set
+ * (Report + ID/file, Company / Division, Firm, Audit Type, Report Type / Period, Report Date, Uploaded, Actions).
+ * minmax(0, …) stops long text from widening a column; the actions column is fixed to fit its 4 buttons.
+ */
+$external-audit-list-cols:
+  minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.4fr) minmax(0, 1.3fr)
+  minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 148px;
+$external-audit-list-gap: 1rem;
+
+/* Grid card: file name spans the full info grid width. */
+.ea-info-item--full {
+  grid-column: 1 / -1;
+}
+
+.list-header,
+.dept-row {
+  grid-template-columns: $external-audit-list-cols;
+  column-gap: $external-audit-list-gap;
+  min-width: 1150px;
+}
+
+/* Match the row's padding + 1px border so the headings sit over their columns. */
+.list-header {
+  padding: 0 calc(1.25rem + 1px);
+}
+
+/* Cells may shrink below their content; long text is cut with an ellipsis (full value in the tooltip). */
+.ea-row {
+  > div {
+    min-width: 0;
+  }
+
+  .cell-name {
+    min-width: 0;
+  }
+
+  .cell-name__text-group,
+  .cell-publisher {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .cell-name__title,
+  .cell-publisher__name,
+  .cell-publisher__role {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ID badge + file-type chip under the report title. */
+.ea-id-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Long audit-type labels ("Information Systems / IT & Security Audit") are truncated inside the tag. */
+.ea-type-tag {
+  display: inline-flex;
+  max-width: 100%;
+  width: fit-content;
+
+  ::ng-deep .p-tag {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  ::ng-deep .p-tag-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .dept-row {
+    grid-template-columns: 1fr;
+    min-width: 0;
+  }
+}
+
+/* File extension chip in the list view. */
+.ea-file-chip {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  padding: 0 6px;
+  border-radius: 20px;
+  color: var(--text-color-secondary);
+  background: var(--surface-ground);
+  border: 1px solid var(--surface-border);
+  cursor: default;
+}
+
+/* Long file names on the grid card. */
+.ea-file-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

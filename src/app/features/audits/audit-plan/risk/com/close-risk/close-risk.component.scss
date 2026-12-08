@@ -1,0 +1,239 @@
+@use '@/assets/drawer-modal.scss' as *;
+
+:host { display: flex; flex-direction: column; height: 100%; width: 100%; }
+.close-risk-content { display: flex; flex-direction: column; height: 100%; background: var(--surface-card); }
+
+// ── Header shell (matches the Add / Edit Risk drawer) ─────────────────────
+.drawer-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; flex-shrink: 0;
+  border-bottom: 1px solid var(--surface-border); background: var(--surface-card);
+}
+.drawer-header-left { display: flex; align-items: center; gap: 12px; }
+.drawer-icon-wrap {
+  width: 40px; height: 40px; border-radius: 8px; flex-shrink: 0;
+  background: var(--surface-hover);
+  display: flex; align-items: center; justify-content: center;
+  .pi { font-size: 18px; color: var(--primary-color); }
+}
+.drawer-title-block { display: flex; flex-direction: column; gap: 2px; }
+.drawer-title    { font-size: 16px; font-weight: 400; color: var(--text-color); margin: 0; }
+.drawer-subtitle { font-size: 11px; color: var(--text-color-secondary); margin: 0; }
+.close-btn {
+  width: 32px; height: 32px; border: 1px solid var(--surface-border); border-radius: 6px;
+  background: var(--surface-card); cursor: pointer; transition: background 0.15s;
+  display: flex; align-items: center; justify-content: center;
+  .pi { font-size: 13px; color: var(--text-color-secondary); }
+  &:hover { background: var(--surface-hover); }
+}
+
+/* Form sections */
+.form-section {
+  display: flex; flex-direction: column; gap: 0.85rem; margin-top: 5px;
+  border: 1px solid var(--surface-border); border-radius: 10px; padding: 1rem 1.25rem;
+  background: var(--surface-hover);
+
+  &__title {
+    margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--primary-color);
+    display: flex; align-items: center; gap: 0.4rem;
+    .pi { font-size: 0.85rem; }
+  }
+}
+
+.form-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+.form-field { display: flex; flex-direction: column; min-width: 0; &--full { grid-column: 1 / -1; } }
+.form-label { font-size: 0.83rem; font-weight: 600; color: var(--text-color); margin-bottom: 0.35rem; }
+.error-text { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--p-red-500); }
+.field-footer { display: flex; align-items: flex-start; gap: 0.5rem; }
+.char-count { margin-inline-start: auto; margin-top: 4px; font-size: 0.72rem; color: var(--text-color-secondary); }
+
+/* Risk summary */
+.risk-summary {
+  display: flex; flex-direction: column; gap: 0.5rem;
+  &__main  { display: flex; align-items: baseline; gap: 0.6rem; min-width: 0; }
+  &__id    { font-size: 0.75rem; font-weight: 700; color: var(--primary-color); white-space: nowrap; }
+  &__title { font-size: 0.92rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__meta  { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  &__owner { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.78rem; color: var(--text-color-secondary); }
+}
+.residual-badge {
+  display: inline-flex; align-items: center; border-radius: 5px;
+  padding: 0.15rem 0.5rem; font-size: 0.72rem; font-weight: 700;
+  &.residual--high   { background: var(--p-red-50); color: var(--p-red-600); }
+  &.residual--medium { background: var(--p-amber-50); color: var(--p-orange-400); }
+  &.residual--low    { background: color-mix(in srgb, var(--p-green-600) 14%, transparent); color: var(--p-green-600); }
+}
+.status-chip {
+  display: inline-flex; align-items: center; border-radius: 999px;
+  padding: 0.15rem 0.6rem; font-size: 0.72rem; font-weight: 600;
+  background: var(--surface-card); color: var(--text-color-secondary); border: 1px solid var(--surface-border);
+}
+
+/* PrimeNG overrides */
+:host ::ng-deep .form-field {
+  .p-inputtext, .p-select, .p-datepicker { width: 100%; }
+  .p-inputtext:not(.p-invalid), .p-select:not(.p-invalid),
+  .p-datepicker .p-inputtext:not(.p-invalid) {
+    border-radius: 8px; padding: 0.55rem 0.9rem; font-size: 0.9rem;
+    color: var(--primary-color); border: 1px solid var(--surface-border); height: 44px;
+  }
+  .p-inputtext::placeholder, .p-select .p-select-label { color: var(--text-color-secondary); }
+  textarea.p-textarea {
+    width: 100%; border-radius: 8px; padding: 0.55rem 0.9rem;
+    font-size: 0.9rem; color: var(--primary-color); border: 1px solid var(--surface-border);
+    resize: vertical; font-family: inherit;
+    &::placeholder { color: var(--text-color-secondary); }
+    &:focus { border-color: var(--primary-color); outline: none; box-shadow: 0 0 0 2px rgba(30,58,138,.15); }
+    &.ng-invalid.ng-touched { border-color: var(--p-red-500); }
+  }
+}
+:host ::ng-deep {
+  p-select.ng-invalid.ng-touched .p-select { border-color: var(--p-red-500) !important; }
+}
+
+/* File upload */
+:host ::ng-deep .custom-fileupload {
+  border: 2px dashed var(--p-blue-200); border-radius: 10px; background: var(--p-blue-100);
+  .p-fileupload-header  { display: none; }
+  .p-fileupload-content { background: transparent; border: none; padding: 0; }
+}
+.upload-drop-zone {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 1.5rem; text-align: center; gap: 0.4rem;
+  &__icon-wrap { width: 48px; height: 48px; border-radius: 50%; background: var(--p-blue-100);
+    display: flex; align-items: center; justify-content: center;
+    .pi { font-size: 1.3rem; color: var(--primary-color); } }
+  &__title { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--text-color); }
+  &__or    { font-size: 0.78rem; color: var(--text-color-secondary); }
+  &__hint  { font-size: 0.75rem; color: var(--text-color-secondary); margin: 0; }
+}
+.upload-browse-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: var(--primary-color); color: #fff; border: none; border-radius: 8px;
+  padding: 0.4rem 1.2rem; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  &:hover { opacity: 0.9; }
+}
+.file-list {
+  list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem;
+  &__item { display: flex; align-items: center; gap: 0.5rem; background: var(--surface-card); border-radius: 8px; padding: 0.45rem 0.75rem; font-size: 0.85rem; }
+  &__icon { color: var(--primary-color); flex-shrink: 0; }
+  &__name { flex: 1; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__size { color: var(--text-color-secondary); font-size: 0.75rem; flex-shrink: 0; }
+  &__remove { background: none; border: none; cursor: pointer; color: var(--text-color-secondary); display: flex; align-items: center;
+    border-radius: 4px; transition: color 0.15s; &:hover { color: var(--p-red-500); } }
+}
+
+/* Final assessment + rating impact */
+.form-grid--3 { grid-template-columns: repeat(3, 1fr); }
+
+/* Locate risk */
+.form-section__badge {
+  margin-inline-start: auto; font-size: 0.72rem; font-weight: 600; color: var(--text-color-secondary);
+  background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: 999px; padding: 0.1rem 0.55rem;
+}
+.cr-opt {
+  display: flex; align-items: center; gap: 0.5rem; min-width: 0;
+  &__id    { font-size: 0.72rem; font-weight: 700; color: var(--primary-color); white-space: nowrap; }
+  &__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* Audit plan gate */
+.plan-card {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;
+  background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  &__row   { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-width: 0; }
+  &__label { font-size: 0.72rem; font-weight: 600; color: var(--text-color-secondary); text-transform: uppercase; letter-spacing: 0.03em; }
+  &__value { font-size: 0.85rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+}
+
+.section-hint { margin: -0.35rem 0 0; font-size: 0.75rem; color: var(--text-color-secondary); }
+
+.org-impact {
+  display: flex; flex-direction: column; gap: 0.4rem;
+  background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  &__row     { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  &__unit    { font-size: 0.72rem; font-weight: 600; color: var(--text-color-secondary); text-transform: uppercase; letter-spacing: 0.03em; min-width: 92px; }
+  &__name    { flex: 1; min-width: 0; font-size: 0.85rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__arrow   { color: var(--text-color-secondary); font-size: 0.75rem; }
+  &__missing { font-size: 0.75rem; color: var(--text-color-secondary); font-style: italic; }
+  .residual-badge.is-changed { outline: 2px solid currentColor; outline-offset: 1px; }
+}
+
+.rating-compare {
+  display: flex; align-items: stretch; gap: 0.75rem;
+  &__arrow { display: flex; align-items: center; color: var(--text-color-secondary); }
+}
+.rating-card {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem;
+  background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  &__label { font-size: 0.72rem; font-weight: 600; color: var(--text-color-secondary); text-transform: uppercase; letter-spacing: 0.03em; }
+  &__meta  { font-size: 0.75rem; color: var(--text-color-secondary); }
+  &__delta { font-size: 0.75rem; font-weight: 700; color: var(--text-color-secondary);
+    &--down { color: var(--p-green-600); }
+    &--up   { color: var(--p-red-600); } }
+}
+
+.close-warning {
+  display: flex; align-items: flex-start; gap: 0.5rem; flex-shrink: 0; margin-bottom: 5px;
+  background: var(--p-amber-50); border: 1px solid var(--p-amber-200); border-radius: 8px;
+  padding: 0.65rem 0.85rem; font-size: 0.8rem; color: var(--p-amber-800);
+  .pi { flex-shrink: 0; margin-top: 1px; }
+}
+
+/* Footer */
+.drawer-footer {
+  display: flex; align-items: center; justify-content: end; gap: 12px;
+  padding: 16px 24px; flex-shrink: 0;
+  background: var(--surface-card); border-top: 1px solid var(--surface-border);
+  position: sticky; z-index: 20;
+  // Span the full drawer width and sit flush on its bottom edge, covering the
+  // .drawer-body padding so scrolled content never shows beneath the footer.
+  bottom: -1.5rem;
+  margin: auto -1.5rem -1.5rem;
+}
+
+/* Breathing room between the last section and the footer. */
+.form-section--last { margin-bottom: 1rem; }
+
+::ng-deep .cancel-btn.p-button {
+  background: var(--surface-hover) !important; border: none !important;
+  color: var(--primary-color) !important; font-weight: 600;
+  padding: 0.7rem 2.5rem; border-radius: 8px !important; min-width: unset; height: auto;
+  &:hover { background: var(--surface-hover) !important; }
+}
+
+:host ::ng-deep .close-risk-btn.p-button {
+  background: var(--p-green-600) !important; border: none !important; color: #fff !important;
+  font-weight: 600; padding: 0.7rem 2rem; border-radius: 8px !important; min-width: unset; height: auto;
+  margin-inline-start: auto;
+  &:hover { opacity: 0.9; }
+}
+
+// Review mode (closure requests): Reject next to Approve, both on the right.
+:host ::ng-deep .approve-risk-btn.p-button,
+:host ::ng-deep .reject-risk-btn.p-button {
+  border: none !important; color: #fff !important;
+  font-weight: 600; padding: 0.7rem 2rem; border-radius: 8px !important; min-width: unset; height: auto;
+  &:disabled { opacity: .5; }
+}
+:host ::ng-deep .approve-risk-btn.p-button {
+  background: var(--p-green-600) !important;
+  &:hover:not(:disabled) { background: var(--p-green-700) !important; }
+}
+:host ::ng-deep .reject-risk-btn.p-button {
+  background: var(--p-red-600) !important;
+  &:hover:not(:disabled) { background: var(--p-red-700) !important; }
+}
+
+.hint-text { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--text-color-secondary); }
+
+// Review panel cards sit below the form sections, with the same spacing.
+.review-panel { display: flex; flex-direction: column; gap: 0.85rem; margin: 0.85rem 0 1rem; }
+
+@media (max-width: 600px) {
+  .form-grid, .form-grid--3, .plan-card { grid-template-columns: 1fr; }
+  .rating-compare { flex-direction: column; &__arrow { transform: rotate(90deg); align-self: center; } }
+}

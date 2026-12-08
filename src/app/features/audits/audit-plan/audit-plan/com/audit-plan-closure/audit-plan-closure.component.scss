@@ -1,0 +1,138 @@
+// Shell, form controls, notes, upload and closure-type cards come from
+// finding-closure.component.scss; stats, job / task rows and footer buttons
+// from scope-closure.component.scss (see styleUrls). Only plan-specific bits live here.
+
+// Five counters on the plan summary.
+.sc-stats { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+
+// ── List toolbar: filter segments + expand / collapse ────────────────────────
+.apc-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+
+  &__links { display: flex; gap: 12px; }
+}
+
+.apc-filter {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--surface-hover);
+
+  &__btn {
+    all: unset; box-sizing: border-box; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 0.3rem 0.7rem; border-radius: 6px;
+    font-size: 0.74rem; font-weight: 600; color: var(--text-color-secondary);
+
+    &:hover { color: var(--text-color); }
+    &:focus-visible { outline: 2px solid var(--p-sky-600); outline-offset: 1px; }
+
+    &--active { background: var(--surface-card); color: var(--text-color); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+  }
+
+  &__count {
+    min-width: 18px; padding: 0 5px; border-radius: 999px; text-align: center;
+    font-size: 0.66rem; background: var(--surface-border); color: var(--text-color);
+  }
+}
+
+.apc-link {
+  all: unset; cursor: pointer; font-size: 0.74rem; font-weight: 600; color: var(--primary-color);
+  &:hover { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid var(--p-sky-600); outline-offset: 2px; border-radius: 2px; }
+}
+
+// ── Scope tree ───────────────────────────────────────────────────────────────
+.apc-tree {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 6px;
+
+  &--sub { gap: 4px; }
+}
+
+.apc-node {
+  border-radius: 8px; background: var(--surface-hover); border: 1px solid transparent;
+
+  &--open { border-color: var(--surface-border); background: var(--surface-card); }
+  &--sub  { background: var(--surface-ground, var(--surface-hover)); }
+
+  &__body { padding: 0 0.75rem 0.75rem 1.75rem; display: flex; flex-direction: column; gap: 0.6rem; }
+}
+
+// Scope / sub-scope row = toggle button for its details.
+.apc-row {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.5rem 0.75rem; border-radius: 8px;
+
+  &:hover { background: var(--surface-hover); }
+  &:focus-visible { outline: 2px solid var(--p-sky-600); outline-offset: -2px; }
+
+  &__chevron { font-size: 0.7rem; color: var(--text-color-secondary); flex-shrink: 0; }
+  &__text  { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  &__title { font-size: 0.86rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__meta  { font-size: 0.7rem; color: var(--text-color-secondary); }
+  &__warn  { color: var(--p-amber-700); font-weight: 600; }
+}
+
+.apc-section-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.68rem; font-weight: 700; color: var(--text-color-secondary);
+  text-transform: uppercase; letter-spacing: .5px;
+  .pi { font-size: 0.7rem; }
+
+  &__count {
+    margin-inline-start: auto; text-transform: none; letter-spacing: 0;
+    font-weight: 600; font-size: 0.7rem;
+  }
+}
+
+// ── One scope's details ──────────────────────────────────────────────────────
+.apc-detail {
+  display: flex; flex-direction: column; gap: 0.5rem;
+
+  &__meta {
+    display: flex; flex-wrap: wrap; gap: 4px 14px;
+    font-size: 0.74rem; color: var(--text-color-secondary);
+    .pi { font-size: 0.68rem; }
+  }
+}
+
+// Nested inside a scrolling tree: no inner scroll.
+.apc-job-list { max-height: none; overflow: visible; }
+
+// ── Findings ─────────────────────────────────────────────────────────────────
+.apc-findings {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 4px;
+}
+
+.apc-finding {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0.45rem 0.6rem; border-radius: 6px;
+  background: var(--surface-hover); border-inline-start: 2px solid var(--p-amber-400);
+
+  &--closed { border-inline-start-color: var(--p-green-400); }
+
+  &__text  { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  &__title { font-size: 0.8rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__meta  { font-size: 0.68rem; color: var(--text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; .pi { font-size: 0.62rem; } }
+
+  .sev-chip, .status-pill { flex-shrink: 0; }
+}
+
+// ── Linked risks: same row shape as findings ─────────────────────────────────
+.apc-risk {
+  @extend .apc-finding;
+
+  &--closed { border-inline-start-color: var(--p-green-400); }
+
+  &__text  { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  &__title { font-size: 0.8rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__meta  { font-size: 0.68rem; color: var(--text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; .pi { font-size: 0.62rem; } }
+
+  p-tag { flex-shrink: 0; }
+}
+
+@media (max-width: 640px) {
+  .apc-node__body { padding-inline-start: 0.75rem; }
+  .apc-finding, .apc-risk { flex-wrap: wrap; }
+}

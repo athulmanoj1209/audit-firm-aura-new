@@ -1,0 +1,303 @@
+<div class="sub-division-drawer-inner" [formGroup]="form">
+
+  <!-- Header -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <div class="drawer-icon-wrap">
+        <app-draw-icon icon="pi pi-sitemap"></app-draw-icon>
+      </div>
+      <div class="drawer-title-block">
+        <h2 class="drawer-title">{{ drawerTitle }}</h2>
+        <p class="drawer-subtitle">{{ drawerSubtitle }}</p>
+      </div>
+    </div>
+    <button class="close-btn" type="button" (click)="onClose()" aria-label="Close" i18n-aria-label="@@common.close">
+      <app-draw-icon icon="pi pi-times"></app-draw-icon>
+    </button>
+  </div>
+
+  <!-- Approval Banner -->
+  @if (approvalMode) {
+  <div class="approval-banner">
+    <app-draw-icon icon="pi pi-info-circle"></app-draw-icon>
+    <span i18n="@@audit.subDivisionOrganization.approvalInstruction">You may view and edit the sub-division details. Add your <strong>approver notes</strong> below and approve or
+      reject.</span>
+  </div>
+  }
+
+  <!-- Body -->
+  <div class="sub-division-drawer-body">
+
+    <!-- Section: Assignment -->
+    <div class="sub-division-section">
+      <div class="sub-division-section-label">
+        <app-draw-icon icon="pi pi-building" class="sub-division-section-icon"></app-draw-icon>
+        <span i18n="@@audit.subDivisionOrganization.assignment">Assignment</span>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col full">
+          <label class="field-label"><span i18n="@@common.company">Company</span> <span class="field-required">*</span></label>
+          <p-select appendTo="body" formControlName="company" [options]="companyOptions" optionLabel="label" optionValue="value"
+            placeholder="Select company" i18n-placeholder="@@audit.subDivisionOrganization.selectCompany" styleClass="form-dropdown" [invalid]="isFieldInvalid('company')">
+          </p-select>
+          <small class="error-hint" *ngIf="isFieldInvalid('company')">
+            {{ getErrorMessage('company') }}
+          </small>
+        </div>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col full">
+          <label class="field-label"><span i18n="@@common.division">Division</span> <span class="field-required">*</span></label>
+          <p-select appendTo="body" formControlName="divisionCode" [options]="divisionOptions" optionLabel="label" optionValue="value"
+            placeholder="Select division" i18n-placeholder="@@audit.subDivisionOrganization.selectDivision" styleClass="form-dropdown" [filter]="true" filterPlaceholder="Search division…" i18n-filterPlaceholder="@@audit.subDivisionOrganization.searchDivision"
+            [invalid]="isFieldInvalid('divisionCode')" [disabled]="!form.get('company')?.value">
+          </p-select>
+          <small class="error-hint" *ngIf="isFieldInvalid('divisionCode')">
+            {{ getErrorMessage('divisionCode') }}
+          </small>
+          <small class="field-hint" *ngIf="!form.get('company')?.value" i18n="@@audit.subDivisionOrganization.selectCompanyFirst">
+            Select a company first to load divisions
+          </small>
+          <!-- divisionOptions only lists divisions with hasSubDivision: true -->
+          <small class="field-hint" *ngIf="form.get('company')?.value && divisionOptions.length === 0" i18n="@@audit.subDivisionOrganization.noEligibleDivisions">
+            This company has no divisions that allow sub-divisions
+          </small>
+        </div>
+      </div>
+    </div>
+
+    <p-divider styleClass="sub-division-divider"></p-divider>
+
+    <!-- Section: Sub-Division Info -->
+    <div class="sub-division-section">
+      <div class="sub-division-section-label">
+        <app-draw-icon icon="pi pi-info-circle" class="sub-division-section-icon"></app-draw-icon>
+        <span i18n="@@audit.subDivisionOrganization.information">Sub-Division Information</span>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col full">
+          <label class="field-label"><span i18n="@@audit.subDivisionOrganization.subDivisionCode">Sub-Division Code</span> <span class="field-required">*</span></label>
+          <input pInputText type="text" formControlName="subDivisionCode" placeholder="e.g. SUBDIV-FIN-001"
+            class="form-input" [class.input-error]="isFieldInvalid('subDivisionCode')" />
+          <small class="error-hint" *ngIf="isFieldInvalid('subDivisionCode')">
+            {{ getErrorMessage('subDivisionCode') }}
+          </small>
+        </div>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col full">
+          <label class="field-label"><span i18n="@@audit.subDivisionOrganization.subDivisionName">Sub-Division Name</span> <span class="field-required">*</span></label>
+          <input pInputText type="text" formControlName="subDivisionName" placeholder="e.g. Finance, IT Security, HR…"
+            class="form-input" [class.input-error]="isFieldInvalid('subDivisionName')" />
+          <small class="error-hint" *ngIf="isFieldInvalid('subDivisionName')">
+            {{ getErrorMessage('subDivisionName') }}
+          </small>
+        </div>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col full">
+          <label class="field-label"><span i18n="@@audit.subDivisionOrganization.subDivisionType">Sub-Division Type</span> <span class="field-required">*</span></label>
+          <p-select appendTo="body" formControlName="subDivisionType" [options]="subDivisionTypeOptions" optionLabel="label"
+            optionValue="value" placeholder="Select type" i18n-placeholder="@@audit.subDivisionOrganization.selectType" styleClass="form-dropdown"
+            [invalid]="isFieldInvalid('subDivisionType')" (onChange)="onSubDivisionTypeChange()">
+          </p-select>
+          <small class="error-hint" *ngIf="isFieldInvalid('subDivisionType')">
+            {{ getErrorMessage('subDivisionType') }}
+          </small>
+        </div>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col full">
+          <label class="field-label">
+            <span i18n="@@audit.subDivisionOrganization.departmentType">Department Type</span>
+            @if (form.get('subDivisionType')?.value === DivisionTypes.Department) {<span class="field-required">*</span>}
+          </label>
+          <p-select appendTo="body" formControlName="departmentType" [options]="departmentTypeOptions" optionLabel="label"
+            optionValue="value" placeholder="Select department type" i18n-placeholder="@@audit.subDivisionOrganization.selectDepartmentType" styleClass="form-dropdown" [filter]="true"
+            filterPlaceholder="Search type…" i18n-filterPlaceholder="@@audit.subDivisionOrganization.searchType" [invalid]="isFieldInvalid('departmentType')">
+          </p-select>
+          <small class="error-hint" *ngIf="isFieldInvalid('departmentType')">
+            {{ getErrorMessage('departmentType') }}
+          </small>
+        </div>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col">
+          <label class="field-label"><span i18n="@@common.status">Status</span> <span class="field-required">*</span></label>
+          <p-select appendTo="body" formControlName="status" [options]="statusOptions" optionLabel="label" optionValue="value"
+            placeholder="Select status" i18n-placeholder="@@audit.subDivisionOrganization.selectStatus" styleClass="form-dropdown" [invalid]="isFieldInvalid('status')">
+          </p-select>
+          <small class="error-hint" *ngIf="isFieldInvalid('status')">
+            {{ getErrorMessage('status') }}
+          </small>
+        </div>
+
+        <div class="sub-division-form-col">
+          <label class="field-label" i18n="@@audit.subDivisionOrganization.numberOfEmployees">Number of Employees</label>
+          <p-inputnumber formControlName="numberOfEmployees" [min]="0" [useGrouping]="false" placeholder="e.g. 25"
+            styleClass="form-inputnumber">
+          </p-inputnumber>
+        </div>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col full">
+          <label class="field-label" i18n="@@audit.subDivisionOrganization.operationalSince">Operational Since</label>
+          <p-datepicker formControlName="operationalSince" view="month" dateFormat="yy-mm"
+            placeholder="Select year/month" i18n-placeholder="@@audit.subDivisionOrganization.selectYearMonth" [showIcon]="true" class="form-datepicker" [maxDate]="today">
+          </p-datepicker>
+          <small class="field-hint" i18n="@@audit.subDivisionOrganization.operationalSinceHint">Month the sub-division was established</small>
+        </div>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col full">
+          <label class="field-label" i18n="@@common.description">Description</label>
+          <textarea pTextarea formControlName="description" rows="3"
+            placeholder="Brief description of this sub-division's function (optional)" i18n-placeholder="@@audit.subDivisionOrganization.descriptionPlaceholder" class="form-textarea">
+              </textarea>
+        </div>
+      </div>
+    </div>
+
+    <p-divider styleClass="sub-division-divider"></p-divider>
+
+    <!-- Section: Personnel -->
+    <div class="sub-division-section">
+      <div class="sub-division-section-label">
+        <app-draw-icon icon="pi pi-id-card" class="sub-division-section-icon"></app-draw-icon>
+        <span i18n="@@audit.subDivisionOrganization.personnelContact">Personnel &amp; Contact</span>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col full">
+          <label class="field-label" i18n="@@audit.subDivisionOrganization.subDivisionHead">Sub-Division Head</label>
+          <p-select appendTo="body" formControlName="subDivisionHead" [options]="userOptions" optionLabel="label" optionValue="value"
+            placeholder="Search user… (optional)" i18n-placeholder="@@audit.subDivisionOrganization.searchUserOptional" styleClass="form-dropdown" [filter]="true"
+            filterPlaceholder="Search by name" i18n-filterPlaceholder="@@audit.subDivisionOrganization.searchByName">
+          </p-select>
+        </div>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col full">
+          <label class="field-label"><span i18n="@@audit.subDivisionOrganization.primaryContactPerson">Primary Contact Person</span> <span class="field-required">*</span></label>
+          <p-select appendTo="body" formControlName="primaryContactPerson" [options]="userOptions" optionLabel="label"
+            optionValue="value" placeholder="Search user…" i18n-placeholder="@@audit.subDivisionOrganization.searchUser" styleClass="form-dropdown" [filter]="true"
+            filterPlaceholder="Search by name" i18n-filterPlaceholder="@@audit.subDivisionOrganization.searchByName" [invalid]="isFieldInvalid('primaryContactPerson')">
+          </p-select>
+          <small class="error-hint" *ngIf="isFieldInvalid('primaryContactPerson')">
+            {{ getErrorMessage('primaryContactPerson') }}
+          </small>
+        </div>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col">
+          <label class="field-label"><span i18n="@@audit.subDivisionOrganization.contactEmail">Contact Email</span> <span class="field-required">*</span></label>
+          <input pInputText type="email" formControlName="contactEmail" placeholder="subdivision@company.ae" class="form-input"
+            [class.input-error]="isFieldInvalid('contactEmail')" />
+          <small class="error-hint" *ngIf="isFieldInvalid('contactEmail')">
+            {{ getErrorMessage('contactEmail') }}
+          </small>
+        </div>
+
+        <div class="sub-division-form-col">
+          <label class="field-label"><span i18n="@@audit.subDivisionOrganization.contactPhone">Contact Phone</span> <span class="field-required">*</span></label>
+          <input pInputText type="tel" formControlName="contactPhone" placeholder="+971 4 000 0000" class="form-input"
+            [class.input-error]="isFieldInvalid('contactPhone')" />
+          <small class="error-hint" *ngIf="isFieldInvalid('contactPhone')">
+            {{ getErrorMessage('contactPhone') }}
+          </small>
+        </div>
+      </div>
+    </div>
+
+    <p-divider styleClass="sub-division-divider"></p-divider>
+
+    <!-- Section: Risk -->
+    <div class="sub-division-section">
+      <div class="sub-division-section-label">
+        <app-draw-icon icon="pi pi-shield" class="sub-division-section-icon"></app-draw-icon>
+        <span i18n="@@audit.subDivisionOrganization.riskAssessment">Risk Assessment</span>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col">
+          <label class="field-label"><span i18n="@@audit.subDivisionOrganization.riskRating">Risk Rating</span> <span class="field-required">*</span></label>
+          <p-select appendTo="body" formControlName="riskRating" [options]="riskRatingOptions" optionLabel="label" optionValue="value"
+            placeholder="Select rating" i18n-placeholder="@@audit.subDivisionOrganization.selectRating" styleClass="form-dropdown" [invalid]="isFieldInvalid('riskRating')">
+          </p-select>
+          <small class="error-hint" *ngIf="isFieldInvalid('riskRating')">
+            {{ getErrorMessage('riskRating') }}
+          </small>
+        </div>
+
+        <div class="sub-division-form-col">
+          <label class="field-label"><span i18n="@@audit.subDivisionOrganization.riskStatus">Risk Status</span> <span class="field-required">*</span></label>
+          <p-select appendTo="body" formControlName="riskStatus" [options]="riskStatusOptions" optionLabel="label" optionValue="value"
+            placeholder="Select risk status" i18n-placeholder="@@audit.subDivisionOrganization.selectRiskStatus" styleClass="form-dropdown" [invalid]="isFieldInvalid('riskStatus')">
+          </p-select>
+          <small class="error-hint" *ngIf="isFieldInvalid('riskStatus')">
+            {{ getErrorMessage('riskStatus') }}
+          </small>
+        </div>
+      </div>
+
+      <div class="sub-division-form-row">
+        <div class="sub-division-form-col">
+          <label class="field-label"><span i18n="@@audit.divisionOrganization.auditStatus">Audit Status</span> <span class="field-required">*</span></label>
+          <p-select appendTo="body" formControlName="auditProgressStatus" [options]="auditStatusOptions" optionLabel="label" optionValue="value"
+            placeholder="Select audit status" i18n-placeholder="@@audit.divisionOrganization.selectAuditStatus" styleClass="form-dropdown" [invalid]="isFieldInvalid('auditProgressStatus')">
+          </p-select>
+          <small class="error-hint" *ngIf="isFieldInvalid('auditProgressStatus')">
+            {{ getErrorMessage('auditProgressStatus') }}
+          </small>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Approver Notes -->
+  @if (approvalMode) {
+  <div class="approver-notes-section" style="margin: 0 16px 16px;">
+    <div class="approver-notes-header">
+      <app-draw-icon icon="pi pi-comment"></app-draw-icon>
+      <span class="approver-notes-title" i18n="@@audit.subDivisionOrganization.approverNotes">Approver Notes</span>
+      <span class="approver-notes-required" i18n="@@audit.subDivisionOrganization.requiredWhenRejecting">Required when rejecting</span>
+    </div>
+    <textarea pTextarea formControlName="approverNotes" placeholder="Add your approver notes here..." i18n-placeholder="@@audit.subDivisionOrganization.approverNotesPlaceholder" [rows]="4"
+      class="field-textarea approver-notes-textarea" [class.input-error]="isInvalidApproverNotes()"></textarea>
+    @if (isInvalidApproverNotes()) {
+    <span class="error-msg"><app-draw-icon icon="pi pi-exclamation-circle"></app-draw-icon> <span i18n="@@audit.subDivisionOrganization.approverNotesRequired">Approver notes are required when rejecting</span></span>
+    }
+  </div>
+  }
+
+  <!-- Footer -->
+  <div class="drawer-footer">
+    @if (approvalMode) {
+    <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onClose()"></p-button>
+    <button type="button" class="btn-reject" (click)="onReject()">
+      <app-draw-icon icon="pi pi-times"></app-draw-icon> <span i18n="@@common.reject">Reject</span>
+    </button>
+    <button type="button" class="btn-approve" (click)="onApprove()">
+      <app-draw-icon icon="pi pi-check"></app-draw-icon> <span i18n="@@common.approve">Approve</span>
+    </button>
+    } @else {
+    <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onClose()"></p-button>
+    <p-button [label]="submitLabel" icon="pi pi-check" styleClass="submit-btn"
+      (onClick)="onSubmit()">
+    </p-button>
+    }
+  </div>
+
+</div>

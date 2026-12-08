@@ -1,0 +1,218 @@
+<div class="rp-wrap" *ngIf="report as rep; else emptyState">
+
+  <!-- ═══════════════ HERO ═══════════════ -->
+  <header class="rp-hero">
+    <div class="rp-hero__bg"></div>
+    <button type="button" class="rp-hero__close" (click)="onClose()" aria-label="Close" i18n-aria-label="@@common.close">
+      <app-draw-icon icon="pi pi-times"></app-draw-icon>
+    </button>
+
+    <div class="rp-hero__main">
+      <div class="rp-hero__avatar">
+        <app-draw-icon icon="pi pi-file-check"></app-draw-icon>
+      </div>
+
+      <div class="rp-hero__identity">
+        <div class="rp-hero__badges">
+          <span class="level-badge" i18n="@@audit.externalAudit.externalAuditReport">External Audit Report</span>
+          <span class="type-badge">{{ auditTypeLabel(rep) }}</span>
+        </div>
+        <h1 class="rp-hero__name" [pTooltip]="rep.title" tooltipPosition="top">{{ rep.title }}</h1>
+        <p class="rp-hero__code">{{ rep.id }}</p>
+
+        <div class="rp-hero__meta">
+          <span class="meta-chip">
+            <span class="meta-dot" [style.background]="companyColor(rep.companyId)"></span>
+            {{ companyLabel(rep.companyId) }}
+          </span>
+          <span class="meta-chip">
+            <app-draw-icon icon="pi pi-building"></app-draw-icon>{{ divisionLabel(rep) }}
+          </span>
+          <span class="meta-chip">
+            <app-draw-icon icon="pi pi-briefcase"></app-draw-icon>{{ rep.auditFirm }}
+          </span>
+          <span class="meta-chip" [class.ea-chip--inactive]="!rep.isActive">
+            <app-draw-icon icon="pi pi-circle-fill"></app-draw-icon>
+            @if (rep.isActive) {
+              <span i18n="@@common.active">Active</span>
+            } @else {
+              <span i18n="@@common.inactive">Inactive</span>
+            }
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════ STATS ═══════════════ -->
+  <section class="rp-stats">
+    <div class="stat-card">
+      <div class="stat-card__icon stat-card__icon--period"><app-draw-icon icon="pi pi-chart-bar"></app-draw-icon></div>
+      <div class="stat-card__body">
+        <span class="stat-card__value">{{ reportTypeLabel(rep) }}</span>
+        <span class="stat-card__label" i18n="@@audit.externalAudit.reportType">Report Type</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card__icon stat-card__icon--zone"><app-draw-icon icon="pi pi-calendar-clock"></app-draw-icon></div>
+      <div class="stat-card__body">
+        <span class="stat-card__value">{{ rep.reportDate | date:'dd MMM yyyy' }}</span>
+        <span class="stat-card__label" i18n="@@audit.externalAudit.reportDate">Report Date</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card__icon stat-card__icon--status"><app-draw-icon icon="pi pi-verified"></app-draw-icon></div>
+      <div class="stat-card__body">
+        <span class="stat-card__value" [pTooltip]="auditOpinionLabel(rep)" tooltipPosition="top">{{ auditOpinionLabel(rep) }}</span>
+        <span class="stat-card__label" i18n="@@audit.externalAudit.auditOpinion">Audit Opinion / Outcome</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ BODY ═══════════════ -->
+  <div class="rp-body">
+
+    <!-- LEFT COLUMN ------------------------------------------ -->
+    <div class="rp-col rp-col--main">
+
+      <section class="panel">
+        <header class="panel__head">
+          <app-draw-icon icon="pi pi-info-circle" class="panel__head-icon"></app-draw-icon>
+          <h2 class="panel__title" i18n="@@audit.externalAudit.reportDetails">Report Details</h2>
+        </header>
+        <div class="panel__body info-grid">
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@audit.auditReport.reportId">Report ID</span>
+            <span class="info-row__value info-row__value--mono">{{ rep.id }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@audit.externalAudit.reportTitle">Report Title</span>
+            <span class="info-row__value">{{ rep.title }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@common.company">Company</span>
+            <span class="info-row__value">{{ companyLabel(rep.companyId) }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@common.division">Division</span>
+            <span class="info-row__value">{{ divisionLabel(rep) }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@audit.externalAudit.auditType">Audit Type</span>
+            <span class="info-row__value">{{ auditTypeLabel(rep) }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@audit.externalAudit.auditOpinion">Audit Opinion / Outcome</span>
+            <span class="info-row__value">{{ auditOpinionLabel(rep) }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@audit.externalAudit.reportType">Report Type</span>
+            <span class="info-row__value">{{ reportTypeLabel(rep) }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@audit.externalAudit.auditScope">Audit Scope / Areas Covered</span>
+            <span class="info-row__value">{{ rep.auditScope || '—' }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <header class="panel__head">
+          <app-draw-icon icon="pi pi-briefcase" class="panel__head-icon"></app-draw-icon>
+          <h2 class="panel__title" i18n="@@audit.externalAudit.auditFirm">Audit Firm</h2>
+        </header>
+        <div class="panel__body info-grid">
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@audit.externalAudit.auditFirm">Audit Firm</span>
+            <span class="info-row__value">{{ rep.auditFirm }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@audit.externalAudit.leadAuditor">Lead Auditor / Engagement Partner</span>
+            <span class="info-row__value">{{ rep.leadAuditor || '—' }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <header class="panel__head">
+          <app-draw-icon icon="pi pi-comment" class="panel__head-icon"></app-draw-icon>
+          <h2 class="panel__title" i18n="@@audit.externalAudit.remarks">Remarks</h2>
+        </header>
+        <div class="panel__body">
+          <p class="ea-remarks">{{ rep.remarks || '—' }}</p>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT COLUMN ----------------------------------------- -->
+    <div class="rp-col rp-col--side">
+
+      <section class="panel">
+        <header class="panel__head">
+          <app-draw-icon icon="pi pi-calendar" class="panel__head-icon"></app-draw-icon>
+          <h2 class="panel__title" i18n="@@audit.externalAudit.auditPeriod">Audit Period</h2>
+        </header>
+        <div class="panel__body">
+          <div class="timeline-wrap">
+            <div class="timeline-point">
+              <span class="timeline-label"><app-draw-icon icon="pi pi-flag"></app-draw-icon> <span i18n="@@audit.externalAudit.auditPeriodFrom">Audit Period From</span></span>
+              <span class="timeline-date">{{ rep.auditPeriodFrom | date:'dd MMM yyyy' }}</span>
+            </div>
+            <div class="timeline-bar"><div class="timeline-bar__fill"></div></div>
+            <div class="timeline-point timeline-point--end">
+              <span class="timeline-label"><span i18n="@@audit.externalAudit.auditPeriodTo">Audit Period To</span> <app-draw-icon icon="pi pi-flag-fill"></app-draw-icon></span>
+              <span class="timeline-date">{{ rep.auditPeriodTo | date:'dd MMM yyyy' }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <header class="panel__head">
+          <app-draw-icon icon="pi pi-file" class="panel__head-icon"></app-draw-icon>
+          <h2 class="panel__title" i18n="@@audit.externalAudit.reportFile">Report File</h2>
+        </header>
+        <div class="panel__body">
+          <button type="button" class="ea-file-card" (click)="download(rep)"
+            pTooltip="Click to download" i18n-pTooltip="@@audit.auditReport.clickToDownload" tooltipPosition="top">
+            <span class="ea-file-card__ext">{{ fileExtension(rep) }}</span>
+            <span class="ea-file-card__info">
+              <span class="ea-file-card__name">{{ rep.fileName }}</span>
+              <span class="ea-file-card__size" *ngIf="fileSize(rep) as size">{{ size }}</span>
+            </span>
+            <app-draw-icon icon="pi pi-download" class="ea-file-card__icon"></app-draw-icon>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <header class="panel__head">
+          <app-draw-icon icon="pi pi-upload" class="panel__head-icon"></app-draw-icon>
+          <h2 class="panel__title" i18n="@@audit.externalAudit.uploadDetails">Upload Details</h2>
+        </header>
+        <div class="panel__body info-grid">
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@audit.externalAudit.uploadedByLabel">Uploaded By</span>
+            <span class="info-row__value">{{ rep.uploadedBy }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-row__label" i18n="@@audit.externalAudit.uploadedOnLabel">Uploaded On</span>
+            <span class="info-row__value">{{ rep.uploadedDate | date:'dd MMM yyyy' }}</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+</div>
+
+<ng-template #emptyState>
+  <div class="rp-empty">
+    <app-draw-icon icon="pi pi-file-check"></app-draw-icon>
+    <p i18n="@@audit.auditReport.noReportSelected">No report selected.</p>
+  </div>
+</ng-template>

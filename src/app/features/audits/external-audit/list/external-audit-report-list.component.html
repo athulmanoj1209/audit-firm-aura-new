@@ -1,0 +1,335 @@
+<div class="final-report-list-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+
+    <!-- Row 1: title + actions + view toggle -->
+    <div class="page-header__top">
+      <div class="page-header__title-group">
+        <app-back-button></app-back-button>
+        <div class="page-title-block">
+          <h2 class="page-title" i18n="@@audit.externalAudit.listTitle">External Audit Reports</h2>
+          <p class="page-subtitle" i18n="@@audit.externalAudit.listSubtitle">Reports issued by external auditors for your organization</p>
+        </div>
+      </div>
+      <div class="page-header__actions">
+        <p-button label="+ Upload Report" i18n-label="@@audit.externalAudit.uploadReportBtn" styleClass="final-report-btn" (onClick)="openUploadDrawer()">
+        </p-button>
+
+        <!-- View toggle -->
+        <div class="view-toggle" role="group" aria-label="View mode" i18n-aria-label="@@common.viewMode">
+          <button type="button" class="view-toggle__btn"
+            [class.is-active]="viewMode === FinalReportViewModes.Grid"
+            (click)="setViewMode(FinalReportViewModes.Grid)" aria-label="Grid view" i18n-aria-label="@@common.gridView">
+            <app-draw-icon icon="pi pi-th-large"></app-draw-icon>
+          </button>
+          <button type="button" class="view-toggle__btn"
+            [class.is-active]="viewMode === FinalReportViewModes.List"
+            (click)="setViewMode(FinalReportViewModes.List)" aria-label="List view" i18n-aria-label="@@common.listView">
+            <app-draw-icon icon="pi pi-list"></app-draw-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: filters + search -->
+    <div class="page-header__filters">
+      <app-filter-modal
+        [companyOptions]="companyFilterOptions"
+        [divisionOptions]="divisionFilterOptions"
+        [typeOptions]="auditTypeFilterOptions"
+        [yearOptions]="yearFilterOptions"
+        [selectedCompanies]="selectedCompanies"
+        [selectedDivisions]="selectedDivisions"
+        [selectedTypes]="selectedAuditTypes"
+        [selectedYears]="selectedYears"
+        [typeLabel]="auditTypeFilterLabel"
+        [yearLabel]="yearFilterLabel"
+        [showRisk]="false"
+        [showYear]="true"
+        [showSubDivision]="false"
+        [showStatus]="false"
+        [fieldOrder]="['company', 'division', 'type', 'year']"
+        (companiesChange)="onCompanyFilter($event)"
+        (divisionsChange)="onDivisionFilter($event)"
+        (typesChange)="onAuditTypeFilter($event)"
+        (yearsChange)="onYearFilter($event)"
+        (filtersCleared)="onFiltersCleared()">
+      </app-filter-modal>
+
+      <span class="p-input-icon-left search-wrapper page-header__search relative">
+        <app-draw-icon icon="pi pi-search" class="search-icon"></app-draw-icon>
+        <input pInputText type="text" placeholder="Search reports…" i18n-placeholder="@@audit.externalAudit.searchReports"
+          class="search-input"
+          [(ngModel)]="searchQuery"
+          (input)="onSearch()" />
+      </span>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════ GRID VIEW ═══════════════════════ -->
+  @if (viewMode === FinalReportViewModes.Grid) {
+    @if (pagedReports.length > 0) {
+      <div class="sub-divisions-grid">
+        @for (rep of pagedReports; track rep.id) {
+          <div class="dept-card" [class.dept-card--inactive]="!rep.isActive">
+
+            <p-tag [value]="getAuditTypeLabel(rep)" severity="info" class="status-tag status-tag--corner"></p-tag>
+
+            <!-- Card Header -->
+            <div class="card-header">
+              <div class="dept-identity">
+                <div class="dept-avatar-wrap">
+                  <div class="company-badge" [style.background]="getCompanyColor(rep.companyId)">
+                    {{ getCompanyTag(rep.companyId) }}
+                  </div>
+                  <svg class="dept-avatar-ring" viewBox="0 0 52 52" width="52" height="52" aria-hidden="true">
+                    <circle pathLength="100" cx="26" cy="26" r="24" fill="none" stroke-width="2"></circle>
+                  </svg>
+                </div>
+                <div class="dept-title-group">
+                  <h3 class="dept-name" [pTooltip]="rep.title" tooltipPosition="top">{{ rep.title }}</h3>
+                  <div class="dept-division-row">
+                    <span class="dept-division">
+                      <app-draw-icon icon="pi pi-building"></app-draw-icon>
+                      {{ getDivisionLabel(rep) }}
+                    </span>
+                    <span class="dept-division">
+                      <app-draw-icon icon="pi pi-briefcase"></app-draw-icon>
+                      {{ rep.auditFirm }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <span class="info-value dept-id-badge report-id-badge" [pTooltip]="rep.id" tooltipPosition="top">{{ rep.id }}</span>
+
+            <!-- Key Info Grid -->
+            <div class="info-grid">
+              <div class="info-item" pTooltip="Company" i18n-pTooltip="@@common.company" tooltipPosition="top">
+                <span class="info-icon"><app-draw-icon icon="pi pi-building"></app-draw-icon></span>
+                <div class="info-content">
+                  <span class="info-value">{{ getCompanyLabel(rep.companyId) }}</span>
+                </div>
+              </div>
+              <div class="info-item" pTooltip="Report Type" i18n-pTooltip="@@audit.externalAudit.reportType" tooltipPosition="top">
+                <span class="info-icon"><app-draw-icon icon="pi pi-chart-bar"></app-draw-icon></span>
+                <div class="info-content">
+                  <span class="info-value">{{ getReportTypeLabel(rep) }}</span>
+                </div>
+              </div>
+              <div class="info-item" pTooltip="Audit Period" i18n-pTooltip="@@audit.externalAudit.auditPeriod" tooltipPosition="top">
+                <span class="info-icon"><app-draw-icon icon="pi pi-calendar"></app-draw-icon></span>
+                <div class="info-content">
+                  <span class="info-value">{{ rep.auditPeriodFrom | date:'dd MMM yy' }} – {{ rep.auditPeriodTo | date:'dd MMM yy' }}</span>
+                </div>
+              </div>
+              <div class="info-item" pTooltip="Report Date" i18n-pTooltip="@@audit.externalAudit.reportDate" tooltipPosition="top">
+                <span class="info-icon"><app-draw-icon icon="pi pi-calendar-clock"></app-draw-icon></span>
+                <div class="info-content">
+                  <span class="info-value">{{ rep.reportDate | date:'dd MMM yyyy' }}</span>
+                </div>
+              </div>
+              <div class="info-item" pTooltip="Lead Auditor / Engagement Partner" i18n-pTooltip="@@audit.externalAudit.leadAuditor" tooltipPosition="top">
+                <span class="info-icon"><app-draw-icon icon="pi pi-user"></app-draw-icon></span>
+                <div class="info-content">
+                  <span class="info-value">{{ rep.leadAuditor || '—' }}</span>
+                </div>
+              </div>
+              <div class="info-item" pTooltip="Audit Opinion / Outcome" i18n-pTooltip="@@audit.externalAudit.auditOpinion" tooltipPosition="top">
+                <span class="info-icon"><app-draw-icon icon="pi pi-verified"></app-draw-icon></span>
+                <div class="info-content">
+                  <span class="info-value">{{ getAuditOpinionLabel(rep) }}</span>
+                </div>
+              </div>
+              <div class="info-item ea-info-item--full" [pTooltip]="rep.fileName" tooltipPosition="top">
+                <span class="info-icon"><app-draw-icon icon="pi pi-file"></app-draw-icon></span>
+                <div class="info-content">
+                  <span class="info-value ea-file-name">{{ rep.fileName }}</span>
+                </div>
+              </div>
+            </div>
+
+            <p-divider class="card-divider"></p-divider>
+
+            <!-- Card Footer -->
+            <div class="card-footer">
+              <div class="footer-meta">
+                <span class="company-label">
+                  <app-draw-icon icon="pi pi-upload"></app-draw-icon>
+                  <span i18n="@@audit.externalAudit.uploadedOn">Uploaded {{ rep.uploadedDate | date:'dd MMM yyyy' }}</span>
+                </span>
+                <span class="company-label">
+                  <app-draw-icon icon="pi pi-user"></app-draw-icon>
+                  <span i18n="@@audit.externalAudit.uploadedBy">By {{ rep.uploadedBy }}</span>
+                </span>
+              </div>
+              <div class="card-actions">
+                <button type="button" class="icon-btn" pTooltip="View" i18n-pTooltip="@@common.view" tooltipPosition="top"
+                  aria-label="View" i18n-aria-label="@@common.view" (click)="viewReport(rep)">
+                  <app-draw-icon icon="pi pi-eye" style="color:rgb(4,4,62)"></app-draw-icon>
+                </button>
+                <button type="button" class="icon-btn" pTooltip="Edit" i18n-pTooltip="@@common.edit" tooltipPosition="top"
+                  aria-label="Edit" i18n-aria-label="@@common.edit" [disabled]="!rep.isActive" (click)="editReport(rep)">
+                  <app-draw-icon icon="pi pi-pencil" style="color:rgb(4,4,62)"></app-draw-icon>
+                </button>
+                <button type="button" class="icon-btn"
+                  [class.icon-btn--activate]="!rep.isActive"
+                  [class.icon-btn--deactivate]="rep.isActive"
+                  [pTooltip]="rep.isActive ? deactivateLabel : activateLabel"
+                  [attr.aria-label]="rep.isActive ? deactivateLabel : activateLabel" tooltipPosition="top"
+                  (click)="openConfirm(rep)">
+                  <app-draw-icon [icon]="rep.isActive ? 'pi pi-ban' : 'pi pi-check-circle'"></app-draw-icon>
+                </button>
+                <button type="button" class="icon-btn" pTooltip="Download" i18n-pTooltip="@@common.download" tooltipPosition="top"
+                  aria-label="Download" i18n-aria-label="@@common.download" (click)="download(rep)">
+                  <app-draw-icon icon="pi pi-download"></app-draw-icon>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        }
+      </div>
+    } @else {
+      <ng-container *ngTemplateOutlet="emptyState"></ng-container>
+    }
+  }
+
+  <!-- ═══════════════════════ LIST VIEW ═══════════════════════ -->
+  @if (viewMode === FinalReportViewModes.List) {
+    @if (pagedReports.length > 0) {
+      <div class="sub-divisions--list">
+        <div class="list-header">
+          <span class="list-header__cell col-name" i18n="@@audit.externalAudit.reportTitle">Report Title</span>
+          <span class="list-header__cell col-company" i18n="@@audit.externalAudit.companyDivision">Company / Division</span>
+          <span class="list-header__cell col-firm" i18n="@@audit.externalAudit.auditFirm">External Audit Firm</span>
+          <span class="list-header__cell col-audit-type" i18n="@@audit.externalAudit.auditType">Audit Type</span>
+          <span class="list-header__cell col-period" i18n="@@audit.externalAudit.reportTypePeriod">Report Type / Audit Period</span>
+          <span class="list-header__cell col-report-date" i18n="@@audit.externalAudit.reportDate">Report Date</span>
+          <span class="list-header__cell col-uploaded" i18n="@@audit.externalAudit.uploaded">Uploaded</span>
+          <span class="list-header__cell col-actions" i18n="@@common.actions">Actions</span>
+        </div>
+
+        @for (rep of pagedReports; track rep.id) {
+          <article class="dept-row ea-row" [class.dept-row--inactive]="!rep.isActive">
+
+            <div class="col-name">
+              <div class="cell-name">
+                <div class="company-badge company-badge--sm" [style.background]="getCompanyColor(rep.companyId)">
+                  {{ getCompanyTag(rep.companyId) }}
+                </div>
+                <div class="cell-name__text-group">
+                  <span class="cell-name__title" [pTooltip]="rep.title" tooltipPosition="top">{{ rep.title }}</span>
+                  <div class="ea-id-row">
+                    <span class="cell-name__id">{{ rep.id }}</span>
+                    <span class="ea-file-chip" [pTooltip]="rep.fileName" tooltipPosition="top">{{ getFileExtension(rep) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-company">
+              <div class="cell-publisher">
+                <span class="cell-publisher__name" [pTooltip]="getCompanyLabel(rep.companyId)" tooltipPosition="top">{{ getCompanyLabel(rep.companyId) }}</span>
+                <span class="cell-publisher__role">{{ getDivisionLabel(rep) }}</span>
+              </div>
+            </div>
+
+            <div class="col-firm">
+              <div class="cell-publisher">
+                <span class="cell-publisher__name" [pTooltip]="rep.auditFirm" tooltipPosition="top">{{ rep.auditFirm }}</span>
+                <span class="cell-publisher__role" *ngIf="rep.leadAuditor">{{ rep.leadAuditor }}</span>
+              </div>
+            </div>
+
+            <div class="col-audit-type">
+              <div class="cell-publisher">
+                <p-tag [value]="getAuditTypeLabel(rep)" severity="info" class="meta-tag ea-type-tag"
+                  [pTooltip]="getAuditTypeLabel(rep)" tooltipPosition="top"></p-tag>
+                <span class="cell-publisher__role" *ngIf="rep.auditOpinion">{{ getAuditOpinionLabel(rep) }}</span>
+              </div>
+            </div>
+
+            <div class="col-period">
+              <div class="cell-publisher">
+                <span class="cell-publisher__name">{{ getReportTypeLabel(rep) }}</span>
+                <span class="cell-publisher__role">{{ rep.auditPeriodFrom | date:'dd MMM yy' }} – {{ rep.auditPeriodTo | date:'dd MMM yy' }}</span>
+              </div>
+            </div>
+
+            <div class="col-report-date">
+              <span class="cell-head">{{ rep.reportDate | date:'dd MMM yyyy' }}</span>
+            </div>
+
+            <div class="col-uploaded">
+              <div class="cell-publisher">
+                <span class="cell-publisher__name">{{ rep.uploadedDate | date:'dd MMM yyyy' }}</span>
+                <span class="cell-publisher__role">{{ rep.uploadedBy }}</span>
+              </div>
+            </div>
+
+            <div class="col-actions">
+              <div class="row-actions">
+                <button type="button" class="icon-btn" pTooltip="View" i18n-pTooltip="@@common.view" tooltipPosition="top"
+                  aria-label="View" i18n-aria-label="@@common.view" (click)="viewReport(rep)">
+                  <app-draw-icon icon="pi pi-eye" style="color:rgb(4,4,62)"></app-draw-icon>
+                </button>
+                <button type="button" class="icon-btn" pTooltip="Edit" i18n-pTooltip="@@common.edit" tooltipPosition="top"
+                  aria-label="Edit" i18n-aria-label="@@common.edit" [disabled]="!rep.isActive" (click)="editReport(rep)">
+                  <app-draw-icon icon="pi pi-pencil" style="color:rgb(4,4,62)"></app-draw-icon>
+                </button>
+                <button type="button" class="icon-btn"
+                  [class.icon-btn--activate]="!rep.isActive"
+                  [class.icon-btn--deactivate]="rep.isActive"
+                  [pTooltip]="rep.isActive ? deactivateLabel : activateLabel"
+                  [attr.aria-label]="rep.isActive ? deactivateLabel : activateLabel" tooltipPosition="top"
+                  (click)="openConfirm(rep)">
+                  <app-draw-icon [icon]="rep.isActive ? 'pi pi-ban' : 'pi pi-check-circle'"></app-draw-icon>
+                </button>
+                <button type="button" class="icon-btn" pTooltip="Download" i18n-pTooltip="@@common.download" tooltipPosition="top"
+                  aria-label="Download" i18n-aria-label="@@common.download" (click)="download(rep)">
+                  <app-draw-icon icon="pi pi-download"></app-draw-icon>
+                </button>
+              </div>
+            </div>
+
+          </article>
+        }
+      </div>
+    } @else {
+      <ng-container *ngTemplateOutlet="emptyState"></ng-container>
+    }
+  }
+
+  <!-- Paginator -->
+  @if (filteredReports.length > 0) {
+    <app-pagination-bar
+      [pageSize]="PAGE_SIZE"
+      [totalRecords]="filteredReports.length"
+      [currentPage]="currentPage"
+      [rowsPerPageOptions]="rowsPerPageOptions"
+      (pageChange)="onPageChange($event)"
+      (rowsChange)="onRowsChange($event)">
+    </app-pagination-bar>
+  }
+
+</div>
+
+<app-confirm-action-dialog
+  [visible]="showConfirmDialog"
+  [action]="confirmTarget?.isActive ? 'Deactivate' : 'Activate'"
+  [itemName]="confirmTarget?.title ?? ''"
+  (confirmed)="confirmToggle()"
+  (cancelled)="closeConfirm()">
+</app-confirm-action-dialog>
+
+<ng-template #emptyState>
+  <div class="empty-state">
+    <app-draw-icon icon="pi pi-file" class="empty-icon"></app-draw-icon>
+    <h3 i18n="@@audit.externalAudit.noReports">No external audit reports found</h3>
+    <p i18n="@@audit.externalAudit.noReportsHint">Upload a report issued by an external auditor, or try adjusting your search or filters.</p>
+  </div>
+</ng-template>

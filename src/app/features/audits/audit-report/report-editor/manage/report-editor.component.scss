@@ -1,0 +1,880 @@
+// Page wrapper - full-width/full-height, no boxed card look.
+.report-editor {
+  padding: 1.5rem;
+  width: 100%;
+}
+
+// ── Card shell ────────────────────────────────────────────────────────────
+// Previously a `p-card`; now a plain container so the page reads as a normal
+// full-screen view instead of a boxed panel. `.report-editor__card-content` still
+// scrolls independently (with sticky header/footer) so the tree fields don't
+// push the Submit button off screen.
+// `height` (not `max-height`) so this is a genuinely definite size, the same
+// role `p-dialog`'s `height: '90vh'` plays for add-audit-report - every
+// percentage height further down this chain (`.report-editor__card-content`,
+// `.report-editor__split`, ...) only resolves cleanly against an ancestor whose
+// OWN height is explicit like this, never one that's merely capped by
+// `max-height` (that only becomes definite once content overflows it, and
+// stays `auto`-sized otherwise - too unreliable for children to depend on).
+.report-editor__card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1.5rem;
+  height: calc(100vh - 120px);
+}
+
+.report-editor__card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+}
+
+.report-editor__card-title {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.report-editor__card-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+// ── Loading state ────────────────────────────────────────────────────────
+.report-editor__spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 0;
+}
+
+.report-editor__spinner-icon {
+  width: 3rem;
+  height: 3rem;
+}
+
+.report-editor__spinner-text {
+  color: var(--p-text-muted-color);
+  font-size: 0.9rem;
+}
+
+// ── Error state ───────────────────────────────────────────────────────────
+.report-editor__error {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+// ── Template title + progress ────────────────────────────────────────────
+// Sticky at the top of the scrollable `.p-card-content` so the progress bar
+// stays visible while the fields below it scroll. The negative top margin
+// cancels the card body's own top padding, and the matching padding-top
+// restores it inside the sticky block so the header keeps its original look.
+// Name / template / status tag sit on the first row; the progress bar and its
+// "x / y fields filled" label always drop to their own full-width row below
+// (same in every mode - preparer, review, locked, rejected).
+.report-editor__meta {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+
+  margin: -1.25rem -1.5rem 1rem;
+  padding: 0.85rem 1.5rem;
+  background: var(--p-content-background);
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+
+.report-editor__template-name {
+  flex: 0 1 auto;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--p-text-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-editor__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  // Full row width forces the wrap onto a new line under the title.
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+::ng-deep .report-editor__progress-bar {
+  flex: 1 1 auto;
+  height: 0.75rem;
+
+  .p-progressbar-value {
+    transition: width 0.3s ease;
+  }
+
+  .p-progressbar-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+}
+
+.report-editor__progress-label {
+  flex: 0 0 auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+  white-space: nowrap;
+}
+
+// ── Tree layout ───────────────────────────────────────────────────────────
+::ng-deep .report-editor__tree {
+  border: none;
+  padding: 0;
+  background: transparent;
+
+  .p-tree-node-content {
+    align-items: flex-start;
+    padding: 0.4rem 0.5rem;
+    border-radius: 8px;
+
+    &:hover {
+      background: var(--p-content-hover-background);
+    }
+  }
+
+  // Give every node room to breathe, since placeholder rows are tall (label + textarea).
+  .p-tree-node-children {
+    padding-inline-start: 1.5rem;
+  }
+
+  .p-tree-node-label {
+    width: 100%;
+  }
+}
+
+// ── Heading / sub-heading labels ─────────────────────────────────────────
+.report-editor__section-label {
+  display: inline-block;
+  padding: 0.15rem 0;
+}
+
+.report-editor__section-label--heading {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--p-text-color);
+  border-left: 3px solid var(--p-primary-color);
+  padding-left: 0.6rem;
+}
+
+.report-editor__section-label--subheading {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--p-text-color);
+}
+
+// ── Placeholder field (label + textarea) ─────────────────────────────────
+.report-editor__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 800px;
+  padding: 0.75rem 0.9rem;
+  margin: 0.25rem 0;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 10px;
+}
+
+.report-editor__field-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--p-text-color);
+}
+
+::ng-deep .report-editor__field-textarea {
+  display: block;
+  width: 100%;
+  font-family: inherit;
+
+  .ql-toolbar {
+    border-radius: 8px 8px 0 0;
+  }
+
+  .ql-container {
+    border-radius: 0 0 8px 8px;
+    font-size: 0.9rem;
+  }
+
+  .ql-editor {
+    min-height: 9rem;
+    // Extra right-hand gutter so a table's row +/- controls (see
+    // .aura-table-row-controls below) have somewhere to sit that isn't on
+    // top of the table's own content, even when the table spans the full
+    // editor width.
+    padding-right: 3rem;
+  }
+
+  &.ql-container.ql-snow:focus-within,
+  .ql-container.ql-snow:focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-primary-color) 15%, transparent);
+  }
+}
+
+// ── Table cell borders: only an explicit format ever draws a line ─────────
+// Quill's own snow theme (quill.snow.css) ships `.ql-editor td{border:1px
+// solid #000}` unconditionally - every cell in every editor on this page,
+// whether or not the Borders & Shading dialog (applyBorderPreset()/
+// paintBorders() in report-editor.ts) has ever touched it. Outside/Inside
+// deliberately leave an edge's border-top/-right/-bottom/-left format
+// completely untouched rather than writing 'none' to it (that's the whole
+// point of the additive fix - a previously-set custom border on that edge
+// must survive) - but "untouched" and "invisible" aren't the same thing
+// while this theme rule is still active: nothing overrides it there, so its
+// plain black line shows through anyway, reading as a stray border nobody
+// asked for. Overriding it to `none` here makes "untouched" mean what it
+// looks like it means - a fresh table starts with no visible grid at all,
+// and every preset/Cell/Row/Column action shows exactly the lines it
+// actually set, nothing left over from the theme. `table td` (one extra
+// type selector over the theme's own `.ql-editor td`) beats it on
+// specificity outright, so this doesn't depend on stylesheet load order.
+::ng-deep .ql-editor table td {
+  border: none;
+}
+
+// ── Per-row table +/- controls (see attachTableRowControls() in report-editor.ts) ──
+// This overlay is appended straight to quill.container - a live DOM node
+// outside Angular's own rendered template (so it's never picked up by
+// getSemanticHTML()'s DOM-based serialization either) - so, exactly like
+// the ::ng-deep blocks above for ngx-quill's own .ql-toolbar/.ql-container,
+// it never gets the emulated-encapsulation attribute Angular stamps onto
+// template-rendered elements and needs ::ng-deep to be reachable at all.
+::ng-deep .aura-table-row-controls {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 5;
+
+  .aura-table-row-controls__group {
+    position: absolute;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: row;
+    gap: 3px;
+    pointer-events: auto;
+  }
+
+  .aura-table-row-controls__btn {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    line-height: 1;
+    border: none;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  .aura-table-row-controls__btn--add {
+    background: var(--p-primary-color);
+  }
+
+  .aura-table-row-controls__btn--remove {
+    background: var(--p-red-500);
+  }
+}
+
+// ── Per-cell "remove background colour" control (see
+// renderCellBackgroundClearControls() in report-editor.ts) - one small "x"
+// pinned to the top-right corner of every coloured cell. Same
+// live-DOM-overlay/::ng-deep situation as .aura-table-row-controls above.
+::ng-deep .aura-table-cell-bg-clear {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 6;
+
+  .aura-table-cell-bg-clear__btn {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    line-height: 1;
+    border: none;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+}
+
+// ── Cell/row/column background paint-bucket (see armBackgroundPaint() in
+// report-editor.ts) - crosshair cursor while a colour pick is armed, plus the
+// floating badge that stands in for the native colour dialog (which the OS
+// closes the instant a colour is confirmed, before the user has clicked a
+// target cell). The badge is appended straight to quill.container, same as
+// .aura-table-row-controls above, so it needs the same ::ng-deep escape.
+::ng-deep .ql-editor.aura-table-paint-armed {
+  cursor: crosshair;
+}
+
+::ng-deep .aura-table-paint-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--p-content-background);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  font-size: 12px;
+  z-index: 10;
+
+  .aura-table-paint-badge__swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    display: inline-block;
+  }
+}
+
+// ── Dialog's Quill editor (Add Custom Section → Paragraph Content) ────────
+::ng-deep .report-editor__dialog-quill {
+  display: block;
+  width: 100%;
+
+  .ql-toolbar {
+    border-radius: 8px 8px 0 0;
+  }
+
+  .ql-container {
+    border-radius: 0 0 8px 8px;
+    font-size: 0.9rem;
+  }
+
+  .ql-editor {
+    min-height: 10rem;
+    max-height: 20rem;
+    overflow-y: auto;
+    padding-right: 3rem;
+  }
+}
+
+// ── Inline "Add Custom Subsection" editor ──────────────────────────────────
+// Rendered directly under the section it was opened for (see
+// isSubsectionEditorOpenFor() in report-editor.ts) - styled like `.report-editor__field`
+// above so it reads as part of the tree rather than a floating dialog. The
+// dashed primary-colour border is what visually marks it as "not saved yet".
+.report-editor__inline-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+  max-width: 800px;
+  padding: 0.9rem 1rem;
+  margin: 0.4rem 0 0.75rem;
+  background: var(--p-content-background);
+  border: 1px dashed var(--p-primary-color);
+  border-radius: 10px;
+}
+
+.report-editor__inline-subsection-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--p-text-color);
+  }
+}
+
+.report-editor__inline-subsection-select {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.9rem;
+  font-family: inherit;
+  color: var(--p-text-color);
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 6px;
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--p-primary-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-primary-color) 15%, transparent);
+  }
+}
+
+.report-editor__inline-subsection-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+// ── Table borders & shading dialog button rows (presets, cell/row/column) ──
+.report-editor__border-preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+// ── Submit button ─────────────────────────────────────────────────────────
+// Sticky footer at the bottom of the scrollable `.p-card-content`, mirroring
+// `.report-editor__meta` above — the negative bottom margin cancels the card
+// body's own bottom padding, and the matching padding-bottom restores it
+// inside the sticky block so Submit stays reachable without scrolling down.
+.report-editor__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+
+  margin: 1.5rem -1.5rem -1.25rem;
+  padding: 1rem 1.5rem 1.25rem;
+  background: var(--p-content-background);
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+// ── Processing phase (accepted message + SSE notifications) ────────────────
+.report-editor__split {
+  display: flex;
+  gap: 24px;
+  height: 100%;
+  min-height: 360px;
+}
+
+.report-editor__accepted {
+  flex: 1 1 45%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  padding: 24px;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 12px;
+}
+
+.report-editor__accepted-icon {
+  font-size: 40px;
+  color: var(--p-primary-color);
+}
+
+.report-editor__accepted-message {
+  font-size: 14px;
+  color: var(--p-text-color);
+  font-weight: 600;
+  max-width: 380px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+// Final outcome, once the last SSE notification carries a terminal status.
+.report-editor__accepted--success {
+  .report-editor__accepted-icon {
+    color: var(--p-green-500);
+  }
+
+  .report-editor__accepted-message {
+    color: var(--p-green-500);
+  }
+}
+
+.report-editor__accepted--failed {
+  .report-editor__accepted-icon {
+    color: var(--p-red-500);
+  }
+
+  .report-editor__accepted-message {
+    color: var(--p-red-500);
+  }
+}
+
+.report-editor__notifications {
+  flex: 1 1 55%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.report-editor__notifications-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--p-text-color);
+  margin: 0 0 12px 0;
+}
+
+.report-editor__connection-warning {
+  margin-bottom: 10px;
+}
+
+.report-editor__notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.report-editor__notifications-empty {
+  font-size: 12px;
+  color: var(--p-text-muted-color);
+  text-align: center;
+  margin-top: 20px;
+}
+
+.report-editor__notification-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+  font-size: 13px;
+  color: var(--p-text-color);
+
+  &--completed {
+    border-color: color-mix(in srgb, var(--p-green-500) 40%, transparent);
+    background: color-mix(in srgb, var(--p-green-500) 8%, transparent);
+  }
+
+  &--failed {
+    border-color: color-mix(in srgb, var(--p-red-500) 40%, transparent);
+    background: color-mix(in srgb, var(--p-red-500) 8%, transparent);
+    color: var(--p-red-500);
+  }
+
+  &--clickable {
+    cursor: pointer;
+  }
+}
+
+.report-editor__notification-icon {
+  flex-shrink: 0;
+  font-size: 15px;
+  color: var(--p-primary-color);
+
+  .report-editor__notification-card--completed & {
+    color: var(--p-green-500);
+  }
+
+  .report-editor__notification-card--failed & {
+    color: var(--p-red-500);
+  }
+}
+
+.report-editor__notification-message {
+  flex: 1;
+}
+
+.report-editor__download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  background: var(--p-green-500);
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s;
+
+  &:hover {
+    opacity: 0.9;
+  }
+}
+
+// ── Audit description picker dialog ────────────────────────────────────────
+// The picker (AuditDescriptionPickerComponent) is a standalone card designed
+// to grow with its content and let the page scroll around it - fine on its
+// own route, but inside a dialog we want the opposite: a fixed box where only
+// the scope/job/type list scrolls and the header/toolbar/footer stay put.
+// `.p-dialog-content` is forced into a column flexbox with a definite height
+// so `.adp-body`'s `flex: 1 1 auto` + `overflow-y: auto` below has something
+// real to size against; `.adp-footer`'s own `position: sticky; bottom: 0`
+// (see audit-description-picker.component.scss) then pins it exactly like it
+// already does on the standalone page, just against this shorter scroll box
+// instead of the whole viewport.
+::ng-deep .report-editor__description-picker-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  .p-dialog-content {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .adp-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin: 0;
+    border: none;
+    border-radius: 12px;
+    box-shadow: none;
+  }
+
+  .adp-box {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .adp-header,
+  .adp-toolbar {
+    flex-shrink: 0;
+  }
+
+  .adp-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .adp-footer {
+    flex-shrink: 0;
+  }
+}
+
+.report-editor__description-picker-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--p-text-muted-color);
+  transition: all 0.15s;
+
+  &:hover {
+    background: var(--p-content-hover-background);
+    color: var(--p-text-color);
+  }
+
+  i {
+    font-size: 12px;
+  }
+}
+
+// Sits over the picker's own header (icon/title/subtitle only - nothing
+// clickable there) so grabbing anywhere in that band drags the dialog. Kept
+// below the close button's z-index so that stays clickable.
+.report-editor__description-picker-drag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 82px;
+  z-index: 5;
+  cursor: move;
+  background: transparent;
+}
+
+// Same thin edge-grab styling as add-rfi's .drawer-resizer, mirrored to all
+// four sides since this is a floating dialog rather than an edge-docked
+// drawer.
+.report-editor__description-picker-resizer {
+  position: absolute;
+  z-index: 20;
+  background: transparent;
+
+  &:hover {
+    background: color-mix(in srgb, var(--p-primary-color) 8%, transparent);
+  }
+
+  &--top, &--bottom {
+    left: 0;
+    right: 0;
+    height: 6px;
+    cursor: row-resize;
+  }
+
+  &--left, &--right {
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: col-resize;
+  }
+
+  &--top    { top: 0; }
+  &--bottom { bottom: 0; }
+  &--left   { left: 0; }
+  &--right  { right: 0; }
+}
+
+/* ── Review comments (Word-style margin) ─────────────────────────────── */
+
+// Each tree item = its content on the left + a comment margin on the right,
+// like comment balloons beside the page in Word.
+.report-editor__review-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  width: 100%;
+  border-radius: 0.375rem;
+  transition: background-color 0.15s;
+}
+
+.report-editor__review-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.report-editor__review-margin {
+  flex: 0 0 18rem;
+  width: 18rem;
+  padding-top: 0.15rem;
+}
+
+// Commented item: soft highlight + left accent, like commented text in Word.
+.report-editor__review-row--commented > .report-editor__review-content {
+  background: color-mix(in srgb, #f59e0b 9%, transparent);
+  box-shadow: inset 3px 0 0 #f59e0b;
+  border-radius: 0.375rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.75rem;
+}
+
+// Narrow screens: balloons drop under the item instead of beside it.
+@media (max-width: 960px) {
+  .report-editor__review-row {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .report-editor__review-margin {
+    flex-basis: auto;
+    width: 100%;
+  }
+}
+
+.report-editor__template-subtitle {
+  display: block;
+  color: var(--p-text-muted-color);
+  margin-top: -0.25rem;
+}
+
+.report-editor__review-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent);
+  background: color-mix(in srgb, #f59e0b 12%, transparent);
+  color: var(--p-text-color);
+  font-size: 0.75rem;
+  font-weight: 500;
+
+  .pi {
+    font-size: 0.75rem;
+  }
+}
+
+// "You are not the reviewer of level 1" / "not submitted for review".
+:host ::ng-deep .report-editor__review-banner {
+  margin-top: 0.5rem;
+}
+
+// Reviewer Submit dialog: Approve / Reject choice.
+.report-editor__submit-review-intro {
+  margin: 0 0 0.75rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.85rem;
+}
+
+.report-editor__submit-review-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.report-editor__submit-review-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+
+  input {
+    margin-top: 0.2rem;
+  }
+
+  small {
+    display: block;
+    color: var(--p-text-muted-color);
+  }
+
+  &:has(input:checked) {
+    border-color: var(--p-primary-color);
+    background: color-mix(in srgb, var(--p-primary-color) 6%, transparent);
+  }
+
+  &:has(input:disabled) {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+// Read-only field in review mode: no toolbar, page-like look.
+::ng-deep .report-editor__field-textarea--readonly {
+  .ql-container.ql-snow {
+    border-top: 1px solid var(--p-content-border-color, #e5e7eb);
+    border-radius: 0.375rem;
+    background: var(--p-content-hover-background, #f9fafb);
+    cursor: default;
+  }
+}

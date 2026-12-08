@@ -1,0 +1,65 @@
+// ══════════════════════════════════════════════════════════════════════════════
+//  CLOSURE REQUESTS QUEUE — additions on top of library-request-list.component.scss
+//  (loaded first via styleUrls), which supplies the page header, summary cards,
+//  filter bar, list rows, grid cards, badges and empty state.
+// ══════════════════════════════════════════════════════════════════════════════
+
+// ── Summary cards ────────────────────────────────────────────────────────────
+// Seven cards: total, then one per request type (scopes and sub-scopes apart).
+// auto-fit stretches the cards across the full row whatever their count, and
+// wraps them (evenly) when the row gets too narrow.
+.summary-row.clr-summary-row {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+
+  @media (max-width: 640px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .summary-card { min-width: 0; }
+  .summary-card__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+.summary-card {
+  &--finding    { .summary-card__count, .summary-card__icon { color: var(--p-purple-700); } }
+  &--followup   { .summary-card__count, .summary-card__icon { color: var(--p-cyan-600); } }
+  &--scope      { .summary-card__count, .summary-card__icon { color: var(--p-teal-600); } }
+  &--sub-scope  { .summary-card__count, .summary-card__icon { color: var(--p-emerald-600); } }
+  &--audit-plan { .summary-card__count, .summary-card__icon { color: var(--p-indigo-600); } }
+  &--risk       { .summary-card__count, .summary-card__icon { color: var(--p-rose-600); } }
+}
+
+// ── Type colours ─────────────────────────────────────────────────────────────
+.req-id {
+  &--finding     { color: var(--p-purple-700); }
+  &--follow-up   { color: var(--p-cyan-700); }
+  &--scope       { color: var(--p-teal-700); }
+  &--audit-plan  { color: var(--p-indigo-700); }
+  &--risk        { color: var(--p-rose-700); }
+}
+
+.type-badge {
+  &--finding    { background: color-mix(in srgb, var(--p-purple-500) 12%, transparent); color: var(--p-purple-700); }
+  &--follow-up  { background: color-mix(in srgb, var(--p-cyan-500) 14%, transparent);   color: var(--p-cyan-700); }
+  &--scope      { background: color-mix(in srgb, var(--p-teal-500) 14%, transparent);   color: var(--p-teal-700); }
+  &--audit-plan { background: color-mix(in srgb, var(--p-indigo-500) 12%, transparent); color: var(--p-indigo-700); }
+  &--risk       { background: color-mix(in srgb, var(--p-rose-500) 12%, transparent);   color: var(--p-rose-700); }
+}
+
+// ── List view: adds a Submitted On column ────────────────────────────────────
+$clr-list-cols: 0.6fr 2.4fr 0.9fr 0.8fr 1fr 1.1fr 0.9fr 0.7fr;
+
+.clr-list {
+  .list-header,
+  .lib-req-row { grid-template-columns: $clr-list-cols; }
+
+  .col-title { min-width: 0; }
+  .req-name, .req-parent { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .col-date  { font-size: 0.8rem; color: var(--text-color-secondary); white-space: nowrap; }
+}
+
+@media (max-width: 640px) {
+  .clr-list {
+    .lib-req-row { grid-template-columns: 1fr; }
+  }
+}
+
+// ── Grid view ────────────────────────────────────────────────────────────────
+.lib-req-card-item__badges { flex-wrap: wrap; }

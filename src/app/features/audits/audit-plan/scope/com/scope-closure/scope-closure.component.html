@@ -1,0 +1,661 @@
+<div class="fc-drawer" [formGroup]="form">
+
+  <!-- ══════════════════════════ HEADER ══════════════════════════════ -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <div class="drawer-icon-wrap">
+        <i class="pi pi-lock"></i>
+      </div>
+      <div class="drawer-title-block">
+        @if (selectedScope(); as s) {
+          <div class="fc-eyebrow">
+            <span class="fc-id-pill">{{ s.id }}</span>
+            <p-tag [value]="levelLabels[s.scopeLevel]" [severity]="s.scopeLevel === ScopeLevels.Scope ? 'info' : 'secondary'"></p-tag>
+          </div>
+        }
+        @if (isReview) {
+          <h2 class="drawer-title" i18n="@@audit.scope.closure.reviewTitle">Review Scope Closure</h2>
+        } @else {
+          <h2 class="drawer-title" i18n="@@audit.scope.closure.title">Close Scope</h2>
+        }
+        <p class="drawer-subtitle">
+          {{ selectedScope()?.name ?? '' }}
+          @if (!selectedScope()) {
+            <span i18n="@@audit.scope.closure.subtitle">Record how and why an audit scope is being closed</span>
+          }
+        </p>
+      </div>
+    </div>
+    <div class="dh-right">
+      @if (selectedScope(); as s) {
+        <p-tag [value]="statusLabel(s.status)" [severity]="statusSeverity(s.status)"></p-tag>
+      }
+      <button type="button" class="close-btn" (click)="onCancel()" pTooltip="Close" i18n-pTooltip="@@common.close"
+              aria-label="Close" i18n-aria-label="@@common.close" tooltipPosition="left">
+        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ BODY ════════════════════════════════ -->
+  <div class="fc-body">
+
+    <!-- ─── Locate scope: Company → Division → Sub-Division → Scope ── -->
+    @if (!isReview) {
+    <div class="info-card">
+      <div class="info-card__header">
+        <app-draw-icon icon="pi pi-sitemap"></app-draw-icon>
+        <span i18n="@@audit.scope.closure.locateScope">Locate Scope</span>
+        @if (matchingScopes().length) {
+          <span class="info-card__header-badge">{{ matchCountLabel(matchingScopes().length) }}</span>
+        }
+      </div>
+      <div class="info-card__body">
+        <div class="form-grid">
+
+          <!-- Company -->
+          <div class="form-field">
+            <label for="sc-company" class="form-label"><span i18n="@@common.company">Company</span> *</label>
+            <p-select inputId="sc-company" formControlName="company"
+                      [options]="companyOptions()" optionLabel="label" optionValue="value"
+                      [filter]="true" appendTo="body"
+                      [placeholder]="placeholders.Company"
+                      emptyMessage="No companies with open scopes" i18n-emptyMessage="@@audit.scope.closure.noCompanies"
+                      [invalid]="isInvalid('company')" styleClass="w-full"></p-select>
+            @if (isInvalid('company')) { <small class="error-text">{{ errors.Company }}</small> }
+          </div>
+
+          <!-- Division -->
+          <div class="form-field">
+            <label for="sc-division" class="form-label"><span i18n="@@common.division">Division</span> *</label>
+            <p-select inputId="sc-division" formControlName="division"
+                      [options]="divisionOptions()" optionLabel="label" optionValue="value"
+                      [filter]="true" appendTo="body"
+                      [placeholder]="divisionPlaceholder()"
+                      [invalid]="isInvalid('division')" styleClass="w-full"></p-select>
+            @if (isInvalid('division')) { <small class="error-text">{{ errors.Division }}</small> }
+          </div>
+
+          <!-- Sub-Division -->
+          <div class="form-field">
+            <label for="sc-subdivision" class="form-label">
+              <span i18n="@@common.subDivision">Sub-Division</span>@if (subDivisionOptions().length) { *}
+            </label>
+            <p-select inputId="sc-subdivision" formControlName="subDivision"
+                      [options]="subDivisionOptions()" optionLabel="label" optionValue="value"
+                      [filter]="true" appendTo="body"
+                      [placeholder]="subDivisionPlaceholder()"
+                      [invalid]="isInvalid('subDivision')" styleClass="w-full"></p-select>
+            @if (isInvalid('subDivision')) { <small class="error-text">{{ errors.SubDivision }}</small> }
+          </div>
+
+          <!-- Scope (top-level) -->
+          <div class="form-field">
+            <label for="sc-scope" class="form-label"><span i18n="@@common.scope">Scope</span> *</label>
+            <p-select inputId="sc-scope"
+                      formControlName="scopeId"
+                      [options]="scopeOptions()"
+                      optionValue="id"
+                      optionLabel="name"
+                      [filter]="true"
+                      filterBy="id,name"
+                      [showClear]="true"
+                      appendTo="body"
+                      [placeholder]="scopePlaceholder()"
+                      emptyMessage="No open scopes here"
+                      i18n-emptyMessage="@@audit.scope.closure.noScopes"
+                      [invalid]="isInvalid('scopeId')"
+                      styleClass="w-full">
+              <ng-template #selectedItem let-o>
+                <div class="fc-opt fc-opt--selected">
+                  <span class="fc-opt__title">{{ o.name }}</span>
+                </div>
+              </ng-template>
+              <ng-template #item let-o>
+                <div class="fc-opt">
+                  <span class="fc-id-pill">{{ o.id }}</span>
+                  <div class="fc-opt__text">
+                    <span class="fc-opt__title">{{ o.name }}</span>
+                    <span class="fc-opt__meta">
+                      @if (o.scope; as s) {
+                        @if (s.jobs.length) { {{ jobCountLabel(s.jobs.length, openJobCount(s)) }} }
+                      } @else {
+                        {{ subScopesOnly }}
+                      }
+                      @if (o.subScopes.length) { · {{ subScopeCountLabel(o.subScopes.length) }}}
+                    </span>
+                  </div>
+                  @if (o.scope; as s) {
+                    <p-tag [value]="statusLabel(s.status)" [severity]="statusSeverity(s.status)"></p-tag>
+                  }
+                </div>
+              </ng-template>
+            </p-select>
+            @if (isInvalid('scopeId')) { <small class="error-text">{{ errors.Scope }}</small> }
+          </div>
+
+          <!-- Sub-scope (optional; required when the scope itself can't be closed) -->
+          <div class="form-field">
+            <label for="sc-subscope" class="form-label">
+              <span i18n="@@common.subScope">Sub-Scope</span>
+              @if (subScopeRequired()) { * } @else { <span class="optional-label" i18n="@@common.optional">(optional)</span> }
+            </label>
+            <p-select inputId="sc-subscope"
+                      formControlName="subScopeId"
+                      [options]="subScopeOptions()"
+                      optionValue="id"
+                      optionLabel="name"
+                      [filter]="true"
+                      filterBy="id,name"
+                      [showClear]="true"
+                      appendTo="body"
+                      [placeholder]="subScopePlaceholder()"
+                      emptyMessage="No open sub-scopes"
+                      i18n-emptyMessage="@@audit.scope.closure.noSubScopes"
+                      [invalid]="submitted && subScopeRequired() && !value().subScopeId"
+                      styleClass="w-full">
+              <ng-template #selectedItem let-s>
+                <div class="fc-opt fc-opt--selected">
+                  <span class="fc-opt__title">{{ s.name }}</span>
+                </div>
+              </ng-template>
+              <ng-template #item let-s>
+                <div class="fc-opt">
+                  <span class="fc-id-pill">{{ s.id }}</span>
+                  <div class="fc-opt__text">
+                    <span class="fc-opt__title">{{ s.name }}</span>
+                    @if (s.jobs.length) {
+                      <span class="fc-opt__meta">{{ jobCountLabel(s.jobs.length, openJobCount(s)) }}</span>
+                    }
+                  </div>
+                  <p-tag [value]="statusLabel(s.status)" [severity]="statusSeverity(s.status)"></p-tag>
+                </div>
+              </ng-template>
+            </p-select>
+            @if (subScopeOptions().length) {
+              <small class="hint-text">{{ subScopeRequired() ? subScopeHints.Required : subScopeHints.Optional }}</small>
+            }
+            @if (submitted && subScopeRequired() && !value().subScopeId) {
+              <small class="error-text">{{ errors.SubScope }}</small>
+            }
+          </div>
+
+        </div>
+      </div>
+    </div>
+    }
+
+    @if (selectedScope(); as s) {
+
+      <!-- ─── Scope summary ────────────────────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-info-circle"></app-draw-icon>
+          <span i18n="@@audit.scope.closure.scopeSummary">Scope Summary</span>
+        </div>
+        <div class="info-card__body">
+          <div class="ic-grid">
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.scope.timePeriod">Time Period</span>
+              <span class="ic-value">
+                <app-draw-icon icon="pi pi-calendar" class="ic-icon"></app-draw-icon>
+                {{ s.timePeriod }}
+              </span>
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.scope.auditors">Auditors</span>
+              <span class="ic-value">{{ s.auditors }}</span>
+            </div>
+            <div class="ic-field">
+              <span class="ic-label" i18n="@@audit.scope.auditPlan">Audit Plan</span>
+              <span class="ic-value">{{ s.auditPlanName ?? '—' }}</span>
+            </div>
+            @if (s.parentScopeName) {
+              <div class="ic-field">
+                <span class="ic-label" i18n="@@audit.scope.closure.parentScope">Parent Scope</span>
+                <span class="ic-value">{{ s.parentScopeName }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="sc-stats">
+            <div class="sc-stat" [class.sc-stat--warn]="s.openTasks > 0">
+              <span class="sc-stat__value">{{ s.totalTasks - s.openTasks }} / {{ s.totalTasks }}</span>
+              <span class="sc-stat__label" i18n="@@audit.scope.closure.tasksDone">Tasks completed</span>
+            </div>
+            @if (s.scopeLevel === ScopeLevels.Scope) {
+              <div class="sc-stat" [class.sc-stat--warn]="s.openSubScopeIds.length > 0">
+                <span class="sc-stat__value">{{ s.openSubScopeIds.length }}</span>
+                <span class="sc-stat__label" i18n="@@audit.scope.closure.openSubScopes">Open sub-scopes</span>
+              </div>
+            }
+            <div class="sc-stat" [class.sc-stat--warn]="s.openFindings > 0">
+              <span class="sc-stat__value">{{ s.openFindings }}</span>
+              <span class="sc-stat__label" i18n="@@audit.scope.closure.openFindings">Open findings</span>
+            </div>
+            @if (s.risks.length) {
+              <div class="sc-stat" [class.sc-stat--warn]="openRiskCount() > 0">
+                <span class="sc-stat__value">{{ s.risks.length - openRiskCount() }} / {{ s.risks.length }}</span>
+                <span class="sc-stat__label" i18n="@@audit.scope.closure.risksClosed">Risks closed</span>
+              </div>
+            }
+          </div>
+
+          @if (s.description) {
+            <div class="ic-field ic-field--full sc-objective">
+              <span class="ic-label" i18n="@@audit.scope.closure.objective">Objective</span>
+              <span class="ic-value ic-value--desc">{{ s.description }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- ─── Scope jobs ───────────────────────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-briefcase"></app-draw-icon>
+          <span i18n="@@audit.scope.closure.scopeJobs">Scope Jobs</span>
+          @if (s.jobs.length) {
+            <span class="info-card__header-badge">{{ jobCountLabel(s.jobs.length, openJobCount(s)) }}</span>
+          }
+        </div>
+        <div class="info-card__body">
+          @if (s.jobs.length) {
+            <div class="sc-job-chips" role="group" aria-label="Filter jobs by status" i18n-aria-label="@@audit.scope.closure.filterJobs">
+              @for (c of jobStatusCounts(); track c.status) {
+                <button type="button" class="sc-job-chip" [ngClass]="'sc-job-chip--' + c.status"
+                        [class.sc-job-chip--active]="jobStatusFilter() === c.status"
+                        [attr.aria-pressed]="jobStatusFilter() === c.status"
+                        [disabled]="!c.count"
+                        (click)="toggleJobStatusFilter(c.status)">
+                  <span class="sc-job-chip__count">{{ c.count }}</span>
+                  <span class="sc-job-chip__label">{{ c.label }}</span>
+                </button>
+              }
+            </div>
+
+            <ul class="sc-job-list">
+              @for (job of visibleJobs(); track job.id) {
+                <li class="sc-job-item" [class.sc-job-item--open]="isJobExpanded(job.id)">
+                  <button type="button" class="sc-job"
+                          [attr.aria-expanded]="isJobExpanded(job.id)"
+                          [attr.aria-controls]="'sc-job-tasks-' + job.id"
+                          [disabled]="!job.tasks.length"
+                          (click)="toggleJob(job.id)">
+                    <i class="pi sc-job__chevron" [ngClass]="isJobExpanded(job.id) ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+                    <span class="fc-id-pill">{{ job.id }}</span>
+                    <span class="sc-job__text">
+                      <span class="sc-job__title">{{ job.periodLabel }}</span>
+                      <span class="sc-job__meta">
+                        <span i18n="@@audit.scope.closure.jobEnds">Ends</span> {{ job.periodEnd | date:'dd MMM yyyy' }}
+                        · {{ completedTaskCount(job) }} / {{ job.tasks.length }}
+                        <span i18n="@@audit.scope.closure.tasksDoneShort">tasks done</span>
+                      </span>
+                    </span>
+                    <p-tag [value]="jobStatusLabel(job.status)" [severity]="jobStatusSeverity(job.status)"></p-tag>
+                  </button>
+
+                  @if (isJobExpanded(job.id)) {
+                    <ul class="sc-task-list" [id]="'sc-job-tasks-' + job.id">
+                      @for (task of job.tasks; track task.id) {
+                        <li class="sc-task">
+                          <span class="sc-task__id">{{ task.id }}</span>
+                          <span class="sc-task__text">
+                            <span class="sc-task__title">{{ task.title }}</span>
+                            <span class="sc-task__meta">
+                              <app-draw-icon icon="pi pi-user"></app-draw-icon> {{ task.assignee }}
+                              · <span i18n="@@common.due">Due</span> {{ task.dueDate | date:'dd MMM yyyy' }}
+                            </span>
+                          </span>
+                          <p-tag [value]="taskStatusLabel(task.status)" [severity]="taskStatusSeverity(task.status)"></p-tag>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <small class="hint-text" i18n="@@audit.scope.closure.noJobs">No scope jobs have been generated for this scope.</small>
+          }
+        </div>
+      </div>
+
+      <!-- ─── Linked risks (Risk Register) — only when the scope has any ─ -->
+      @if (s.risks.length) {
+        <div class="info-card">
+          <div class="info-card__header">
+            <app-draw-icon icon="pi pi-shield"></app-draw-icon>
+            <span i18n="@@audit.scope.closure.linkedRisks">Linked Risks</span>
+            <span class="info-card__header-badge">{{ riskCountLabel(s.risks.length, openRiskCount()) }}</span>
+          </div>
+          <div class="info-card__body">
+            <ul class="sc-risk-list">
+              @for (r of s.risks; track r.id) {
+                <li class="sc-risk" [class.sc-risk--closed]="!r.isOpen">
+                  <span class="fc-id-pill">{{ r.id }}</span>
+                  <span class="sc-risk__text">
+                    <span class="sc-risk__title">{{ r.title }}</span>
+                    <span class="sc-risk__meta">
+                      {{ riskTypeLabel(r.riskType) }} ·
+                      {{ r.division }}@if (r.subDivision && r.subDivision !== r.division) { › {{ r.subDivision }}}
+                      @if (r.owner) { · <app-draw-icon icon="pi pi-user"></app-draw-icon> {{ r.owner }} }
+                    </span>
+                  </span>
+                  <p-tag [value]="riskLevelLabel(r.residualLevel) + ' (' + r.residualScore + ')'" [severity]="riskLevelSeverity(r.residualLevel)"></p-tag>
+                  <p-tag [value]="riskStatusLabel(r.status)" [severity]="riskStatusSeverity(r.status)"></p-tag>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+
+      @if (openWorkNote(); as note) {
+        <div class="fc-note fc-note--warn">
+          <app-draw-icon icon="pi pi-exclamation-triangle"></app-draw-icon>
+          <span>{{ note }}</span>
+        </div>
+      }
+
+      <!-- ─── Closure details ──────────────────────────────────────── -->
+      <div class="info-card">
+        <div class="info-card__header">
+          <app-draw-icon icon="pi pi-file-check"></app-draw-icon>
+          <span i18n="@@audit.scope.closure.closureDetails">Closure Details</span>
+        </div>
+        <div class="info-card__body">
+          <div class="form-grid">
+
+            <!-- Closure type -->
+            <div class="form-field form-field--full">
+              <span class="form-label" id="sc-type-label"><span i18n="@@audit.scope.closure.closureType">Closure Type</span> *</span>
+              <div class="fc-type-grid" role="radiogroup" aria-labelledby="sc-type-label">
+                @for (opt of closureTypeOptions; track opt.value) {
+                  <button type="button"
+                          role="radio"
+                          class="fc-type-card"
+                          [ngClass]="'fc-type-card--' + opt.value"
+                          [class.fc-type-card--active]="isClosureType(opt.value)"
+                          [attr.aria-checked]="isClosureType(opt.value)"
+                          [disabled]="readOnly"
+                          (click)="setClosureType(opt.value)">
+                    <span class="fc-type-card__icon"><i class="pi" [ngClass]="opt.icon"></i></span>
+                    <span class="fc-type-card__text">
+                      <span class="fc-type-card__label">{{ opt.label }}</span>
+                      <span class="fc-type-card__desc">{{ opt.desc }}</span>
+                    </span>
+                    @if (isClosureType(opt.value)) {
+                      <app-draw-icon icon="pi pi-check" class="fc-type-card__check"></app-draw-icon>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Completed / Partially completed → completion date + conclusion -->
+            @if (isCompletion()) {
+              <div class="form-field">
+                <label for="sc-completed-on" class="form-label"><span i18n="@@audit.scope.closure.completedOn">Completed On</span> *</label>
+                <p-datepicker inputId="sc-completed-on" formControlName="completedOn"
+                              [maxDate]="today" dateFormat="dd M yy" [showIcon]="true" appendTo="body"
+                              placeholder="Select date" i18n-placeholder="@@common.selectDate"
+                              [invalid]="isInvalid('completedOn')" styleClass="w-full"></p-datepicker>
+                @if (isInvalid('completedOn')) { <small class="error-text">{{ errors.CompletedOn }}</small> }
+              </div>
+              <div class="form-field">
+                <label for="sc-conclusion" class="form-label"><span i18n="@@audit.scope.closure.conclusion">Overall Conclusion</span> *</label>
+                <p-select inputId="sc-conclusion" formControlName="conclusion"
+                          [options]="conclusionOptions" optionLabel="label" optionValue="value"
+                          placeholder="Select conclusion" i18n-placeholder="@@audit.scope.closure.selectConclusion"
+                          appendTo="body" [invalid]="isInvalid('conclusion')" styleClass="w-full"></p-select>
+                @if (isInvalid('conclusion')) { <small class="error-text">{{ errors.Conclusion }}</small> }
+              </div>
+            }
+
+            <!-- Partially completed → limitations -->
+            @if (isPartial()) {
+              <div class="form-field form-field--full">
+                <label for="sc-limitations" class="form-label"><span i18n="@@audit.scope.closure.limitations">Scope Limitations</span> *</label>
+                <textarea pTextarea id="sc-limitations"
+                          formControlName="limitations"
+                          rows="3"
+                          [autoResize]="true"
+                          placeholder="Which areas, tasks or periods could not be covered, and why…"
+                          i18n-placeholder="@@audit.scope.closure.limitationsPlaceholder"
+                          [class.ng-invalid]="isInvalid('limitations')"
+                          [class.ng-touched]="isInvalid('limitations')"></textarea>
+                <div class="fc-remarks-footer">
+                  @if (isInvalid('limitations')) { <small class="error-text">{{ errors.Limitations }}</small> }
+                  <span class="char-count">{{ limitationsLength() }} / {{ limits.LimitationsMax }}</span>
+                </div>
+              </div>
+            }
+
+            <!-- Cancelled → approver -->
+            @if (isCancelled()) {
+              <div class="form-field form-field--full">
+                <label for="sc-approved-by" class="form-label"><span i18n="@@audit.scope.closure.approvedBy">Cancellation Approved By</span> *</label>
+                <p-select inputId="sc-approved-by" formControlName="approvedBy"
+                          [options]="userOptions()" optionLabel="fullName" optionValue="id"
+                          [filter]="true" filterBy="fullName,designation,email" [showClear]="true" appendTo="body"
+                          placeholder="Select user" i18n-placeholder="@@audit.scope.closure.approvedByPlaceholder"
+                          emptyMessage="No users found" i18n-emptyMessage="@@audit.scope.closure.noUsers"
+                          [invalid]="isInvalid('approvedBy')" styleClass="w-full">
+                  <ng-template #item let-u>
+                    <div class="fc-opt">
+                      <span class="owner-chip__avatar">{{ initials(u.fullName) }}</span>
+                      <div class="fc-opt__text">
+                        <span class="fc-opt__title">{{ u.fullName }}</span>
+                        @if (u.designation) { <span class="fc-opt__meta">{{ u.designation }}</span> }
+                      </div>
+                    </div>
+                  </ng-template>
+                </p-select>
+                @if (isInvalid('approvedBy')) { <small class="error-text">{{ errors.ApprovedBy }}</small> }
+              </div>
+            }
+
+            <!-- Superseded → replacing scope + coverage note -->
+            @if (isSuperseded()) {
+              <div class="form-field form-field--full">
+                <label for="sc-superseded-by" class="form-label"><span i18n="@@audit.scope.closure.supersededBy">Superseded By</span> *</label>
+                <p-select inputId="sc-superseded-by" formControlName="supersededById"
+                          [options]="supersedeOptions()" optionValue="id" optionLabel="name"
+                          [filter]="true" filterBy="id,name,parentScopeName,subDivision" [showClear]="true" appendTo="body"
+                          placeholder="Select the scope that replaces this one" i18n-placeholder="@@audit.scope.closure.supersededByPlaceholder"
+                          emptyMessage="No other open scopes in this division" i18n-emptyMessage="@@audit.scope.closure.noSupersedeOptions"
+                          [invalid]="isInvalid('supersededById')" styleClass="w-full">
+                  <ng-template #selectedItem let-o>
+                    <div class="fc-opt fc-opt--selected">
+                      <span class="fc-id-pill">{{ o.id }}</span><span class="fc-opt__title">{{ o.name }}</span>
+                    </div>
+                  </ng-template>
+                  <ng-template #item let-o>
+                    <div class="fc-opt">
+                      <span class="fc-id-pill">{{ o.id }}</span>
+                      <div class="fc-opt__text">
+                        <span class="fc-opt__title">{{ o.name }}</span>
+                        <span class="fc-opt__meta">
+                          {{ levelLabels[o.scopeLevel] }}@if (o.parentScopeName) { · {{ o.parentScopeName }}}
+                          @if (o.subDivision) { · {{ o.subDivision }}}
+                        </span>
+                      </div>
+                      <p-tag [value]="statusLabel(o.status)" [severity]="statusSeverity(o.status)"></p-tag>
+                    </div>
+                  </ng-template>
+                </p-select>
+                <small class="hint-text">
+                  <span i18n="@@audit.scope.closure.supersededByHint">Open scopes in</span>
+                  {{ s.company }} › {{ s.division }}
+                </small>
+                @if (isInvalid('supersededById')) { <small class="error-text">{{ errors.SupersededBy }}</small> }
+              </div>
+
+              <div class="form-field form-field--full">
+                <label for="sc-coverage-note" class="form-label">
+                  <span i18n="@@audit.scope.closure.coverageNote">Coverage Note</span>
+                  <span class="optional-label" i18n="@@common.optional">(optional)</span>
+                </label>
+                <textarea pTextarea id="sc-coverage-note"
+                          formControlName="coverageNote"
+                          rows="3"
+                          [autoResize]="true"
+                          placeholder="How the replacing scope (or an external / regulatory review) covers this scope's objectives…"
+                          i18n-placeholder="@@audit.scope.closure.coverageNotePlaceholder"
+                          [class.ng-invalid]="isInvalid('coverageNote')"
+                          [class.ng-touched]="isInvalid('coverageNote')"></textarea>
+                <div class="fc-remarks-footer">
+                  @if (isInvalid('coverageNote')) { <small class="error-text">{{ errors.CoverageNoteMax }}</small> }
+                  <span class="char-count">{{ coverageNoteLength() }} / {{ limits.CoverageNoteMax }}</span>
+                </div>
+              </div>
+            }
+
+            <!-- Open tasks / open sub-scopes / open linked risks → closing is blocked -->
+            @if (closeBlockedNote(); as blocked) {
+              <div class="form-field form-field--full">
+                <div class="fc-note fc-note--error" role="alert">
+                  <app-draw-icon icon="pi pi-ban"></app-draw-icon>
+                  <span>{{ blocked }}</span>
+                </div>
+              </div>
+            }
+
+            <!-- Evidence -->
+            <div class="form-field form-field--full">
+              <label class="form-label">
+                <span i18n="@@audit.scope.closure.evidence">Closure Evidence</span>
+                @if (evidenceRequired()) { * } @else { <span class="optional-label" i18n="@@common.optional">(optional)</span> }
+              </label>
+              @if (!readOnly) {
+              <p-fileupload #uploader
+                            mode="advanced"
+                            [multiple]="true"
+                            [accept]="upload.Accept"
+                            [maxFileSize]="upload.MaxFileSizeBytes"
+                            [auto]="false"
+                            [customUpload]="true"
+                            [showUploadButton]="false"
+                            [showCancelButton]="false"
+                            (onSelect)="onFilesSelected($event)"
+                            styleClass="custom-fileupload"
+                            [class.custom-fileupload--invalid]="evidenceInvalid">
+                <ng-template #content>
+                  <div class="upload-drop-zone">
+                    <div class="upload-drop-zone__icon-wrap">
+                      <app-draw-icon icon="pi pi-cloud-upload"></app-draw-icon>
+                    </div>
+                    <p class="upload-drop-zone__title" i18n="@@audit.findings.dragDropFiles">Drag &amp; drop files here</p>
+                    <span class="upload-drop-zone__or" i18n="@@common.or">or</span>
+                    <button type="button" class="upload-browse-btn" (click)="uploader.choose()">
+                      <app-draw-icon icon="pi pi-upload"></app-draw-icon> <span i18n="@@audit.findings.browseFiles">Browse files</span>
+                    </button>
+                    <p class="upload-drop-zone__hint" i18n="@@audit.findings.fileUploadHint">Supports PDF, Word, Excel, PowerPoint, Images (Max 10MB)</p>
+                  </div>
+                </ng-template>
+              </p-fileupload>
+              }
+              <!-- Review mode: evidence already attached to the request -->
+              @if (reviewState.storedEvidence().length) {
+                <ul class="file-list">
+                  @for (file of reviewState.storedEvidence(); track file.name; let i = $index) {
+                    <li class="file-list__item">
+                      <app-draw-icon icon="pi pi-paperclip" class="file-list__icon"></app-draw-icon>
+                      <span class="file-list__name">{{ file.name }}</span>
+                      <span class="file-list__size">{{ formatFileSize(file.size) }}</span>
+                      @if (!readOnly) {
+                        <button type="button" class="file-list__remove" (click)="reviewState.removeStoredFile(i)" aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+                          <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else if (readOnly) {
+                <small class="hint-text" i18n="@@audit.scope.closure.noEvidence">No evidence attached.</small>
+              }
+              @if (evidence().length) {
+                <ul class="file-list">
+                  @for (file of evidence(); track file.name + file.size; let i = $index) {
+                    <li class="file-list__item">
+                      <app-draw-icon icon="pi pi-file" class="file-list__icon"></app-draw-icon>
+                      <span class="file-list__name">{{ file.name }}</span>
+                      <span class="file-list__size">{{ formatFileSize(file.size) }}</span>
+                      <button type="button" class="file-list__remove" (click)="removeFile(i)" aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+                        <app-draw-icon icon="pi pi-times"></app-draw-icon>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (evidenceInvalid) { <small class="error-text">{{ errors.Evidence }}</small> }
+            </div>
+
+            <!-- Remarks -->
+            <div class="form-field form-field--full">
+              <label for="sc-remarks" class="form-label"><span i18n="@@audit.scope.closure.remarks">Closure Remarks</span> *</label>
+              <textarea pTextarea id="sc-remarks"
+                        formControlName="remarks"
+                        rows="5"
+                        [autoResize]="true"
+                        placeholder="Summarise the work performed, key results and why the scope is being closed…"
+                        i18n-placeholder="@@audit.scope.closure.remarksPlaceholder"
+                        [class.ng-invalid]="isInvalid('remarks')"
+                        [class.ng-touched]="isInvalid('remarks')"></textarea>
+              <div class="fc-remarks-footer">
+                @if (isInvalid('remarks')) {
+                  <small class="error-text">{{ form.controls.remarks.errors?.['required'] ? errors.RemarksRequired : errors.RemarksMax }}</small>
+                } @else if (reviewState.context; as ctx) {
+                  <small class="hint-text">
+                    <span i18n="@@audit.scope.closure.submittedByHint">Submitted by</span>
+                    {{ ctx.submittedBy }} · {{ ctx.submittedAt | date:'dd MMM yyyy' }}
+                  </small>
+                } @else {
+                  <small class="hint-text">
+                    <span i18n="@@audit.scope.closure.closedByHint">Recorded as</span>
+                    {{ currentUser.fullName }} · {{ today | date:'dd MMM yyyy' }}
+                  </small>
+                }
+                <span class="char-count">{{ remarksLength() }} / {{ limits.RemarksMax }}</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="fc-empty">
+        <app-draw-icon icon="pi pi-list-check" class="fc-empty__icon"></app-draw-icon>
+        <p class="fc-empty__title" i18n="@@audit.scope.closure.emptyTitle">Select a scope to continue</p>
+        <p class="fc-empty__hint" i18n="@@audit.scope.closure.emptyHint">Pick the company, division and sub-division first. Completed, closed, pending review and rejected scopes are not listed.</p>
+      </div>
+    }
+
+    <!-- ─── Review mode: request, decision and reviewer comments ────── -->
+    @if (isReview) {
+      <app-closure-review-panel [state]="reviewState" [submitted]="submitted"></app-closure-review-panel>
+    }
+  </div>
+
+  <!-- ══════════════════════════ FOOTER ══════════════════════════════ -->
+  <div class="drawer-footer">
+    @if (!isReview) {
+      <span class="fc-footer-hint" i18n="@@audit.scope.closure.footerHint">Closed scopes are locked for editing.</span>
+      <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+      <p-button label="Close Scope" i18n-label="@@audit.scope.closure.submit"
+                styleClass="sc-submit-btn"
+                [disabled]="!selectedScope() || !!closeBlockedNote()"
+                (onClick)="onSubmit()"></p-button>
+    } @else if (readOnly) {
+      <p-button label="Close" i18n-label="@@common.close" styleClass="cancel-btn" (onClick)="onCancel()"></p-button>
+    } @else {
+      <p-button label="Reject" i18n-label="@@closureReview.reject" icon="pi pi-times"
+                styleClass="fc-reject-btn" (onClick)="onReview(ReviewActions.Reject)"></p-button>
+      <p-button label="Approve" i18n-label="@@closureReview.approve" icon="pi pi-check"
+                styleClass="fc-submit-btn"
+                [disabled]="!!closeBlockedNote()"
+                (onClick)="onReview(ReviewActions.Approve)"></p-button>
+    }
+  </div>
+</div>

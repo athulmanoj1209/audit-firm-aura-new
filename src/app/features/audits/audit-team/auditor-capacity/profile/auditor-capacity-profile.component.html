@@ -1,0 +1,214 @@
+<ng-container *ngIf="item() as data; else emptyState">
+<div class="drawer-inner">
+
+  <!-- =========================== HEADER =========================== -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <img class="drawer-avatar" [src]="avatarUrl()" [alt]="data.auditorName" />
+      <div class="drawer-title-block">
+        <h2 class="drawer-title">{{ data.auditorName }}</h2>
+        <p class="drawer-subtitle">
+          <span *ngIf="data.designation">{{ data.designation }} · </span>
+          <span>{{ labels.SavedOn }} {{ savedOn() }}</span>
+        </p>
+        <div class="drawer-chips">
+          <span class="chip chip--period"><i class="pi pi-calendar"></i>{{ periodLabel() }}</span>
+          <span class="chip chip--band" [attr.data-band]="band()">{{ bandLabel() }}</span>
+        </div>
+      </div>
+    </div>
+    <button class="close-btn" (click)="onClose()" [attr.aria-label]="labels.Close">
+      <app-draw-icon icon="pi pi-times"></app-draw-icon>
+    </button>
+  </div>
+
+  <div class="drawer-body">
+
+    <!-- ===================== CAPACITY HERO ===================== -->
+    <section class="panel">
+      <header class="panel__head">
+        <app-draw-icon icon="pi pi-gauge" class="panel__head-icon"></app-draw-icon>
+        <h2 class="panel__title">{{ labels.CapacityHeading }}</h2>
+      </header>
+      <div class="panel__body hero" [class.hero--over]="isOver()">
+        <div class="hero__pct">{{ data.summary.capacityPct }}<small>%</small></div>
+        <div class="hero__meter">
+          <div class="hero__bar">
+            <span class="hero__fill" [style.width.%]="barWidth()"></span>
+            <span class="hero__extra" [style.width.%]="extraBarWidth()"></span>
+          </div>
+          <span class="hero__line">{{ standardLine() }}</span>
+          <span class="hero__rule">{{ labels.CapacityRule }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== HOURS TILES ===================== -->
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--available"><app-draw-icon icon="pi pi-clock"></app-draw-icon></div>
+        <div class="stat-card__body">
+          <span class="stat-card__value">{{ hours(data.summary.availableMinutes) }}<small>{{ labels.HoursUnit }}</small></span>
+          <span class="stat-card__label">{{ labels.Available }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--overtime"><app-draw-icon icon="pi pi-bolt"></app-draw-icon></div>
+        <div class="stat-card__body">
+          <span class="stat-card__value">{{ hours(data.summary.overtimeMinutes) }}<small>{{ labels.HoursUnit }}</small></span>
+          <span class="stat-card__label">{{ labels.Overtime }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--total"><app-draw-icon icon="pi pi-chart-bar"></app-draw-icon></div>
+        <div class="stat-card__body">
+          <span class="stat-card__value">{{ hours(data.summary.totalMinutes) }}<small>{{ labels.HoursUnit }}</small></span>
+          <span class="stat-card__label">{{ labels.Total }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--standard"><app-draw-icon icon="pi pi-flag"></app-draw-icon></div>
+        <div class="stat-card__body">
+          <span class="stat-card__value">{{ hours(data.summary.standardMinutes) }}<small>{{ labels.HoursUnit }}</small></span>
+          <span class="stat-card__label">{{ labels.Standard }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--total"><app-draw-icon icon="pi pi-briefcase"></app-draw-icon></div>
+        <div class="stat-card__body">
+          <span class="stat-card__value">{{ hours(data.assignedMinutes) }}<small>{{ labels.HoursUnit }}</small></span>
+          <span class="stat-card__label">{{ labels.Assigned }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--available"><app-draw-icon icon="pi pi-hourglass"></app-draw-icon></div>
+        <div class="stat-card__body">
+          <span class="stat-card__value">{{ hours(data.remainingMinutes) }}<small>{{ labels.HoursUnit }}</small></span>
+          <span class="stat-card__label">{{ labels.Remaining }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DAY BREAKDOWN ===================== -->
+    <section class="panel">
+      <header class="panel__head">
+        <app-draw-icon icon="pi pi-list" class="panel__head-icon"></app-draw-icon>
+        <h2 class="panel__title">{{ labels.DaysHeading }}</h2>
+      </header>
+      <div class="panel__body">
+        <div class="day-counts">
+          <div class="day-count"><span class="day-count__value">{{ data.summary.workingDays }}</span><span class="day-count__label">{{ labels.WorkingDays }}</span></div>
+          <div class="day-count"><span class="day-count__value">{{ data.summary.leaveDays }}</span><span class="day-count__label">{{ labels.LeaveDays }}</span></div>
+          <div class="day-count"><span class="day-count__value">{{ data.summary.vacationDays }}</span><span class="day-count__label">{{ labels.VacationDays }}</span></div>
+          <div class="day-count"><span class="day-count__value">{{ data.summary.publicHolidays }}</span><span class="day-count__label">{{ labels.PublicHolidays }}</span></div>
+          <div class="day-count">
+            <span class="day-count__value">
+              {{ data.summary.eventDays }}
+              <small *ngIf="data.summary.eventMinutes > 0">({{ hours(data.summary.eventMinutes) }} {{ labels.HoursUnit }})</small>
+            </span>
+            <span class="day-count__label">{{ labels.EventDays }}</span>
+          </div>
+          <div class="day-count"><span class="day-count__value">{{ data.summary.weekendDays }}</span><span class="day-count__label">{{ labels.Weekends }}</span></div>
+        </div>
+
+        <div class="status-split">
+          <span *ngFor="let s of statusSegments()" class="status-split__seg" [attr.data-status]="s.status"
+            [style.width.%]="s.pct" [pTooltip]="s.label + ': ' + s.count" tooltipPosition="top"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CALENDAR ===================== -->
+    <section class="panel">
+      <header class="panel__head">
+        <app-draw-icon icon="pi pi-calendar" class="panel__head-icon"></app-draw-icon>
+        <h2 class="panel__title">{{ labels.CalendarHeading }}</h2>
+      </header>
+      <div class="panel__body">
+        <div class="calendar calendar--head">
+          <span *ngFor="let w of weekdayLabels" class="calendar__head">{{ w }}</span>
+        </div>
+        <div class="calendar-scroll">
+        <div class="calendar">
+          <ng-container *ngFor="let cell of calendarCells()">
+            <span *ngIf="!cell" class="calendar__blank"></span>
+            <div *ngIf="cell" class="calendar__cell" [attr.data-status]="cell.status"
+              [pTooltip]="cellTooltip(cell)" tooltipPosition="top">
+              <span class="calendar__day">{{ cell.day }}</span>
+              <span class="calendar__hours" *ngIf="cell.availableMinutes > 0">{{ hours(cell.availableMinutes) }}</span>
+              <span class="calendar__ot" *ngIf="cell.overtimeMinutes > 0">+{{ hours(cell.overtimeMinutes) }}</span>
+            </div>
+          </ng-container>
+        </div>
+        </div>
+
+        <div class="legend">
+          <span *ngFor="let l of legend" class="legend__item">
+            <span class="legend__dot" [attr.data-status]="l.value"></span>{{ l.label }}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== EXCEPTIONS ===================== -->
+    <section class="panel">
+      <header class="panel__head">
+        <app-draw-icon icon="pi pi-exclamation-circle" class="panel__head-icon"></app-draw-icon>
+        <h2 class="panel__title">{{ labels.ExceptionsHeading }} ({{ exceptions().length }})</h2>
+      </header>
+      <div class="panel__body">
+        <table class="exceptions" *ngIf="exceptions().length; else noExceptions">
+          <thead>
+            <tr>
+              <th>{{ labels.ColDate }}</th>
+              <th>{{ labels.ColStatus }}</th>
+              <th>{{ labels.ColEvent }}</th>
+              <th class="num">{{ labels.ColAvailable }}</th>
+              <th class="num">{{ labels.ColOvertime }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let d of pagedExceptions()">
+              <td>{{ formatDate(d.date) }}</td>
+              <td><span class="status-pill" [attr.data-status]="d.status">{{ statusLabel(d.status) }}</span></td>
+              <td>{{ d.status === OrganizationEvent ? hours(d.eventMinutes) + ' ' + labels.HoursUnit : '—' }}</td>
+              <td class="num">{{ hours(d.availableMinutes) }}</td>
+              <td class="num">{{ d.overtimeMinutes > 0 ? hours(d.overtimeMinutes) : '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <app-pagination-bar *ngIf="showExceptionsPagination()" class="exceptions-pagination"
+          [pageSize]="exceptionsPageSize()"
+          [totalRecords]="exceptions().length"
+          [currentPage]="exceptionsPage()"
+          [rowsPerPageOptions]="exceptionsPageSizeOptions"
+          [entityLabel]="labels.ExceptionsEntity"
+          (pageChange)="onExceptionsPageChange($event)"
+          (rowsChange)="onExceptionsRowsChange($event)">
+        </app-pagination-bar>
+        <ng-template #noExceptions>
+          <p class="exceptions-empty"><i class="pi pi-check-circle"></i>{{ labels.ExceptionsEmpty }}</p>
+        </ng-template>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- =========================== FOOTER =========================== -->
+  <div class="drawer-footer">
+    <button type="button" class="footer-btn footer-btn--danger" (click)="onDelete()">
+      <i class="pi pi-trash"></i>{{ labels.Delete }}
+    </button>
+    <button type="button" class="footer-btn footer-btn--primary" (click)="onEdit()">
+      <i class="pi pi-pencil"></i>{{ labels.Edit }}
+    </button>
+  </div>
+</div>
+</ng-container>
+
+<ng-template #emptyState>
+  <div class="profile-empty">
+    <app-draw-icon icon="pi pi-calendar"></app-draw-icon>
+    <p>{{ labels.Empty }}</p>
+  </div>
+</ng-template>

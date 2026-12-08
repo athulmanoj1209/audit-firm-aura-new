@@ -1,0 +1,165 @@
+// Shell, form controls, notes, upload and closure-type cards come from
+// finding-closure.component.scss (see styleUrls). Only scope-specific bits live here.
+
+// ── Closure type accents (scope closure types) ───────────────────────────────
+.fc-type-card {
+  @each $type, $soft, $strong, $ring in (
+    'completed'           var(--p-green-50)  var(--p-green-600)  rgba(21,128,61,.12),
+    'partially-completed' var(--p-amber-50)  var(--p-amber-600)  rgba(217,119,6,.12),
+    'cancelled'           var(--p-red-50)    var(--p-red-600)    rgba(220,38,38,.12),
+    'superseded'          var(--p-violet-50) var(--p-violet-600) rgba(124,58,237,.12)
+  ) {
+    &--#{$type} .fc-type-card__icon { background: $soft; color: $strong; }
+    &--#{$type}.fc-type-card--active {
+      border-color: $strong; background: $soft; box-shadow: 0 0 0 3px $ring;
+      .fc-type-card__label, .fc-type-card__check { color: $strong; }
+    }
+  }
+}
+
+// ── Scope summary: work-status counters ──────────────────────────────────────
+.sc-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px;
+  margin-top: 0.875rem;
+}
+
+.sc-stat {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 0.6rem 0.8rem; border-radius: 8px;
+  background: var(--p-green-50); border: 1px solid var(--p-green-100);
+
+  &__value { font-size: 1rem; font-weight: 700; color: var(--p-green-700); }
+  &__label { font-size: 0.68rem; font-weight: 600; color: var(--text-color-secondary); text-transform: uppercase; letter-spacing: .4px; }
+
+  &--warn {
+    background: var(--p-amber-50); border-color: var(--p-amber-100);
+    .sc-stat__value { color: var(--p-amber-700); }
+  }
+}
+
+.sc-objective { margin-top: 0.875rem; }
+
+// Closing is blocked (open tasks / sub-scopes not being closed with the scope).
+.fc-note--error { background: var(--p-red-50); color: var(--p-red-700); border-inline-start: 3px solid var(--p-red-500); }
+
+// ── Scope jobs: status chips (filter) + job list ─────────────────────────────
+.sc-job-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 0.75rem; }
+
+.sc-job-chip {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 0.5rem 0.7rem; border-radius: 8px;
+  border: 1.5px solid transparent; transition: box-shadow .15s, border-color .15s;
+
+  &__count { font-size: 1rem; font-weight: 700; }
+  &__label { font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--text-color-secondary); }
+
+  &:focus-visible { outline: 2px solid var(--p-sky-600); outline-offset: 2px; }
+  &:disabled { cursor: default; opacity: .55; }
+
+  @each $status, $soft, $strong in (
+    'pending'     var(--p-slate-100) var(--p-slate-600),
+    'in_progress' var(--p-blue-50)   var(--p-blue-600),
+    'completed'   var(--p-green-50)  var(--p-green-700),
+    'overdue'     var(--p-red-50)    var(--p-red-600)
+  ) {
+    &--#{$status} { background: $soft; .sc-job-chip__count { color: $strong; } }
+    &--#{$status}.sc-job-chip--active { border-color: $strong; }
+  }
+}
+
+.sc-job-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  max-height: 360px; overflow-y: auto;
+}
+
+.sc-job-item {
+  border-radius: 8px; background: var(--surface-hover); border: 1px solid transparent;
+  &--open { border-color: var(--surface-border); background: var(--surface-card); }
+}
+
+// Job row = toggle button for its task list.
+.sc-job {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.45rem 0.75rem; border-radius: 8px;
+
+  &:hover:not(:disabled) { background: var(--surface-hover); }
+  &:focus-visible { outline: 2px solid var(--p-sky-600); outline-offset: -2px; }
+  &:disabled { cursor: default; .sc-job__chevron { visibility: hidden; } }
+
+  &__chevron { font-size: 0.7rem; color: var(--text-color-secondary); flex-shrink: 0; }
+  &__text  { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  &__title { font-size: 0.84rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__meta  { font-size: 0.7rem; color: var(--text-color-secondary); }
+}
+
+.sc-task-list {
+  list-style: none; margin: 0; padding: 0 0.75rem 0.6rem 2rem;
+  display: flex; flex-direction: column; gap: 4px;
+}
+
+.sc-task {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.4rem 0.6rem; border-radius: 6px;
+  border-inline-start: 2px solid var(--surface-border); background: var(--surface-hover);
+
+  &__id    { font-size: 0.66rem; font-weight: 700; color: var(--text-color-secondary); flex-shrink: 0; }
+  &__text  { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  &__title { font-size: 0.8rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__meta  { font-size: 0.68rem; color: var(--text-color-secondary); .pi { font-size: 0.62rem; } }
+}
+
+// ── Linked risks: open rows get an amber edge, closed ones green ─────────────
+.sc-risk-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  max-height: 280px; overflow-y: auto;
+}
+
+.sc-risk {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.45rem 0.75rem; border-radius: 8px;
+  background: var(--surface-hover); border-inline-start: 3px solid var(--p-amber-400);
+
+  &--closed { border-inline-start-color: var(--p-green-400); }
+
+  &__text  { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  &__title { font-size: 0.8rem; font-weight: 600; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__meta  { font-size: 0.68rem; color: var(--text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; .pi { font-size: 0.62rem; } }
+
+  .fc-id-pill, p-tag { flex-shrink: 0; }
+}
+
+@media (max-width: 640px) {
+  .sc-job-chips { grid-template-columns: repeat(2, 1fr); }
+  .sc-risk { flex-wrap: wrap; }
+}
+
+// ── Footer buttons: same as the Add / Edit Audit Scope drawer (scope.component.scss) ──
+:host ::ng-deep .cancel-btn.p-button {
+  padding: 0.7rem 2.5rem;
+  &:hover { background: var(--surface-border) !important; }
+}
+
+:host ::ng-deep .sc-submit-btn.p-button {
+  background: var(--primary-color) !important;
+  border: none !important;
+  color: #fff !important;
+  font-weight: 600;
+  padding: 0.7rem 2.5rem;
+  border-radius: 8px !important;
+  min-width: unset;
+  height: auto;
+
+  &:hover:not(:disabled) { opacity: 0.9; }
+  &:disabled { opacity: .5; }
+}
+
+// ── "Also close sub-scopes" checkbox ─────────────────────────────────────────
+.sc-check {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--surface-hover);
+  label { font-size: 0.85rem; color: var(--text-color); cursor: pointer; }
+}

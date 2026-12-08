@@ -1,0 +1,307 @@
+<div class="close-risk-content">
+
+  <!-- HEADER -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <div class="drawer-icon-wrap">
+        <app-draw-icon icon="pi pi-lock"></app-draw-icon>
+      </div>
+      <div class="drawer-title-block">
+        <h2 *ngIf="isReview; else closeTitle" class="drawer-title" i18n="@@audit.risk.closure.reviewTitle">Review Risk Closure</h2>
+        <ng-template #closeTitle><h2 class="drawer-title" i18n="@@audit.risk.closeRisk">Close Risk</h2></ng-template>
+        <p class="drawer-subtitle">{{ isReview && risk() ? risk()!.id + ' · ' + risk()!.title : messages.Subtitle }}</p>
+      </div>
+    </div>
+    <button type="button" class="close-btn" aria-label="Close" i18n-aria-label="@@common.close" (click)="onCancel()">
+      <app-draw-icon icon="pi pi-times"></app-draw-icon>
+    </button>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="drawer-body">
+
+    <div *ngIf="!isReview" class="close-warning">
+      <app-draw-icon icon="pi pi-info-circle"></app-draw-icon>
+      <span>{{ messages.Warning }}</span>
+    </div>
+
+    <!-- ── SECTION: Locate risk — Company → Division → Sub-Division → Risk (hidden in review: the risk is fixed) ── -->
+    <div *ngIf="!isReview" class="form-section">
+      <h3 class="form-section__title">
+        <app-draw-icon icon="pi pi-sitemap"></app-draw-icon> <span i18n="@@audit.risk.closure.locateRisk">Locate Risk</span>
+        <span *ngIf="matchingRisks().length" class="form-section__badge">{{ matchCountLabel(matchingRisks().length) }}</span>
+      </h3>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="cr-company" class="form-label"><span i18n="@@common.organization">Organization</span> *</label>
+          <p-select inputId="cr-company" formControlName="company" [options]="companyOptions()" optionLabel="label" optionValue="value"
+                    [filter]="true" appendTo="body" [placeholder]="messages.CompanyPlaceholder" [emptyMessage]="messages.NoCompanies"
+                    [invalid]="isInvalid('company')" styleClass="w-full"></p-select>
+          <small *ngIf="isInvalid('company')" class="error-text">{{ messages.RequiredCompany }}</small>
+        </div>
+
+        <div class="form-field">
+          <label for="cr-division" class="form-label"><span i18n="@@common.division">Division</span> *</label>
+          <p-select inputId="cr-division" formControlName="division" [options]="divisionOptions()" optionLabel="label" optionValue="value"
+                    [filter]="true" appendTo="body" [placeholder]="divisionPlaceholder()"
+                    [invalid]="isInvalid('division')" styleClass="w-full"></p-select>
+          <small *ngIf="isInvalid('division')" class="error-text">{{ messages.RequiredDivision }}</small>
+        </div>
+
+        <div class="form-field">
+          <label for="cr-subdivision" class="form-label"><span i18n="@@common.subDivision">Sub-Division</span></label>
+          <p-select inputId="cr-subdivision" formControlName="subDivision" [options]="subDivisionOptions()" optionLabel="label" optionValue="value"
+                    [filter]="true" [showClear]="true" appendTo="body" [placeholder]="subDivisionPlaceholder()"
+                    styleClass="w-full"></p-select>
+        </div>
+
+        <div class="form-field">
+          <label for="cr-risk" class="form-label"><span i18n="@@audit.risk.risk">Risk</span> *</label>
+          <p-select inputId="cr-risk" formControlName="riskId" [options]="matchingRisks()" optionLabel="title" optionValue="id"
+                    [filter]="true" filterBy="id,title" appendTo="body" [placeholder]="riskPlaceholder()" [emptyMessage]="messages.NoRisks"
+                    [invalid]="isInvalid('riskId')" styleClass="w-full">
+            <ng-template #item let-o>
+              <div class="cr-opt">
+                <span class="cr-opt__id">{{ o.id }}</span>
+                <span class="cr-opt__title">{{ o.title }}</span>
+              </div>
+            </ng-template>
+          </p-select>
+          <small *ngIf="isInvalid('riskId')" class="error-text">{{ messages.RequiredRisk }}</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SECTION: Risk & audit plan ── -->
+    <div *ngIf="risk() as r" class="form-section">
+      <h3 class="form-section__title"><app-draw-icon icon="pi pi-shield"></app-draw-icon> <span i18n="@@audit.risk.riskDetails">Risk Details</span></h3>
+      <div class="risk-summary">
+        <div class="risk-summary__main">
+          <span class="risk-summary__id">{{ r.id }}</span>
+          <span class="risk-summary__title">{{ r.title }}</span>
+        </div>
+        <div class="risk-summary__meta">
+          <span class="residual-badge residual--{{ r.residualLevel }}">{{ levelLabel(r.residualLevel) }} ({{ r.residualScore }})</span>
+          <span class="status-chip risk-status--{{ r.status }}">{{ statusLabel(r) }}</span>
+          <span class="risk-summary__owner"><app-draw-icon icon="pi pi-user"></app-draw-icon> {{ r.owner }}</span>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-card__row">
+          <span class="plan-card__label" i18n="@@audit.risk.auditPlanName">Audit Plan</span>
+          <span class="plan-card__value">{{ auditPlan()?.planName ?? messages.NoAuditPlan }}</span>
+        </div>
+        <div class="plan-card__row">
+          <span class="plan-card__label" i18n="@@audit.risk.auditPlanStatus">Plan Status</span>
+          <p-tag *ngIf="auditPlan() as p; else noPlanStatus"
+                 [value]="planStatusLabel(p.status)" [severity]="planStatusSeverity(p.status)"></p-tag>
+          <ng-template #noPlanStatus><span class="plan-card__value">—</span></ng-template>
+        </div>
+      </div>
+    </div>
+
+    <ng-container *ngIf="risk()">
+
+    <!-- ── SECTION: Closure details ── -->
+    <div class="form-section">
+      <h3 class="form-section__title"><app-draw-icon icon="pi pi-check-square"></app-draw-icon> <span i18n="@@audit.risk.closureDetails">Closure Details</span></h3>
+      <div class="form-grid">
+
+        <div class="form-field form-field--full">
+          <label class="form-label" i18n="@@audit.risk.closureReasonRequired">Closure Reason *</label>
+          <p-select formControlName="reason" [options]="reasonOptions" optionLabel="label" optionValue="value"
+                    [placeholder]="messages.ReasonPlaceholder" [invalid]="isInvalid('reason')" styleClass="w-full"></p-select>
+          <small *ngIf="getError('reason','Closure Reason') as e" class="error-text">{{ e }}</small>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" i18n="@@audit.risk.closureDateRequired">Closure Date *</label>
+          <p-datepicker formControlName="closureDate" [placeholder]="messages.DatePlaceholder"
+                        dateFormat="dd/mm/yy" [showIcon]="true"
+                        [minDate]="minClosureDate()" [maxDate]="today"
+                        [invalid]="isInvalid('closureDate')"
+                        styleClass="w-full" inputStyleClass="w-full"></p-datepicker>
+          <small *ngIf="getError('closureDate','Closure Date') as e" class="error-text">{{ e }}</small>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" i18n="@@audit.risk.closedByRequired">Closed By *</label>
+          <p-select formControlName="closedBy" [options]="closedByOptions" optionLabel="label" optionValue="value"
+                    [placeholder]="messages.ClosedByPlaceholder" [invalid]="isInvalid('closedBy')" styleClass="w-full"></p-select>
+          <small *ngIf="getError('closedBy','Closed By') as e" class="error-text">{{ e }}</small>
+        </div>
+
+        <div class="form-field form-field--full">
+          <label class="form-label" i18n="@@audit.risk.closureRemarksRequired">Closure Remarks *</label>
+          <textarea pTextarea formControlName="remarks" rows="5" [autoResize]="true"
+                    [maxlength]="remarksMax" [placeholder]="messages.RemarksPlaceholder"
+                    [class.ng-invalid]="isInvalid('remarks')" [class.ng-touched]="isInvalid('remarks')"></textarea>
+          <div class="field-footer">
+            <small *ngIf="getError('remarks','Closure Remarks') as e; else remarksHint" class="error-text">{{ e }}</small>
+            <ng-template #remarksHint>
+              <small *ngIf="reviewState.context as ctx" class="hint-text">
+                <span i18n="@@audit.scope.closure.submittedByHint">Submitted by</span>
+                {{ ctx.submittedBy }} · {{ ctx.submittedAt | date:'dd MMM yyyy' }}
+              </small>
+            </ng-template>
+            <small class="char-count">{{ remarksLength() }} / {{ remarksMax }}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SECTION: Final assessment — control effectiveness at closure ── -->
+    <div class="form-section" formGroupName="assessment">
+      <h3 class="form-section__title"><app-draw-icon icon="pi pi-sliders-h"></app-draw-icon> <span i18n="@@audit.risk.finalAssessment">Final Assessment</span></h3>
+      <p class="section-hint">{{ messages.AssessmentHint }}</p>
+      <div class="form-grid form-grid--3">
+        <div class="form-field">
+          <label class="form-label" i18n="@@audit.risk.impactRequired">Impact *</label>
+          <p-select formControlName="impact" [options]="scaleOptions" optionLabel="label" optionValue="value"
+                    [invalid]="isInvalid('assessment.impact')" styleClass="w-full"></p-select>
+          <small *ngIf="getError('assessment.impact','Impact') as e" class="error-text">{{ e }}</small>
+        </div>
+        <div class="form-field">
+          <label class="form-label" i18n="@@audit.risk.likelihoodRequired">Likelihood *</label>
+          <p-select formControlName="likelihood" [options]="scaleOptions" optionLabel="label" optionValue="value"
+                    [invalid]="isInvalid('assessment.likelihood')" styleClass="w-full"></p-select>
+          <small *ngIf="getError('assessment.likelihood','Likelihood') as e" class="error-text">{{ e }}</small>
+        </div>
+        <div class="form-field">
+          <label class="form-label" i18n="@@audit.risk.finalControlEffectivenessRequired">Control Effectiveness *</label>
+          <p-select formControlName="controlEffectiveness" [options]="effectivenessOptions" optionLabel="label" optionValue="value"
+                    [placeholder]="messages.EffectivenessPlaceholder"
+                    [invalid]="isInvalid('assessment.controlEffectiveness')" styleClass="w-full"></p-select>
+          <small *ngIf="getError('assessment.controlEffectiveness','Control Effectiveness') as e" class="error-text">{{ e }}</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SECTION: Rating impact (before → after) ── -->
+    <div *ngIf="assessmentBefore() as before" class="form-section">
+      <h3 class="form-section__title"><app-draw-icon icon="pi pi-chart-line"></app-draw-icon> <span i18n="@@audit.risk.ratingImpact">Rating Impact</span></h3>
+
+      <!-- Risk residual: before → after -->
+      <div class="rating-compare">
+        <div class="rating-card">
+          <span class="rating-card__label" i18n="@@audit.risk.beforeClosure">Before closure</span>
+          <span class="residual-badge residual--{{ before.residualLevel }}">{{ levelLabel(before.residualLevel) }} ({{ before.residualScore }})</span>
+          <span class="rating-card__meta">{{ before.impact }} × {{ before.likelihood }} = {{ before.inherentScore }} · {{ effectivenessLabel(before) }}</span>
+        </div>
+        <app-draw-icon icon="pi pi-arrow-right" class="rating-compare__arrow"></app-draw-icon>
+        <div class="rating-card">
+          <span class="rating-card__label" i18n="@@audit.risk.afterClosure">After closure</span>
+          <ng-container *ngIf="assessmentAfter() as after; else pending">
+            <span class="residual-badge residual--{{ after.residualLevel }}">{{ levelLabel(after.residualLevel) }} ({{ after.residualScore }})</span>
+            <span class="rating-card__meta">{{ after.impact }} × {{ after.likelihood }} = {{ after.inherentScore }} · {{ effectivenessLabel(after) }}</span>
+            <span *ngIf="residualDelta() as d" class="rating-card__delta"
+                  [class.rating-card__delta--down]="d < 0" [class.rating-card__delta--up]="d > 0">
+              {{ d > 0 ? '+' : '' }}{{ d }}
+            </span>
+          </ng-container>
+          <ng-template #pending>
+            <span class="rating-card__meta" i18n="@@audit.risk.completeAssessment">Select a closure reason and control effectiveness</span>
+          </ng-template>
+        </div>
+      </div>
+
+      <!-- Division / sub-division rating: stored → after this closure -->
+      <ng-container *ngIf="orgImpact() as impact">
+        <div class="org-impact">
+          <div class="org-impact__row">
+            <span class="org-impact__unit" i18n="@@audit.risk.division">Division</span>
+            <span class="org-impact__name">{{ risk()?.division }}</span>
+            <ng-container *ngIf="impact.division as d; else notFound">
+              <span class="residual-badge residual--{{ d.current }}">{{ levelLabel(d.current) }}</span>
+              <app-draw-icon icon="pi pi-arrow-right" class="org-impact__arrow"></app-draw-icon>
+              <span class="residual-badge residual--{{ d.next }}" [class.is-changed]="d.changed">{{ levelLabel(d.next) }}</span>
+            </ng-container>
+          </div>
+          <div *ngIf="impact.subDivision as s" class="org-impact__row">
+            <span class="org-impact__unit" i18n="@@audit.risk.subDivision">Sub-Division</span>
+            <span class="org-impact__name">{{ risk()?.subDivision }}</span>
+            <span class="residual-badge residual--{{ s.current }}">{{ levelLabel(s.current) }}</span>
+            <app-draw-icon icon="pi pi-arrow-right" class="org-impact__arrow"></app-draw-icon>
+            <span class="residual-badge residual--{{ s.next }}" [class.is-changed]="s.changed">{{ levelLabel(s.next) }}</span>
+          </div>
+        </div>
+      </ng-container>
+      <ng-template #notFound>
+        <span class="org-impact__missing">{{ messages.OrgRatingNotFound }}</span>
+      </ng-template>
+    </div>
+
+    <!-- ── SECTION: Closure evidence ── -->
+    <div class="form-section form-section--last">
+      <h3 class="form-section__title"><app-draw-icon icon="pi pi-paperclip"></app-draw-icon> <span i18n="@@audit.risk.closureEvidence">Closure Evidence</span></h3>
+
+      <p-fileupload *ngIf="!readOnly" #fileUp mode="advanced" [multiple]="true"
+                    [accept]="documentUpload.Accept"
+                    [maxFileSize]="documentUpload.MaxFileSizeBytes"
+                    [auto]="false" [customUpload]="true"
+                    (onSelect)="onFilesSelected($event)"
+                    styleClass="custom-fileupload"
+                    [showUploadButton]="false" [showCancelButton]="false">
+        <ng-template pTemplate="content">
+          <div class="upload-drop-zone">
+            <div class="upload-drop-zone__icon-wrap"><app-draw-icon icon="pi pi-cloud-upload"></app-draw-icon></div>
+            <p class="upload-drop-zone__title" i18n="@@audit.risk.dragDropFiles">Drag &amp; drop files here</p>
+            <span class="upload-drop-zone__or" i18n="@@common.or">or</span>
+            <button type="button" class="upload-browse-btn" (click)="fileUp.choose()">
+              <app-draw-icon icon="pi pi-upload"></app-draw-icon> <span i18n="@@audit.risk.browseFiles">Browse files</span>
+            </button>
+            <p class="upload-drop-zone__hint" i18n="@@audit.risk.supportingFileHint">PDF, Word, Excel — max 50 MB each</p>
+          </div>
+        </ng-template>
+      </p-fileupload>
+
+      <!-- Review mode: evidence already attached to the request -->
+      <ul *ngIf="reviewState.storedEvidence().length; else noStoredEvidence" class="file-list">
+        <li *ngFor="let f of reviewState.storedEvidence(); let i = index" class="file-list__item">
+          <i class="pi file-list__icon" [ngClass]="fileIcon(f.name)"></i>
+          <span class="file-list__name">{{ f.name }}</span>
+          <span class="file-list__size">{{ formatFileSize(f.size) }}</span>
+          <button *ngIf="!readOnly" type="button" class="file-list__remove" (click)="reviewState.removeStoredFile(i)"
+                  aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+            <app-draw-icon icon="pi pi-times"></app-draw-icon>
+          </button>
+        </li>
+      </ul>
+      <ng-template #noStoredEvidence>
+        <small *ngIf="readOnly" class="hint-text" i18n="@@audit.scope.closure.noEvidence">No evidence attached.</small>
+      </ng-template>
+
+      <ul *ngIf="evidence().length" class="file-list">
+        <li *ngFor="let f of evidence(); let i = index" class="file-list__item">
+          <i class="pi file-list__icon" [ngClass]="fileIcon(f.name)"></i>
+          <span class="file-list__name">{{ f.name }}</span>
+          <span class="file-list__size">{{ formatFileSize(f.size) }}</span>
+          <button type="button" class="file-list__remove" (click)="removeFile(i)" aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+            <app-draw-icon icon="pi pi-times"></app-draw-icon>
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    </ng-container>
+
+    <!-- ── Review mode: request, decision and reviewer comments ── -->
+    <app-closure-review-panel *ngIf="isReview" class="review-panel" [state]="reviewState" [submitted]="submitted"></app-closure-review-panel>
+
+    <!-- FOOTER -->
+    <div class="drawer-footer">
+      <ng-container *ngIf="!isReview">
+        <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onCancel()" type="button"></p-button>
+        <p-button [label]="messages.ConfirmLabel" icon="pi pi-lock" styleClass="close-risk-btn" type="submit"></p-button>
+      </ng-container>
+      <p-button *ngIf="isReview && readOnly" label="Close" i18n-label="@@common.close" styleClass="cancel-btn" (onClick)="onCancel()" type="button"></p-button>
+      <ng-container *ngIf="isReview && !readOnly">
+        <p-button label="Reject" i18n-label="@@closureReview.reject" icon="pi pi-times"
+                  styleClass="reject-risk-btn" type="button" (onClick)="onReview(ReviewActions.Reject)"></p-button>
+        <p-button label="Approve" i18n-label="@@closureReview.approve" icon="pi pi-check"
+                  styleClass="approve-risk-btn" type="button" [disabled]="!risk()"
+                  (onClick)="onReview(ReviewActions.Approve)"></p-button>
+      </ng-container>
+    </div>
+  </form>
+</div>

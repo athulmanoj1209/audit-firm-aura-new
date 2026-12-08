@@ -1,0 +1,534 @@
+// Word-style comment balloons shown in the right-hand margin next to an item.
+
+:host {
+  display: block;
+}
+
+.rc-margin {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+// Small "New comment" button - top-right of the margin, like Word's margin icon.
+.rc-new-btn {
+  align-self: flex-start;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--p-content-border-color, #d1d5db);
+  border-radius: 0.5rem;
+  background: var(--p-content-background, #fff);
+  color: var(--p-text-muted-color, #6b7280);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+
+  .pi-comment {
+    font-size: 0.95rem;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--p-primary-color, #2563eb);
+    border-color: var(--p-primary-color, #2563eb);
+    background: color-mix(in srgb, var(--p-primary-color, #2563eb) 8%, transparent);
+    outline: none;
+  }
+}
+
+.rc-new-btn__plus {
+  position: absolute;
+  right: 0.15rem;
+  bottom: 0.1rem;
+  font-size: 0.5rem;
+  font-weight: 700;
+}
+
+// One comment balloon.
+.rc-card {
+  position: relative;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--p-content-border-color, #e5e7eb);
+  border-left: 3px solid #f59e0b; // Word-like comment accent
+  border-radius: 0.5rem;
+  background: var(--p-content-background, #fff);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+
+  &:hover .rc-card__actions {
+    opacity: 1;
+  }
+}
+
+.rc-card--mine {
+  border-left-color: var(--p-primary-color, #2563eb);
+}
+
+.rc-card--composer {
+  border-left-color: var(--p-primary-color, #2563eb);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+}
+
+.rc-card__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rc-avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.rc-card__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.rc-card__author {
+  font-weight: 600;
+  color: var(--p-text-color, #111827);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Not saved to the server yet (Save / Submit stores it).
+.rc-card--unsaved {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+// "L1 · #2" review level/attempt and "Unsaved" markers next to the author.
+.rc-tag {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.35rem;
+  border-radius: 0.25rem;
+  background: var(--p-content-hover-background, #f3f4f6);
+  color: var(--p-text-muted-color, #6b7280);
+  font-size: 0.65rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.rc-tag--unsaved {
+  background: color-mix(in srgb, #f59e0b 18%, transparent);
+  color: #b45309;
+}
+
+// Comment life-cycle badges (ReviewCommentStatus).
+.rc-tag--open {
+  background: color-mix(in srgb, #dc2626 14%, transparent);
+  color: #b91c1c;
+}
+
+.rc-tag--reopened {
+  background: color-mix(in srgb, #ea580c 16%, transparent);
+  color: #c2410c;
+}
+
+.rc-tag--addressed {
+  background: color-mix(in srgb, #2563eb 14%, transparent);
+  color: #1d4ed8;
+}
+
+.rc-tag--resolved {
+  background: color-mix(in srgb, #059669 16%, transparent);
+  color: #047857;
+}
+
+.rc-card__addressed {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.35rem 0 0;
+  font-size: 0.7rem;
+  color: #1d4ed8;
+
+  .pi {
+    font-size: 0.7rem;
+  }
+}
+
+.rc-card__time {
+  font-size: 0.7rem;
+  color: var(--p-text-muted-color, #6b7280);
+}
+
+// Edit / delete - fade in on hover (always reachable by keyboard).
+.rc-card__actions {
+  display: flex;
+  gap: 0.125rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+
+  &:focus-within {
+    opacity: 1;
+  }
+}
+
+.rc-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--p-text-muted-color, #6b7280);
+  cursor: pointer;
+
+  .pi {
+    font-size: 0.75rem;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--p-content-hover-background, #f3f4f6);
+    color: var(--p-text-color, #111827);
+    outline: none;
+  }
+}
+
+.rc-icon-btn--danger:hover,
+.rc-icon-btn--danger:focus-visible {
+  color: var(--p-red-500, #ef4444);
+}
+
+.rc-card__text {
+  margin: 0.4rem 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--p-text-color, #1f2937);
+}
+
+.rc-textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--p-form-field-border-color, #d1d5db);
+  border-radius: 0.375rem;
+  background: var(--p-form-field-background, #fff);
+  color: var(--p-text-color, #111827);
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+
+  &:focus {
+    outline: none;
+    border-color: var(--p-primary-color, #2563eb);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-primary-color, #2563eb) 20%, transparent);
+  }
+}
+
+.rc-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.rc-hint {
+  margin-right: auto;
+  font-size: 0.68rem;
+  color: var(--p-text-muted-color, #9ca3af);
+}
+
+.rc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  .pi {
+    font-size: 0.7rem;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.rc-btn--primary {
+  background: var(--p-primary-color, #2563eb);
+  color: var(--p-primary-contrast-color, #fff);
+
+  &:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+}
+
+.rc-btn--warn {
+  background: #ea580c;
+  color: #fff;
+
+  &:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+// Final reopen reason (everyone).
+.rc-card__reopened {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0.45rem;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, #ea580c 10%, transparent);
+  color: #9a3412;
+  font-size: 0.72rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+
+  .pi {
+    margin-top: 0.15rem;
+    font-size: 0.7rem;
+  }
+}
+
+// ── History timeline (expands under the comment) ────────────────────
+.rc-history-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-text-muted-color, #6b7280);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--p-primary-color, #2563eb);
+  }
+
+  .pi {
+    font-size: 0.6rem;
+  }
+}
+
+.rc-history {
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, #64748b 7%, transparent);
+  font-size: 0.7rem;
+}
+
+.rc-history__note {
+  margin: 0;
+  color: var(--p-text-muted-color, #6b7280);
+
+  &--error {
+    color: #b91c1c;
+  }
+}
+
+.rc-history__round {
+  margin: 0.35rem 0 0.2rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--p-text-muted-color, #6b7280);
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+// Vertical line through the dots of one round.
+.rc-history__events {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 0.9rem;
+  list-style: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0.35rem;
+    bottom: 0.35rem;
+    left: 0.24rem;
+    width: 1px;
+    background: color-mix(in srgb, #64748b 30%, transparent);
+  }
+}
+
+.rc-history__event {
+  position: relative;
+  padding: 0.15rem 0;
+}
+
+.rc-history__dot {
+  position: absolute;
+  top: 0.4rem;
+  left: -0.85rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #94a3b8;
+  box-shadow: 0 0 0 2px var(--p-content-background, #fff);
+
+  &--open { background: #dc2626; }
+  &--addressed { background: #2563eb; }
+  &--undone { background: #94a3b8; }
+  &--resolved { background: #059669; }
+  &--reopened { background: #ea580c; }
+}
+
+.rc-history__line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.4rem;
+}
+
+.rc-history__time {
+  color: var(--p-text-muted-color, #9ca3af);
+  white-space: nowrap;
+}
+
+.rc-history__reason {
+  display: block;
+  margin-top: 0.1rem;
+  color: #9a3412;
+  font-style: italic;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rc-history__comment {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--p-text-color, #374151);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rc-history__value {
+  margin-top: 0.2rem;
+  padding: 0.25rem 0.4rem;
+  border-left: 2px solid color-mix(in srgb, #64748b 35%, transparent);
+  border-radius: 0 0.25rem 0.25rem 0;
+  background: var(--p-content-background, #fff);
+}
+
+.rc-history__value-label {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--p-text-muted-color, #6b7280);
+}
+
+.rc-history__value-text {
+  display: block;
+  color: var(--p-text-color, #374151);
+  word-break: break-word;
+
+  &--clamped {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+// Reviewer's draft verdict (Will resolve / Will reopen).
+.rc-decision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.375rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  word-break: break-word;
+
+  .pi {
+    font-size: 0.7rem;
+  }
+}
+
+.rc-decision--resolve {
+  background: color-mix(in srgb, #059669 12%, transparent);
+  color: #047857;
+}
+
+.rc-decision--reopen {
+  background: color-mix(in srgb, #ea580c 12%, transparent);
+  color: #9a3412;
+}
+
+.rc-decision__actions {
+  display: inline-flex;
+  gap: 0.6rem;
+}
+
+.rc-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-primary-color, #2563eb);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.rc-btn--success {
+  background: #059669;
+  color: #fff;
+
+  &:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+}
+
+.rc-btn--ghost {
+  background: transparent;
+  color: var(--p-text-muted-color, #4b5563);
+
+  &:hover {
+    background: var(--p-content-hover-background, #f3f4f6);
+  }
+}

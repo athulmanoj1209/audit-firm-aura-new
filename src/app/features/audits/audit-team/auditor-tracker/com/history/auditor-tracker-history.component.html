@@ -1,0 +1,93 @@
+<div class="card">
+  <div class="card__header">
+    <div>
+      <div class="card__title"><i class="pi pi-history"></i><h3 i18n="@@audit.auditorTracker.historyTitle">Completed</h3></div>
+      <p i18n="@@audit.auditorTracker.historySubtitle">Work {{ auditorName() }} has finished — completed, closed, approved or cancelled items, newest first</p>
+    </div>
+    <div class="history-actions">
+      <span class="card__badge card__badge--success" i18n="@@audit.auditorTracker.completedCount">{{ completed().length }} completed</span>
+      <button type="button" class="link-btn" (click)="downloadRequested.emit()">
+        <i class="pi pi-download"></i> <ng-container i18n="@@audit.auditorTracker.downloadHistory">Download history</ng-container>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toolbar: text search + date from / to -->
+  <div class="history-toolbar">
+    <p-iconfield class="history-toolbar__search">
+      <p-inputicon styleClass="pi pi-search" />
+      <input pInputText type="search" [ngModel]="search()" (ngModelChange)="search.set($event)"
+             placeholder="Search ID, title, responsible, status…" i18n-placeholder="@@audit.auditorTracker.historySearch"
+             aria-label="Search history" i18n-aria-label="@@audit.auditorTracker.historySearchLabel" />
+    </p-iconfield>
+    <label class="history-toolbar__date-field">
+      <span i18n="@@audit.auditorTracker.dateFrom">Date From</span>
+      <p-datepicker [ngModel]="dateFrom()" (ngModelChange)="dateFrom.set($event)" [maxDate]="dateTo()"
+                    dateFormat="dd M yy" [showIcon]="true" [readonlyInput]="true" [showButtonBar]="true"
+                    placeholder="Any" i18n-placeholder="@@audit.auditorTracker.any"
+                    appendTo="body" styleClass="history-toolbar__date"></p-datepicker>
+    </label>
+    <label class="history-toolbar__date-field">
+      <span i18n="@@audit.auditorTracker.dateTo">Date To</span>
+      <p-datepicker [ngModel]="dateTo()" (ngModelChange)="dateTo.set($event)" [minDate]="dateFrom()"
+                    dateFormat="dd M yy" [showIcon]="true" [readonlyInput]="true" [showButtonBar]="true"
+                    placeholder="Any" i18n-placeholder="@@audit.auditorTracker.any"
+                    appendTo="body" styleClass="history-toolbar__date"></p-datepicker>
+    </label>
+    @if (hasFilters()) {
+      <button type="button" class="link-btn" (click)="clearFilters()" i18n="@@audit.auditorTracker.clearFilters">Clear filters</button>
+    }
+  </div>
+
+  <!-- Type chips -->
+  <div class="filter-chips filter-chips--start" role="group" aria-label="Filter by type" i18n-aria-label="@@audit.auditorTracker.filterByType">
+    @for (chip of typeChips(); track chip.key) {
+      <button type="button" class="chip-btn" [ngClass]="{ 'chip-btn--active': typeFilter() === chip.key }"
+              [attr.aria-pressed]="typeFilter() === chip.key" (click)="typeFilter.set(chip.key)">
+        <i [class]="chip.icon"></i>{{ chip.label }}<span class="chip-btn__count">{{ chip.count }}</span>
+      </button>
+    }
+  </div>
+
+  <p-table [value]="rows()" [paginator]="rows().length > PAGE_SIZE" [rows]="PAGE_SIZE" [rowsPerPageOptions]="PAGE_SIZE_OPTIONS"
+           [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} of {totalRecords}"
+           sortMode="multiple" styleClass="p-datatable-sm history-table">
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width: 150px" pSortableColumn="type"><span i18n="@@audit.auditorTracker.type">Type</span><p-sortIcon field="type" /></th>
+        <th pSortableColumn="title"><span i18n="@@audit.auditorTracker.item">Item</span><p-sortIcon field="title" /></th>
+        <th style="width: 160px" i18n="@@audit.auditorTracker.responsible">Responsible</th>
+        <th style="width: 120px" i18n="@@audit.auditorTracker.prioritySeverity">Priority / Severity</th>
+        <th style="width: 140px" pSortableColumn="date"><span i18n="@@audit.auditorTracker.date">Date</span><p-sortIcon field="date" /></th>
+        <th style="width: 130px" pSortableColumn="statusLabel"><span i18n="@@common.status">Status</span><p-sortIcon field="statusLabel" /></th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr>
+        <td><span class="source-chip"><i [class]="typeIcon(row.type)"></i>{{ typeLabel(row.type) }}</span></td>
+        <td>
+          <span class="cell-strong">@if (row.id) {<span class="cell-id">{{ row.id }}</span> · }{{ row.title }}</span>
+          <span class="cell-sub">{{ row.context }}</span>
+        </td>
+        <td>{{ row.owner }}</td>
+        <td class="cell-muted">{{ row.priorityLabel }}</td>
+        <td>
+          {{ formatDate(row.date) }}
+          <span class="cell-sub">{{ dateBasisLabel(row) }}</span>
+        </td>
+        <td><p-tag [value]="row.statusLabel" [severity]="statusSeverity(row)" [rounded]="true"></p-tag></td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="6" class="empty-msg">
+          @if (completed().length) {
+            <ng-container i18n="@@audit.auditorTracker.noHistoryMatch">No completed items match these filters.</ng-container>
+          } @else {
+            <ng-container i18n="@@audit.auditorTracker.noHistory">This auditor has no completed work yet.</ng-container>
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

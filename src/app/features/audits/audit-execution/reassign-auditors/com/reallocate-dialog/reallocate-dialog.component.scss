@@ -1,0 +1,70 @@
+// Same table look as Assign Auditors' Allocate hours dialog.
+@use '../../../auditor-assignment/com/allocation-table';
+
+$primary:        var(--primary-color);
+$primary-light:  color-mix(in srgb, var(--primary-color) 16%, transparent);
+$surface:        var(--surface-card);
+$surface-alt:    var(--surface-ground);
+$border:         var(--surface-border);
+$text-primary:   var(--text-color);
+$text-secondary: var(--text-color-secondary);
+$radius-sm:      6px;
+$radius-md:      10px;
+
+// From → To auditor cards
+.ra-transfer {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border: 1px solid $border; border-radius: $radius-md;
+  background: $surface-alt;
+
+  &__arrow { flex: 0 0 auto; color: $primary; }
+}
+
+.ra-party {
+  display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 200px;
+}
+
+.ra-avatar {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  background: $primary-light; color: $primary;
+
+  &--muted { background: color-mix(in srgb, $text-secondary 14%, transparent); color: $text-secondary; }
+}
+
+.ra-period { font-size: 13px; font-weight: 600; color: $text-primary; line-height: 1.3; }
+
+// Read-only current-auditor hours column
+.ra-col-from { width: 160px; white-space: nowrap; }
+
+.ra-from {
+  display: inline-flex; align-items: baseline; gap: 8px;
+  font-variant-numeric: tabular-nums;
+
+  &__value {
+    font-weight: 700; color: $text-primary;
+    small { font-size: 11px; font-weight: 500; color: $text-secondary; }
+  }
+  &__was { font-size: 12px; color: $text-secondary; }
+
+  &--zero .ra-from__value { color: $text-secondary; font-weight: 500; }
+  &--released .ra-from__value { color: var(--p-red-500); }
+}
+
+// Footer buttons
+.ra-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 38px;
+  padding: 9px 18px; font-size: 14px; font-weight: 600;
+  border-radius: $radius-sm; border: none; cursor: pointer; transition: all .18s ease;
+
+  &--primary {
+    background: linear-gradient(135deg, $primary, $primary-light);
+    color: #fff; box-shadow: 0 2px 8px color-mix(in srgb, $primary 28%, transparent);
+    &:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+  }
+  &--secondary {
+    background: $surface; color: $text-primary; border: 1.5px solid $border;
+    &:hover { border-color: $text-secondary; background: $surface-alt; }
+  }
+}

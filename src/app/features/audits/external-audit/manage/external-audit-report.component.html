@@ -1,0 +1,249 @@
+<div class="rep-drawer-inner" [formGroup]="form">
+
+  <!-- Header -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <div class="drawer-icon-wrap">
+        <app-draw-icon [icon]="isEdit ? 'pi pi-pencil' : 'pi pi-upload'"></app-draw-icon>
+      </div>
+      <div class="drawer-title-block">
+        @if (isEdit) {
+          <h2 class="drawer-title" i18n="@@audit.externalAudit.editTitle">Edit External Audit Report</h2>
+          <p class="drawer-subtitle" i18n="@@audit.externalAudit.editSubtitle">Update the details of this external audit report</p>
+        } @else {
+          <h2 class="drawer-title" i18n="@@audit.externalAudit.uploadTitle">Upload External Audit Report</h2>
+          <p class="drawer-subtitle" i18n="@@audit.externalAudit.uploadSubtitle">Add a report issued by an external auditor</p>
+        }
+      </div>
+    </div>
+    <button class="close-btn" type="button" (click)="onClose()" aria-label="Close" i18n-aria-label="@@common.close">
+      <app-draw-icon icon="pi pi-times"></app-draw-icon>
+    </button>
+  </div>
+
+  <!-- Body -->
+  <div class="rep-drawer-body">
+
+    <!-- Section: Assignment -->
+    <div class="rep-section">
+      <div class="rep-section-label">
+        <app-draw-icon icon="pi pi-building" class="rep-section-icon"></app-draw-icon>
+        <span i18n="@@audit.externalAudit.assignment">Assignment</span>
+      </div>
+
+      <div class="rep-form-row">
+        <div class="rep-form-col full">
+          <label class="field-label"><span i18n="@@common.company">Company</span> <span class="field-required">*</span></label>
+          <p-select formControlName="company" [options]="companyOptions" optionLabel="label" optionValue="value"
+            placeholder="Select company" i18n-placeholder="@@audit.externalAudit.selectCompany" styleClass="form-dropdown" appendTo="body"
+            [filter]="true" [invalid]="isFieldInvalid('company')">
+          </p-select>
+          <small class="error-hint" *ngIf="getErrorMessage('company') as err">{{ err }}</small>
+        </div>
+      </div>
+
+      <div class="rep-form-row">
+        <div class="rep-form-col full">
+          <label class="field-label" i18n="@@common.division">Division</label>
+          <p-select formControlName="division" [options]="divisionOptions" optionLabel="label" optionValue="value"
+            placeholder="Company-wide (all divisions)" i18n-placeholder="@@audit.externalAudit.companyWide" styleClass="form-dropdown" appendTo="body"
+            [filter]="true" [showClear]="true">
+          </p-select>
+          <small class="field-hint" *ngIf="!form.get('company')?.value" i18n="@@audit.externalAudit.selectCompanyFirst">
+            Select a company first to load divisions
+          </small>
+          <small class="field-hint" *ngIf="form.get('company')?.value" i18n="@@audit.externalAudit.divisionOptionalHint">
+            Leave empty if the report covers the whole company
+          </small>
+        </div>
+      </div>
+    </div>
+
+    <p-divider styleClass="rep-divider"></p-divider>
+
+    <!-- Section: Report Details -->
+    <div class="rep-section">
+      <div class="rep-section-label">
+        <app-draw-icon icon="pi pi-info-circle" class="rep-section-icon"></app-draw-icon>
+        <span i18n="@@audit.externalAudit.reportDetails">Report Details</span>
+      </div>
+
+      <div class="rep-form-row">
+        <div class="rep-form-col full">
+          <label class="field-label"><span i18n="@@audit.externalAudit.reportTitle">Report Title</span> <span class="field-required">*</span></label>
+          <input pInputText type="text" formControlName="title" class="form-input"
+            placeholder="e.g. Statutory Audit Report FY 2025" i18n-placeholder="@@audit.externalAudit.reportTitlePlaceholder" />
+          <small class="error-hint" *ngIf="getErrorMessage('title') as err">{{ err }}</small>
+        </div>
+      </div>
+
+      <div class="rep-form-row">
+        <div class="rep-form-col">
+          <label class="field-label"><span i18n="@@audit.externalAudit.auditFirm">External Audit Firm</span> <span class="field-required">*</span></label>
+          <input pInputText type="text" formControlName="auditFirm" class="form-input"
+            placeholder="External audit firm" i18n-placeholder="@@audit.externalAudit.auditFirmPlaceholder" />
+          <small class="error-hint" *ngIf="getErrorMessage('auditFirm') as err">{{ err }}</small>
+        </div>
+
+        <div class="rep-form-col">
+          <label class="field-label"><span i18n="@@audit.externalAudit.leadAuditor">Lead Auditor / Engagement Partner</span> <span class="field-required">*</span></label>
+          <input pInputText type="text" formControlName="leadAuditor" class="form-input"
+            placeholder="Name of the signing partner" i18n-placeholder="@@audit.externalAudit.leadAuditorPlaceholder" />
+          <small class="error-hint" *ngIf="getErrorMessage('leadAuditor') as err">{{ err }}</small>
+        </div>
+      </div>
+
+      <div class="rep-form-row">
+        <div class="rep-form-col">
+          <label class="field-label"><span i18n="@@audit.externalAudit.auditType">Audit Type</span> <span class="field-required">*</span></label>
+          <p-select formControlName="auditType" [options]="auditTypeOptions" optionLabel="label" optionValue="value"
+            placeholder="Select audit type" i18n-placeholder="@@audit.externalAudit.selectAuditType" styleClass="form-dropdown" appendTo="body"
+            [invalid]="isFieldInvalid('auditType')">
+          </p-select>
+          <small class="error-hint" *ngIf="getErrorMessage('auditType') as err">{{ err }}</small>
+        </div>
+
+        <div class="rep-form-col">
+          <label class="field-label" i18n="@@audit.externalAudit.auditOpinion">Audit Opinion / Outcome</label>
+          <p-select formControlName="auditOpinion" [options]="auditOpinionOptions" optionLabel="label" optionValue="value"
+            placeholder="Select opinion" i18n-placeholder="@@audit.externalAudit.selectOpinion" styleClass="form-dropdown" appendTo="body"
+            [showClear]="true">
+          </p-select>
+        </div>
+      </div>
+
+      <div class="rep-form-row">
+        <div class="rep-form-col full">
+          <label class="field-label" i18n="@@audit.externalAudit.auditScope">Audit Scope / Areas Covered</label>
+          <textarea pTextarea formControlName="auditScope" rows="2" class="ea-textarea"
+            placeholder="e.g. Revenue cycle and procurement, UAE entities only" i18n-placeholder="@@audit.externalAudit.auditScopePlaceholder"></textarea>
+          <small class="error-hint" *ngIf="getErrorMessage('auditScope') as err">{{ err }}</small>
+        </div>
+      </div>
+
+      <div class="rep-form-row">
+        <div class="rep-form-col">
+          <label class="field-label"><span i18n="@@audit.externalAudit.auditPeriodFrom">Audit Period From</span> <span class="field-required">*</span></label>
+          <p-datepicker formControlName="auditPeriodFrom" dateFormat="dd M yy" [maxDate]="periodFromMaxDate" appendTo="body"
+            placeholder="Start date" i18n-placeholder="@@audit.externalAudit.periodStartDate"
+            [showIcon]="true" iconDisplay="input" styleClass="form-datepicker" [invalid]="isFieldInvalid('auditPeriodFrom')">
+          </p-datepicker>
+          <small class="error-hint" *ngIf="getErrorMessage('auditPeriodFrom') as err">{{ err }}</small>
+        </div>
+
+        <div class="rep-form-col">
+          <label class="field-label"><span i18n="@@audit.externalAudit.auditPeriodTo">Audit Period To</span> <span class="field-required">*</span></label>
+          <p-datepicker formControlName="auditPeriodTo" dateFormat="dd M yy" [minDate]="periodToMinDate" [maxDate]="today" appendTo="body"
+            placeholder="End date" i18n-placeholder="@@audit.externalAudit.periodEndDate"
+            [showIcon]="true" iconDisplay="input" styleClass="form-datepicker" [invalid]="isFieldInvalid('auditPeriodTo')">
+          </p-datepicker>
+          <small class="error-hint" *ngIf="getErrorMessage('auditPeriodTo') as err">{{ err }}</small>
+        </div>
+      </div>
+
+      <div class="rep-form-row">
+        <div class="rep-form-col">
+          <label class="field-label"><span i18n="@@audit.externalAudit.reportType">Report Type</span> <span class="field-required">*</span></label>
+          <p-select formControlName="reportPeriod" [options]="reportTypeOptions" optionLabel="label" optionValue="value"
+            placeholder="Select report type" i18n-placeholder="@@audit.externalAudit.selectReportType" styleClass="form-dropdown" appendTo="body"
+            [invalid]="isFieldInvalid('reportPeriod')">
+          </p-select>
+          <small class="error-hint" *ngIf="getErrorMessage('reportPeriod') as err">{{ err }}</small>
+        </div>
+
+        <div class="rep-form-col">
+          <label class="field-label"><span i18n="@@audit.externalAudit.reportDate">Report Date</span> <span class="field-required">*</span></label>
+          <p-datepicker formControlName="reportDate" dateFormat="dd M yy" [minDate]="reportDateMinDate" [maxDate]="today" appendTo="body"
+            placeholder="Select date" i18n-placeholder="@@audit.externalAudit.selectDate"
+            [showIcon]="true" iconDisplay="input" styleClass="form-datepicker" [invalid]="isFieldInvalid('reportDate')">
+          </p-datepicker>
+          <small class="error-hint" *ngIf="getErrorMessage('reportDate') as err">{{ err }}</small>
+        </div>
+      </div>
+    </div>
+
+    <p-divider styleClass="rep-divider"></p-divider>
+
+    <!-- Section: Report File -->
+    <div class="rep-section">
+      <div class="rep-section-label">
+        <app-draw-icon icon="pi pi-file" class="rep-section-icon"></app-draw-icon>
+        <span i18n="@@audit.externalAudit.reportFile">Report File</span>
+        <span class="field-required" *ngIf="!isEdit">*</span>
+      </div>
+
+      <div class="rep-form-row">
+        <div class="rep-form-col full">
+          <input #fileInput type="file" hidden [accept]="acceptedFiles" (change)="onFileSelected($event)" />
+
+          <div class="ea-dropzone"
+            [class.ea-dropzone--dragging]="isDragging"
+            [class.ea-dropzone--invalid]="isFieldInvalid('file') || fileError"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onFileDrop($event)">
+            <div class="upload-drop-zone">
+              <div class="upload-drop-zone__icon-wrap">
+                <app-draw-icon icon="pi pi-cloud-upload"></app-draw-icon>
+              </div>
+              <p class="upload-drop-zone__title" i18n="@@audit.externalAudit.dragDropHere">Drag and drop the report here</p>
+              <span class="upload-drop-zone__or" i18n="@@common.or">or</span>
+              <button type="button" class="upload-browse-btn" (click)="triggerFileBrowse()">
+                <app-draw-icon icon="pi pi-folder-open"></app-draw-icon>
+                <span i18n="@@audit.externalAudit.browseFiles">Browse files</span>
+              </button>
+              <p class="upload-drop-zone__hint" i18n="@@audit.externalAudit.fileHint">PDF, DOC, DOCX, XLS or XLSX up to {{ maxFileSizeMb }} MB</p>
+            </div>
+          </div>
+
+          <ul class="file-list" *ngIf="selectedFile as f">
+            <li class="file-list__item">
+              <app-draw-icon icon="pi pi-file" class="file-list__icon"></app-draw-icon>
+              <span class="file-list__name" [title]="f.name">{{ f.name }}</span>
+              <span class="file-list__size">{{ formatFileSize(f.size) }}</span>
+              <button type="button" class="file-list__remove" (click)="removeFile()" aria-label="Remove file" i18n-aria-label="@@common.removeFile">
+                <app-draw-icon icon="pi pi-times"></app-draw-icon>
+              </button>
+            </li>
+          </ul>
+
+          <!-- Edit mode: the current file is kept unless a new one is chosen above. -->
+          @if (isEdit && !selectedFile && editReport) {
+            <ul class="file-list">
+              <li class="file-list__item">
+                <app-draw-icon icon="pi pi-file" class="file-list__icon"></app-draw-icon>
+                <span class="file-list__name" [title]="editReport.fileName">{{ editReport.fileName }}</span>
+                <span class="file-list__size" i18n="@@audit.externalAudit.currentFile">Current file</span>
+              </li>
+            </ul>
+            <small class="field-hint" i18n="@@audit.externalAudit.replaceFileHint">Upload a new file only if you want to replace the current one</small>
+          }
+
+          <small class="error-hint" *ngIf="fileError">{{ fileError }}</small>
+          <small class="error-hint" *ngIf="!fileError && isFieldInvalid('file')" i18n="@@audit.externalAudit.fileRequired">A file is required</small>
+        </div>
+      </div>
+
+      <div class="rep-form-row">
+        <div class="rep-form-col full">
+          <label class="field-label" i18n="@@audit.externalAudit.remarks">Remarks</label>
+          <textarea pTextarea formControlName="remarks" rows="3" class="ea-textarea"
+            placeholder="Key observations or other notes..." i18n-placeholder="@@audit.externalAudit.remarksPlaceholder"></textarea>
+          <small class="error-hint" *ngIf="getErrorMessage('remarks') as err">{{ err }}</small>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="drawer-footer">
+    <p-button label="Cancel" i18n-label="@@common.cancel" styleClass="cancel-btn" (onClick)="onClose()"></p-button>
+    @if (isEdit) {
+      <p-button label="Update" i18n-label="@@common.update" icon="pi pi-check" styleClass="submit-btn" (onClick)="onSubmit()"></p-button>
+    } @else {
+      <p-button label="Upload" i18n-label="@@common.upload" icon="pi pi-upload" styleClass="submit-btn" (onClick)="onSubmit()"></p-button>
+    }
+  </div>
+
+</div>

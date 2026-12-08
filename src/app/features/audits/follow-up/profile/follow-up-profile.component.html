@@ -1,0 +1,143 @@
+<div class="drawer-inner">
+
+  <!-- ======================== HEADER ======================== -->
+  <div class="drawer-header">
+    <div class="drawer-header-left">
+      <div class="drawer-icon-wrap">
+        <app-draw-icon icon="pi pi-history"></app-draw-icon>
+      </div>
+      <div class="drawer-title-block">
+        <h2 class="drawer-title">{{ plan.title }}</h2>
+        <p class="drawer-subtitle">{{ plan.id }}</p>
+      </div>
+    </div>
+    <button class="close-btn" (click)="onClose()" aria-label="Close" i18n-aria-label="@@common.close">
+      <app-draw-icon icon="pi pi-times"></app-draw-icon>
+    </button>
+  </div>
+
+  <!-- ======================== BODY ======================== -->
+  <div class="detail-body">
+
+    <!-- ---- Status + Severity badges ---- -->
+    <div class="badge-row">
+      <span class="badge badge--status" [ngClass]="'badge--' + plan.status">
+        {{ statusLabel(plan.status) }}
+      </span>
+      <span class="badge badge--severity" [ngClass]="'badge--sev-' + plan.severity">
+        <app-draw-icon icon="pi pi-exclamation-triangle"></app-draw-icon>
+        {{ severityLabel(plan.severity) }}
+      </span>
+      <span *ngIf="isOverdue" class="badge badge--overdue">
+        <app-draw-icon icon="pi pi-clock"></app-draw-icon>
+        <span i18n="@@common.overdue">Overdue</span>
+      </span>
+    </div>
+
+    <!-- ---- Timeline progress ---- -->
+    <div class="timeline-card">
+      <div class="timeline-card__header">
+        <span class="timeline-card__label" i18n="@@audit.followUp.timelineProgress">Timeline Progress</span>
+        <span class="timeline-card__pct">{{ timeProgress }}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-bar__fill"
+             [class.progress-bar__fill--overdue]="isOverdue"
+             [style.width.%]="timeProgress"></div>
+      </div>
+      <div class="timeline-card__dates">
+        <span>
+          <app-draw-icon icon="pi pi-calendar"></app-draw-icon>
+          {{ plan.startDate | date:'MMM d, y' }}
+        </span>
+        <span class="timeline-card__remaining"
+              [class.is-overdue]="isOverdue">
+          <app-draw-icon icon="pi pi-flag"></app-draw-icon>
+          <ng-container *ngIf="!isOverdue">{{ daysRemainingLabel(daysRemaining) }}</ng-container>
+          <ng-container *ngIf="isOverdue">{{ daysOverdueLabel(-daysRemaining) }}</ng-container>
+        </span>
+        <span>
+          <app-draw-icon icon="pi pi-calendar-times"></app-draw-icon>
+          {{ plan.endDate | date:'MMM d, y' }}
+        </span>
+      </div>
+    </div>
+
+    <!-- ---- Info grid ---- -->
+    <div class="info-grid">
+
+      <div class="info-item info-item--full">
+        <span class="info-item__label">
+          <app-draw-icon icon="pi pi-user"></app-draw-icon> <span i18n="@@audit.followUp.ownerResponsible">Owner / Responsible</span>
+        </span>
+        <div *ngIf="plan.owner; else noOwner" class="owner">
+          <span class="owner__avatar">
+            <img *ngIf="plan.owner.avatarUrl" [src]="plan.owner.avatarUrl" [alt]="plan.owner.fullName" />
+            <span *ngIf="!plan.owner.avatarUrl">{{ initials(plan.owner.fullName) }}</span>
+          </span>
+          <span class="info-item__value">{{ plan.owner.fullName }}</span>
+        </div>
+        <ng-template #noOwner>
+          <span class="info-item__value info-item__value--empty" i18n="@@audit.followUp.unassigned">Unassigned</span>
+        </ng-template>
+      </div>
+
+      <div class="info-item">
+        <span class="info-item__label">
+          <app-draw-icon icon="pi pi-building"></app-draw-icon> <span i18n="@@common.subDivision">Sub-Division</span>
+        </span>
+        <span class="info-item__value">{{ plan.department }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-item__label">
+          <app-draw-icon icon="pi pi-calendar-clock"></app-draw-icon> <span i18n="@@common.duration">Duration</span>
+        </span>
+        <span class="info-item__value">{{ durationLabel(durationDays) }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-item__label">
+          <app-draw-icon icon="pi pi-calendar-plus"></app-draw-icon> <span i18n="@@common.startDate">Start Date</span>
+        </span>
+        <span class="info-item__value">{{ plan.startDate | date:'MMM d, y' }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-item__label">
+          <app-draw-icon icon="pi pi-calendar-minus"></app-draw-icon> <span i18n="@@common.endDate">End Date</span>
+        </span>
+        <span class="info-item__value">{{ plan.endDate | date:'MMM d, y' }}</span>
+      </div>
+
+      <div class="info-item">
+        <span class="info-item__label">
+          <app-draw-icon icon="pi pi-user-edit"></app-draw-icon> <span i18n="@@audit.followUp.createdBy">Created By</span>
+        </span>
+        <span class="info-item__value" [class.info-item__value--empty]="!plan.createdBy">{{ plan.createdBy || '—' }}</span>
+      </div>
+
+    </div>
+
+    <!-- ---- Description ---- -->
+    <div class="section" *ngIf="plan.description">
+      <h4 class="section__title">
+        <app-draw-icon icon="pi pi-align-left"></app-draw-icon> <span i18n="@@common.description">Description</span>
+      </h4>
+      <p class="section__body">{{ plan.description }}</p>
+    </div>
+
+    <!-- ---- Linked Finding ---- -->
+    <div class="section" *ngIf="plan.id">
+      <h4 class="section__title">
+        <app-draw-icon icon="pi pi-link"></app-draw-icon> <span i18n="@@audit.followUp.linkedFinding">Linked Finding</span>
+      </h4>
+      <div class="finding-chip">
+        <app-draw-icon icon="pi pi-file-edit"></app-draw-icon>
+        <span>{{ plan.id }}</span>
+      </div>
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,813 @@
+$primary: var(--primary-color);
+$primary-light: color-mix(in srgb, var(--primary-color), transparent 85%);
+$heading-text: var(--text-color);
+$border-color: var(--surface-border);
+$bg-card: var(--surface-card);
+$muted: var(--text-color-secondary);
+$shadow-card: 0 0 15px rgba(104, 134, 177, 0.15);
+$shadow-wrap: 0 0 5px rgba(104, 134, 177, 0.15);
+$over: var(--p-orange-500);
+
+:host {
+  display: block;
+}
+
+.auditor-capacity-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  min-height: 100%;
+}
+
+// ── Header ──────────────────────────────────────────────────────────────────
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.page-header__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.page-header__title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.page-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: $primary;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 10px;
+  color: var(--text-color-secondary);
+  margin: 0;
+}
+
+// Excel import blocked toast: one reason per line, scrolls when long.
+:host ::ng-deep .capacity-import-toast .p-toast-detail {
+  white-space: pre-line;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+// ── Auditor Capacity Button ─────────────────────────────────────────────────
+::ng-deep .auditor-capacity-btn.p-button {
+  background-color: transparent !important;
+  border: 1.5px solid var(--primary-color) !important;
+  color: var(--primary-color) !important;
+  border-radius: 8px !important;
+  height: 38px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 0 18px;
+  white-space: nowrap;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+
+  .p-button-label { color: var(--primary-color) !important; }
+
+  &:hover {
+    background-color: var(--primary-color) !important;
+    border-color: var(--primary-color) !important;
+    color: #fff !important;
+    .p-button-label { color: #fff !important; }
+  }
+}
+
+// ── View toggle ─────────────────────────────────────────────────────────────
+.view-toggle {
+  display: flex;
+  border: 1px solid $border-color;
+  border-radius: 6px;
+  overflow: hidden;
+
+  &__btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    background: var(--surface-card);
+    border: none;
+    cursor: pointer;
+    color: $muted;
+    transition: background 0.15s, color 0.15s;
+
+    &:not(:last-child) { border-inline-end: 1px solid $border-color; }
+    &:hover { background: var(--surface-hover); }
+
+    &.is-active {
+      background: $primary;
+      color: #fff;
+    }
+  }
+}
+
+// ── Filter bar (same as scope listing) ──────────────────────────────────────
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+
+  &__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 38px;
+    padding: 0 1rem;
+    background: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+
+    .pi { font-size: 0.85rem; color: var(--text-color-secondary); }
+
+    &:hover {
+      border-color: $primary;
+      color: $primary;
+      .pi { color: $primary; }
+    }
+  }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    background: $primary;
+    color: #fff;
+    border-radius: 9px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  &__chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  &__clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 38px;
+    padding: 0 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--p-red-500) 40%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--p-red-500) 8%, transparent);
+    color: var(--p-red-500);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    &:hover { background: color-mix(in srgb, var(--p-red-500) 10%, transparent); }
+  }
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    border-radius: 8px;
+    padding: 0 0.75rem;
+    height: 38px;
+    width: 30%;
+    min-width: 240px;
+    flex-shrink: 0;
+    margin-inline-start: auto;
+
+    .pi { color: var(--text-color-secondary); font-size: 0.85rem; }
+
+    input {
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 0.88rem;
+      color: var(--text-color);
+      width: 100%;
+      box-shadow: none;
+      &::placeholder { color: var(--text-color-secondary); }
+    }
+  }
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 26px;
+  padding-block: 0;
+  padding-inline: 0.65rem 0.5rem;
+  background: var(--surface-hover);
+  border: 1px solid color-mix(in srgb, var(--p-indigo-500) 30%, transparent);
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--p-indigo-800);
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+    color: var(--p-indigo-400);
+    .pi { font-size: 0.62rem; }
+    &:hover { color: var(--p-indigo-800); }
+  }
+}
+
+// ── Filter popover ──────────────────────────────────────────────────────────
+:host ::ng-deep .capacity-filter-panel {
+  .p-popover-content { padding: 0; }
+
+  &.p-popover {
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+    border: 1px solid var(--surface-border);
+    width: 460px;
+    max-width: 95vw;
+  }
+
+  &::before, &::after { display: none; }
+}
+
+.fp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem 0.75rem;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.fp-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-color);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  .pi { color: $primary; font-size: 0.9rem; }
+}
+
+.fp-clear-link {
+  background: none;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--p-red-500);
+  cursor: pointer;
+  padding: 0;
+  &:hover { text-decoration: underline; }
+}
+
+.fp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.fp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  &--full { grid-column: 1 / -1; }
+}
+
+.fp-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-color-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+:host ::ng-deep .fp-select.p-multiselect {
+  width: 100%;
+  border-radius: 8px;
+  border-color: var(--surface-border);
+  font-size: 0.88rem;
+  height: 38px;
+  display: flex;
+  align-items: center;
+
+  .p-multiselect-label { padding: 0 0.75rem; display: flex; align-items: center; }
+}
+
+.fp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 1rem;
+  border-top: 1px solid var(--surface-border);
+}
+
+.fp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 36px;
+  padding: 0 1.1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  &--ghost {
+    background: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    color: var(--text-color-secondary);
+    &:hover { background: var(--surface-hover); }
+  }
+
+  &--primary {
+    background: $primary;
+    border: 1px solid $primary;
+    color: #fff;
+    &:hover { opacity: 0.9; }
+  }
+}
+
+// ── KPI strip ───────────────────────────────────────────────────────────────
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kpi-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: $bg-card;
+  border: 1px solid $border-color;
+  border-radius: 12px;
+
+  &__icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: $primary-light;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    ::ng-deep .pi { color: $primary; font-size: 15px; }
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__label {
+    font-size: 11px;
+    color: $muted;
+  }
+
+  &__value {
+    font-size: 18px;
+    font-weight: 700;
+    color: $heading-text;
+  }
+}
+
+// ── Shared card bits ────────────────────────────────────────────────────────
+::ng-deep .capacity-avatar.p-avatar {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 50% !important;
+  border: 3px solid var(--primary-color) !important;
+  flex-shrink: 0;
+
+  img { border-radius: 50% !important; }
+}
+
+.capacity-card__name {
+  font-size: 16px;
+  font-weight: 700;
+  color: $heading-text;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.capacity-card__role {
+  font-size: 11px;
+  color: $muted;
+}
+
+.period-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: $primary-light;
+  color: $primary;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+
+  ::ng-deep .pi { font-size: 11px; }
+}
+
+::ng-deep .status-tag.p-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 20px;
+}
+
+.capacity-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  ::ng-deep .pi { font-size: 15px; }
+
+  &:hover { background: var(--surface-hover); }
+
+  &--danger {
+    color: var(--p-red-500);
+    &:hover { background: color-mix(in srgb, var(--p-red-500) 8%, transparent); }
+  }
+}
+
+// ── Capacity bar ────────────────────────────────────────────────────────────
+.capacity-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 260px;
+
+  &__label {
+    font-size: 11px;
+    font-weight: 600;
+    color: $muted;
+  }
+
+  &__track {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-hover);
+    overflow: hidden;
+    display: flex;
+  }
+
+  // Blue = hours up to the standard month.
+  &__fill {
+    height: 100%;
+    border-radius: 999px;
+    background: $primary;
+    transition: width 0.3s ease;
+  }
+
+  // Orange = hours beyond the standard month (width 0 when ≤ 100%).
+  &__extra {
+    height: 100%;
+    background: $over;
+    transition: width 0.3s ease;
+  }
+
+  &__value {
+    font-size: 11px;
+    color: $heading-text;
+    white-space: nowrap;
+
+    strong { color: $primary; }
+  }
+
+  // Over 100% — overtime beyond the standard month.
+  // Blue joins the orange part flat, so the two read as one bar.
+  &--over {
+    .capacity-bar__fill { border-radius: 999px 0 0 999px; }
+    .capacity-bar__value strong { color: $over; }
+  }
+
+  &--stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-width: 0;
+
+    .capacity-bar__track { flex: none; }
+  }
+}
+
+// ── List view ───────────────────────────────────────────────────────────────
+.capacity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.capacity-card {
+  display: flex;
+  flex-direction: column;
+  background: $bg-card;
+  border: 1px solid $border-color;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+  transition: box-shadow 0.15s, transform 0.15s;
+
+  &:hover {
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    transform: translateY(-1px);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 24px 12px;
+    min-height: 62px;
+    box-shadow: $shadow-card;
+    flex-wrap: wrap;
+  }
+
+  &__who {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 150px;
+  }
+
+  &__meta {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px 24px;
+    padding: 12px 24px;
+    border-top: 1px dashed $border-color;
+  }
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.meta-icon-wrap {
+  width: 33px;
+  height: 33px;
+  background: $primary-light;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  ::ng-deep .pi {
+    font-size: 14px;
+    color: $primary;
+  }
+}
+
+.meta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meta-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: $heading-text;
+}
+
+.meta-value {
+  font-size: 10px;
+  color: $heading-text;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// ── Grid view ───────────────────────────────────────────────────────────────
+.capacity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.capacity-grid-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: $bg-card;
+  border: 1px solid $border-color;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    transform: translateY(-1px);
+  }
+
+  ::ng-deep .status-tag--corner {
+    position: absolute;
+    top: 16px;
+    inset-inline-end: 16px;
+  }
+
+  &__head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+
+    .period-pill { margin-top: 6px; }
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 0.75rem;
+    border-top: 1px solid $border-color;
+    margin-top: auto;
+  }
+}
+
+.mini-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid $border-color;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.mini-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+
+  &:nth-child(odd) { border-inline-end: 1px solid $border-color; }
+  &:nth-child(-n + 2) { border-bottom: 1px solid $border-color; }
+
+  &__label {
+    font-size: 11px;
+    color: $muted;
+  }
+
+  &__value {
+    font-size: 15px;
+    font-weight: 700;
+    color: $heading-text;
+  }
+}
+
+.updated-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: $muted;
+
+  ::ng-deep .pi { color: $primary; font-size: 11px; }
+}
+
+// ── Empty state ─────────────────────────────────────────────────────────────
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px;
+  background: $bg-card;
+  border-radius: 10px;
+  color: $muted;
+  box-shadow: $shadow-wrap;
+
+  ::ng-deep .pi {
+    font-size: 40px;
+    opacity: 0.4;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 18px;
+    color: $heading-text;
+  }
+
+  p {
+    font-size: 14px;
+    margin: 0;
+  }
+}
+
+// ── Modal ───────────────────────────────────────────────────────────────────
+.auditor-capacity-dialog__body {
+  min-height: 40vh;
+}
+
+// ── Responsive ──────────────────────────────────────────────────────────────
+@media (max-width: 1200px) {
+  .capacity-card__meta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1024px) {
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  .auditor-capacity-page { padding: 16px; }
+
+  .page-header__top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .page-header__actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .filter-bar__search {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .capacity-card__meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .capacity-bar { min-width: 100%; }
+}

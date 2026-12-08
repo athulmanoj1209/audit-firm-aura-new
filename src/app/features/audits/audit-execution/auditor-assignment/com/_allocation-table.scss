@@ -1,0 +1,230 @@
+// Per-day hours table dialog — shared by Assign Auditors (Allocate hours) and
+// Reassign Auditors (Reallocate hours). Moved from auditor-assignment.component.scss.
+$primary:        var(--primary-color);
+$primary-light:  color-mix(in srgb, var(--primary-color) 16%, transparent);
+$reviewer-hue:   var(--p-sky-500);
+$surface:        var(--surface-card);
+$surface-alt:    var(--surface-ground);
+$border:         var(--surface-border);
+$text-primary:   var(--text-color);
+$text-secondary: var(--text-color-secondary);
+$error:          var(--p-red-500);
+$radius-sm:      6px;
+$radius-md:      10px;
+$radius-lg:      14px;
+
+$alloc-ok:      var(--p-green-600);
+$alloc-warn:    var(--p-amber-600);
+$alloc-others:  var(--p-slate-400);
+
+// Dialog chrome (the dialog is appended to <body>, so reach it with ::ng-deep).
+::ng-deep .aa-alloc-dialog {
+  &.p-dialog { border-radius: $radius-lg; overflow: hidden; }
+  .p-dialog-header  { padding: 18px 24px; border-bottom: 1px solid $border; }
+  .p-dialog-content { padding: 20px 24px 0; }
+  .p-dialog-footer  { padding: 14px 24px; border-top: 1px solid $border; background: $surface-alt; }
+}
+
+.aa-alloc-head {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+
+  &__icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; flex: 0 0 38px; border-radius: $radius-md;
+    background: $primary-light; color: $primary;
+  }
+  &__text  { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  &__title { font-size: 17px; font-weight: 700; color: $text-primary; line-height: 1.2; }
+  &__sub   { font-size: 12.5px; color: $text-secondary; }
+}
+
+.aa-alloc {
+  display: flex; flex-direction: column; gap: 16px;
+  padding-bottom: 20px;
+
+  // Auditor card
+  &__auditor {
+    display: flex; align-items: center; gap: 12px;
+    .auditor-avatar { width: 40px; height: 40px; font-size: 13px; }
+  }
+  &__auditor-info { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; line-height: 1.3; }
+  &__auditor-name { font-size: 15px; font-weight: 700; color: $text-primary; }
+  &__auditor-role { font-size: 12px; color: $text-secondary; }
+
+  &__type {
+    padding: 4px 12px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: .3px; white-space: nowrap;
+    &--preparer { background: color-mix(in srgb, var(--p-green-500) 14%, transparent); color: var(--p-green-700); }
+    &--reviewer { background: color-mix(in srgb, $reviewer-hue 16%, transparent); color: color-mix(in srgb, $reviewer-hue, black 25%); }
+  }
+
+  // Job budget tiles + stacked bar
+  &__budget {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 14px; border: 1px solid $border; border-radius: $radius-md;
+  }
+  &__stats {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+    @media (max-width: 640px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  &__stat {
+    display: flex; flex-direction: column; gap: 4px; min-width: 0;
+    &:not(:first-child) { padding-inline-start: 12px; border-inline-start: 1px solid $border; }
+    @media (max-width: 640px) { &:nth-child(odd) { padding-inline-start: 0; border-inline-start: none; } }
+  }
+  &__stat-label {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600; letter-spacing: .3px; text-transform: uppercase;
+    color: $text-secondary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  &__stat-value {
+    font-size: 20px; font-weight: 700; color: $text-primary; line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    small { font-size: 12px; font-weight: 500; color: $text-secondary; }
+  }
+  &__stat--accent .aa-alloc__stat-value { color: $primary; }
+  &__stat--ok     .aa-alloc__stat-value { color: $alloc-ok; }
+  &__stat--over   .aa-alloc__stat-value,
+  &__stat--over   .aa-alloc__stat-label { color: $error; }
+
+  &__dot {
+    width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px;
+    &--others { background: $alloc-others; }
+    &--mine   { background: $primary; }
+  }
+
+  &__bar {
+    display: flex; height: 8px; border-radius: 999px; overflow: hidden;
+    background: $surface-alt;
+    &--over { box-shadow: 0 0 0 1px $error inset; }
+  }
+  &__bar-seg {
+    height: 100%; transition: width .2s ease;
+    &--others { background: $alloc-others; }
+    &--mine   { background: $primary; }
+  }
+
+  // Table
+  &__table-wrap {
+    max-height: 46vh; overflow: auto;
+    border: 1px solid $border; border-radius: $radius-md;
+  }
+
+  &__table {
+    width: 100%; border-collapse: separate; border-spacing: 0;
+    font-size: 13px; color: $text-primary;
+
+    th {
+      position: sticky; top: 0; z-index: 1;
+      padding: 10px 14px; background: $surface-alt;
+      border-bottom: 1px solid $border; text-align: start;
+      font-size: 11px; font-weight: 700; letter-spacing: .4px;
+      text-transform: uppercase; color: $text-secondary; white-space: nowrap;
+    }
+    td {
+      padding: 10px 14px; border-bottom: 1px solid $border; vertical-align: middle;
+      transition: background .15s;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: color-mix(in srgb, $primary 4%, transparent); }
+  }
+
+  &__row--set td { background: color-mix(in srgb, $primary 6%, transparent); }
+  &__row--set td:first-child { box-shadow: inset 3px 0 0 $primary; }
+  &__row--off td {
+    background: repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in srgb, $text-secondary 6%, transparent) 6px 12px);
+    .aa-alloc__weekday, .aa-alloc__daymonth, .aa-alloc__max { opacity: .6; }
+  }
+
+  &__col-num  { width: 150px; }
+  &__col-time { width: 170px; }
+  &__table th.aa-alloc__col-view,
+  &__col-view { width: 110px; text-align: center; }
+
+  &__date     { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
+  &__weekday  { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: $text-secondary; }
+  &__daymonth { font-size: 13.5px; font-weight: 600; color: $text-primary; }
+
+  &__pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    &::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    &--ok      { background: color-mix(in srgb, var(--p-green-500) 12%, transparent); color: var(--p-green-700); }
+    &--warn    { background: color-mix(in srgb, var(--p-amber-500) 16%, transparent); color: var(--p-amber-700); }
+    &--neutral { background: color-mix(in srgb, $text-secondary 12%, transparent); color: $text-secondary; }
+    &--off     { background: color-mix(in srgb, $error 10%, transparent); color: $error; }
+  }
+
+  &__info {
+    display: inline-flex; vertical-align: -2px; margin-inline-start: 4px;
+    color: $text-secondary; cursor: help;
+    &:hover, &:focus-visible { color: $primary; outline: none; }
+  }
+
+  &__avail { display: flex; flex-direction: column; gap: 5px; }
+  &__max {
+    font-weight: 700; color: $alloc-ok; font-variant-numeric: tabular-nums;
+    small { font-size: 11px; font-weight: 500; color: $text-secondary; }
+    &--zero { color: $text-secondary; }
+  }
+  &__use {
+    display: block; width: 96px; height: 4px; border-radius: 999px;
+    background: color-mix(in srgb, $text-secondary 15%, transparent); overflow: hidden;
+  }
+  &__use-fill { display: block; height: 100%; background: $primary; border-radius: inherit; transition: width .2s ease; }
+
+  // Time input: [ 4 h | 30 m ]
+  &__time {
+    display: inline-flex; align-items: center;
+    height: 36px; padding: 0 10px;
+    border: 1px solid $border; border-radius: $radius-sm;
+    background: $surface;
+    transition: border-color .15s, box-shadow .15s;
+
+    &:hover { border-color: color-mix(in srgb, $primary 50%, $border); }
+    &:focus-within {
+      border-color: $primary;
+      box-shadow: 0 0 0 3px color-mix(in srgb, $primary 18%, transparent);
+    }
+    &--set { border-color: color-mix(in srgb, $primary 45%, $border); }
+    &--invalid,
+    &--invalid:focus-within {
+      border-color: $error;
+      box-shadow: 0 0 0 3px color-mix(in srgb, $error 15%, transparent);
+    }
+  }
+  &__time-input {
+    width: 30px; border: none; outline: none; background: transparent; padding: 0;
+    font: inherit; font-size: 14px; font-weight: 600; text-align: end;
+    color: $text-primary; font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield; appearance: textfield;
+    &::-webkit-outer-spin-button, &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  }
+  &__time-unit { margin-inline-start: 3px; font-size: 12px; color: $text-secondary; }
+  &__time-sep  { width: 1px; height: 18px; margin: 0 10px; background: $border; }
+  &__time-error { display: block; margin-top: 4px; font-size: 11px; font-weight: 600; color: $error; }
+  &__dash { color: $text-secondary; padding-inline-start: 10px; }
+
+  &__icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border: none; border-radius: 50%;
+    background: transparent; color: $text-secondary; cursor: pointer;
+    transition: background .15s, color .15s;
+    &:hover, &:focus-visible { background: $primary-light; color: $primary; outline: none; }
+  }
+}
+
+// Footer: total on the left, actions on the right.
+.aa-alloc-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  flex-wrap: wrap;
+
+  &__total {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13.5px; font-weight: 700; color: $primary;
+    &--empty { color: $text-secondary; font-weight: 500; }
+  }
+  &__actions { display: flex; gap: 10px; margin-inline-start: auto; }
+}
