@@ -1,6 +1,8 @@
 {
   "outputDirectory": "dist/cygnus-aura/browser",
   "rewrites": [
+    { "source": "/images/:path*", "destination": "/en/images/:path*" },
+    { "source": "/assets/:path*", "destination": "/en/assets/:path*" },
     { "source": "/:lang(en|es|de|fr|ar)/:path*", "destination": "/:lang/index.html" }
   ],
   "redirects": [
