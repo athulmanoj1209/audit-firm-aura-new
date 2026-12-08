@@ -30,6 +30,8 @@ import { PrefferedLanguages } from '@/app/state/user/user.reducer';
 import { setCredentials } from '@/app/state/auth/auth.action';
 import { setUserDetails } from '@/app/state/user/user.action';
 import { Localstorage, LocalStoragekeys } from '@/app/shared/services/localstorage.service';
+import { AuthService } from '@/app/core/services/auth.service';
+import { STATIC_AUTH_ENABLED, STATIC_LOGIN_FAILED_MESSAGE } from '@/app/core/data/static-auth.data';
 
 /* ============================================================
  *  Cygnus Audit — Login page (served at /auth/login)
@@ -67,6 +69,7 @@ export class LoginComponent {
   private readonly localStorage = inject(Localstorage);
   private readonly fb           = inject(FormBuilder);
   private readonly destroyRef   = inject(DestroyRef);
+  private readonly authService  = inject(AuthService);
 
   /** Where to land after a successful sign-in (same as the old login page). */
   private readonly nextRoute = '/';
@@ -116,6 +119,25 @@ export class LoginComponent {
 
     this.submitting.set(true);
     this.serverError.set(null);
+
+    // Backend not available: sign in against the static credentials.
+    if (STATIC_AUTH_ENABLED) {
+      this.authService.staticLogin(payload.email, payload.password)
+        .then((ok) => {
+          this.submitting.set(false);
+          if (!ok) {
+            this.serverError.set(STATIC_LOGIN_FAILED_MESSAGE);
+            return;
+          }
+          this.router.navigateByUrl(this.nextRoute);
+        })
+        .catch((err) => {
+          console.error('Static login failed', err);
+          this.submitting.set(false);
+          this.serverError.set(LOGIN_FAILED_MESSAGE);
+        });
+      return;
+    }
 
     this.http
       .post<any>(`${environment.apiBaseUrl}/Audit/auditor-login`, payload, { withCredentials: true, observe: 'response' })

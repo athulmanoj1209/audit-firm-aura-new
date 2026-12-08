@@ -8,6 +8,14 @@ import { catchError, firstValueFrom, Observable, of, takeWhile, tap } from 'rxjs
 import { clearUserDetails, setUserDetails } from '@/app/state/user/user.action';
 import { CryptoService } from '../utils/crypto.util';
 import { Localstorage, LocalStoragekeys } from '@/app/shared/services/localstorage.service';
+import { UserState } from '@/app/state/user/user.reducer';
+import {
+  STATIC_ACCESS_TOKEN,
+  STATIC_AUTH_ENABLED,
+  STATIC_LOGIN_CREDENTIALS,
+  STATIC_SESSION_DURATION_MS,
+  STATIC_USER,
+} from '../data/static-auth.data';
 
 
 @Injectable({
@@ -72,6 +80,11 @@ export class AuthService {
     const userData = await this.localStorage.getItem(LocalStoragekeys.UserData);
     if (!userData) return; // nobody logged in on this browser - nothing to restore
 
+    if (STATIC_AUTH_ENABLED) {
+      await this.restoreStaticSession();
+      return;
+    }
+
     try {
       const response = await firstValueFrom(
         this.http.get<any>(`${environment.apiBaseUrl}/Audit/Refresh`, { withCredentials: true }),
@@ -99,6 +112,68 @@ export class AuthService {
       this.localStorage.removeItem(LocalStoragekeys.UserData);
       this.localStorage.removeItem(LocalStoragekeys.UserSessionExpiration);
     }
+  }
+
+  /* ---------------- Static (offline) auth ----------------
+   * Used while STATIC_AUTH_ENABLED is true (see core/data/static-auth.data.ts).
+   */
+
+  /**
+   * Checks the credentials against STATIC_LOGIN_CREDENTIALS. On a match it
+   * stores the static user and session exactly like a real login does and
+   * returns true; otherwise it changes nothing and returns false.
+   */
+  async staticLogin(email: string, password: string): Promise<boolean> {
+    const emailMatches = email.trim().toLowerCase() === STATIC_LOGIN_CREDENTIALS.email.toLowerCase();
+    const passwordMatches = password === STATIC_LOGIN_CREDENTIALS.password;
+    if (!emailMatches || !passwordMatches) return false;
+
+    const sessionExpiration = new Date(Date.now() + STATIC_SESSION_DURATION_MS);
+    await this.localStorage.setItem(LocalStoragekeys.UserData, STATIC_USER);
+    await this.localStorage.setItem(LocalStoragekeys.UserSessionExpiration, sessionExpiration.toISOString());
+    await this.applyStaticSession(STATIC_USER, sessionExpiration);
+    return true;
+  }
+
+  /** Clears the session from the store and local storage. No API call. */
+  staticLogout(): void {
+    this.store.dispatch(clearCredentials());
+    this.store.dispatch(clearUserDetails());
+    this.localStorage.removeItem(LocalStoragekeys.UserData);
+    this.localStorage.removeItem(LocalStoragekeys.UserSessionExpiration);
+    this.localStorage.removeItem(LocalStoragekeys.UserAccessToken);
+  }
+
+  /** After a page refresh: put the stored static session back, unless it expired. */
+  private async restoreStaticSession(): Promise<void> {
+    const rawExpiry = await this.localStorage.getItem(LocalStoragekeys.UserSessionExpiration);
+    const sessionExpiration = rawExpiry ? new Date(rawExpiry) : null;
+    if (!sessionExpiration || isNaN(sessionExpiration.getTime()) || sessionExpiration.getTime() <= Date.now()) {
+      this.staticLogout();
+      return;
+    }
+    // Always take the user from the static data file, so edits to it apply
+    // to sessions that were already stored.
+    await this.applyStaticSession(STATIC_USER, sessionExpiration);
+  }
+
+  /** Puts an encrypted placeholder token and the user into the store. */
+  private async applyStaticSession(user: UserState, sessionExpiration: Date): Promise<void> {
+    // The store holds the token encrypted (as JSON) like the backend's;
+    // decryptAndVerifyAccessToken() expects that shape.
+    const cryptoKey = await this.cryptoService.getCryptoKey();
+    const encryptedToken = JSON.stringify(await this.cryptoService.encrypt(cryptoKey, STATIC_ACCESS_TOKEN));
+
+    this.store.dispatch(setCredentials({ accessToken: encryptedToken, sessionExpiration }));
+    this.store.dispatch(setUserDetails({
+      id: user.id,
+      userName: user.userName,
+      email: user.email,
+      profileRole: user.profileRole,
+      billingRole: user.billingRole,
+      prefferedLanguage: user.prefferedLanguage,
+      timeZone: user.timeZone,
+    }));
   }
 
   async decryptAndVerifyAccessToken(encryptedAccessToken: string): Promise<string | null> {

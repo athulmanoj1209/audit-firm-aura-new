@@ -22,6 +22,7 @@ import { MessageService } from 'primeng/api';
 import { Toast } from "primeng/toast";
 import { retry } from 'rxjs';
 import { AuthService } from '@/app/core/services/auth.service';
+import { STATIC_AUTH_ENABLED } from '@/app/core/data/static-auth.data';
 
 
 @Component({
@@ -428,6 +429,16 @@ export class AppProfileSidebar implements OnInit {
         // localStorage.removeItem('UserAccessToken');
         // localStorage.removeItem('UserData');
         // this.localStorage.removeItem(LocalStoragekeys.UserAccessToken);
+
+        // Backend not available: clear the static session locally.
+        if (STATIC_AUTH_ENABLED) {
+            this.authService.staticLogout();
+            this.messageService.add({ severity: 'success', summary: 'success', detail: 'You have been logged out successfully.' });
+            this.onDrawerHide();
+            this.router.navigateByUrl('/auth/login');
+            return;
+        }
+
         this.http.post(`${environment.apiBaseUrl}/Audit/logout`, {}, { withCredentials: true }).subscribe({
             next: () => {
                 console.log('Logged out successfully');
