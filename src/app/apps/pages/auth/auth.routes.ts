@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { guestGuard } from '@/app/core/guards/auth.guard';
 import { Access } from './access/access.component';
 import { Login } from './login/login.component';
 import { Error } from './error/error.component';
@@ -19,7 +20,7 @@ export default [
     { path: 'access', component: Access },
     { path: 'error', component: Error },
     // Sign in uses the Cygnus-branded page (poc/Auth/login) with the real auditor login.
-    { path: 'login', component: CygnusLoginComponent },
+    { path: 'login', component: CygnusLoginComponent, canActivate: [guestGuard] },
     // The previous (template) login page, kept reachable for reference.
     { path: 'login-classic', component: Login },
     { path: 'register', component: Register },

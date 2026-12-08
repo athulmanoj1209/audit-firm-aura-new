@@ -3,11 +3,15 @@ import { AppLayout } from '@/app/layout/components/app.layout';
 // import { Landing } from '@/app/apps/pages/landing/landing';
 // import { Notfound } from '@/app/apps/pages/notfound/notfound';
 import { DashboardMain } from './features/admin/dashboard/dashboard-main/dashboard-main.component';
+import { authGuard } from '@/app/core/guards/auth.guard';
 
 export const appRoutes: Routes = [
     {
         path: '',
         component: AppLayout,
+        // Every application page needs a signed-in user; otherwise -> /auth/login.
+        canActivate: [authGuard],
+        canActivateChild: [authGuard],
         children: [
             {
                 path: '',
@@ -304,5 +308,7 @@ export const appRoutes: Routes = [
         path: 'auth',
         loadChildren: () => import('@/app/apps/pages/auth/auth.routes')
     },
-    { path: '**', redirectTo: '/notfound' }
+    // Unknown URLs go to the home page, which authGuard protects: signed out ->
+    // login page, signed in -> dashboard.
+    { path: '**', redirectTo: '' }
 ];

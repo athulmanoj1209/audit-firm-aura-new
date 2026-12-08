@@ -10,7 +10,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpClient, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
@@ -71,8 +71,15 @@ export class LoginComponent {
   private readonly destroyRef   = inject(DestroyRef);
   private readonly authService  = inject(AuthService);
 
-  /** Where to land after a successful sign-in (same as the old login page). */
-  private readonly nextRoute = '/';
+  private readonly route        = inject(ActivatedRoute);
+
+  /** Where to land after a successful sign-in: the page authGuard bounced the
+   *  user from (?returnUrl=...), else the home page. Only in-app paths are
+   *  accepted, so the query string can't redirect to another site. */
+  private get nextRoute(): string {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    return returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/';
+  }
 
   /** UI state. */
   readonly submitting  = signal(false);
