@@ -120,7 +120,7 @@ export class Login {
             },
             error: (err: HttpErrorResponse) => {
                 // Backend off/unreachable: httpErrorInterceptor already shows
-                // the "System maintenance going on" toast, so skip the alert.
+                // the "Server maintenance going on" toast, so skip the alert.
                 if (isBackendUnavailable(err)) return;
                 alert('User login was unsuccessful');
                 // this.router.navigate(['/']);

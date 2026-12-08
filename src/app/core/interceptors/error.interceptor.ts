@@ -16,7 +16,7 @@ import { ToastService } from '@/app/shared/components/toast/services/toast.servi
  *  - 403 Forbidden        → redirects to /error?status=403
  *  - 404 Not Found        → redirects to /not-found
  *  - 5xx Server Errors    → redirects to /error?status=500
- *  - Network/unknown, 502-504 → toasts "System maintenance going on.
+ *  - Network/unknown, 502-504 → toasts "Server maintenance going on.
  *                               The service is temporarily unavailable."
  */
 
@@ -26,7 +26,7 @@ let lastBackendUnavailableToastAt = 0;
 
 /** 0 = no response at all (backend off / unreachable); 502-504 = gateway in front of a stopped backend. */
 const BACKEND_UNAVAILABLE_STATUSES = [0, 502, 503, 504];
-export const BACKEND_UNAVAILABLE_TITLE = 'System maintenance going on';
+export const BACKEND_UNAVAILABLE_TITLE = 'Server maintenance going on';
 export const BACKEND_UNAVAILABLE_MESSAGE = 'The service is temporarily unavailable.';
 
 /** True when an HTTP error means the backend is off/unreachable. This
